@@ -8,10 +8,12 @@ export class UnknownOperationError extends Data.TaggedError("UnknownOperationErr
 export class InputValidationError extends Data.TaggedError("InputValidationError")<{
   readonly message: string;
   readonly operation: string;
+  readonly cause?: unknown;
 }> {}
 export class TransportError extends Data.TaggedError("TransportError")<{
   readonly message: string;
   readonly operation: string;
+  readonly cause?: unknown;
 }> {}
 export class TimeoutError extends Data.TaggedError("TimeoutError")<{
   readonly message: string;
@@ -20,10 +22,12 @@ export class TimeoutError extends Data.TaggedError("TimeoutError")<{
 export class HttpStatusError extends Data.TaggedError("HttpStatusError")<{
   readonly status: number;
   readonly operation: string;
+  readonly headers?: Readonly<Record<string, string>>;
 }> {}
 export class ResponseDecodeError extends Data.TaggedError("ResponseDecodeError")<{
   readonly message: string;
   readonly operation: string;
+  readonly cause?: unknown;
 }> {}
 export class SoapFault<D = never> extends Data.TaggedError("SoapFault")<{
   readonly operation: string;
@@ -38,3 +42,19 @@ export type OperationError<D = never> =
   | HttpStatusError
   | ResponseDecodeError
   | SoapFault<D>;
+
+const RETRYABLE_HTTP_STATUSES = new Set([429, 502, 503, 504]);
+
+export function isRetryable(error: OperationError<unknown>): boolean {
+  switch (error._tag) {
+    case "TransportError":
+    case "TimeoutError":
+      return true;
+    case "HttpStatusError":
+      return RETRYABLE_HTTP_STATUSES.has(error.status);
+    case "SoapFault":
+    case "InputValidationError":
+    case "ResponseDecodeError":
+      return false;
+  }
+}

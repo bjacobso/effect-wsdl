@@ -4,7 +4,7 @@ import type { Contract, Operation, Port } from "../model/index.js";
 import { type Selection, selectPort } from "../selection.js";
 import { parsePrimitive, schemaFor } from "./codec.js";
 import { ClientConstructionError, type OperationError, UnknownOperationError } from "./errors.js";
-import { type ClientConfig, invoke, validateClientConfig } from "./invoke.js";
+import { type ClientConfig, type InvokeOptions, invoke, validateClientConfig } from "./invoke.js";
 
 export interface RuntimeFault {
   readonly _tag: string;
@@ -25,6 +25,7 @@ export interface RuntimeClient {
   readonly call: (
     operation: string,
     input: unknown,
+    options?: InvokeOptions,
   ) => Effect.Effect<unknown, OperationError<RuntimeFault> | UnknownOperationError>;
 }
 
@@ -89,9 +90,11 @@ export function makeClient(
     const http = yield* HttpClient.HttpClient;
     const config: ClientConfig = {
       ...options,
-      ...(options.headers ? { headers: { ...options.headers } } : {}),
+      ...(options.headers
+        ? { headers: Effect.isEffect(options.headers) ? options.headers : { ...options.headers } }
+        : {}),
     };
-    const call: RuntimeClient["call"] = (name, input) => {
+    const call: RuntimeClient["call"] = (name, input, callOptions) => {
       const operation = reflected.operations.get(name);
       if (!operation) return Effect.fail(new UnknownOperationError({ operation: name }));
       return invoke(
@@ -103,6 +106,7 @@ export function makeClient(
         input,
         operation.outputSchema,
         operation.faultSchema,
+        callOptions,
       );
     };
     return {
