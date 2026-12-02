@@ -25,6 +25,7 @@ vi.mock("node:fs/promises", async (original) => {
 
 import { writeOutput } from "../src/cli/output.js";
 import { generate, load, memoryLoader, nodeLoader } from "../src/index.js";
+import type { Contract } from "../src/model/index.js";
 
 const fixture = new URL("./fixtures/orders.wsdl", import.meta.url).pathname;
 const c = await Effect.runPromise(
@@ -618,6 +619,333 @@ it("wires InvokeOptions on generated client methods and validates all 20 XSD pri
     expect(Schema.is(CheckAllInput)({ ...valid, boundedBig: 0n })).toBe(false);
     expect(Schema.is(CheckAllInput)({ ...valid, boundedBig: 101n })).toBe(false);
     expect(Schema.is(CheckAllInput)({ ...valid, boundedHex: new Uint8Array([0x0a]) })).toBe(false);
+  } finally {
+    await rm(temp, { recursive: true, force: true });
+  }
+});
+
+it("generates simpleContent, choice, all, JSDoc documentation, and one-way operations cleanly under strict TS", async () => {
+  const xsd = "http://www.w3.org/2001/XMLSchema";
+  const ns = "urn:wave2";
+  const contract: Contract = {
+    sources: [{ id: "file:///wave2.wsdl", hash: "abc" }],
+    types: {
+      [`{${xsd}}string`]: { kind: "primitive", primitive: "string" },
+      [`{${xsd}}decimal`]: { kind: "primitive", primitive: "decimal" },
+      [`{${xsd}}boolean`]: { kind: "primitive", primitive: "boolean" },
+      [`{${xsd}}integer`]: { kind: "primitive", primitive: "integer" },
+      [`{${ns}}Money`]: {
+        kind: "simpleContent",
+        base: `{${xsd}}decimal`,
+        documentation: "Monetary amount with ISO currency (note: avoid */ breakout).",
+        attributes: [
+          {
+            namespace: "",
+            local: "currency",
+            type: `{${xsd}}string`,
+            required: true,
+            documentation: "ISO-4217 currency code",
+          },
+          {
+            namespace: "",
+            local: "note",
+            type: `{${xsd}}string`,
+            required: false,
+          },
+        ],
+      },
+      [`{${ns}}PaymentMethod`]: {
+        kind: "complex",
+        compositor: "choice",
+        documentation: "Choose exactly one payment instrument.\nSecond line of docs.",
+        elements: [
+          {
+            namespace: ns,
+            local: "card",
+            type: `{${xsd}}string`,
+            min: 1,
+            max: 1,
+            nillable: false,
+            documentation: "Card PAN token",
+          },
+          {
+            namespace: ns,
+            local: "bank",
+            type: `{${xsd}}string`,
+            min: 1,
+            max: 1,
+            nillable: false,
+          },
+        ],
+        attributes: [
+          {
+            namespace: "",
+            local: "preferred",
+            type: `{${xsd}}boolean`,
+            required: false,
+          },
+        ],
+      },
+      [`{${ns}}OptionalChoice`]: {
+        kind: "complex",
+        compositor: "choice",
+        elements: [
+          {
+            namespace: ns,
+            local: "code",
+            type: `{${xsd}}string`,
+            min: 0,
+            max: 1,
+            nillable: false,
+          },
+          {
+            namespace: ns,
+            local: "count",
+            type: `{${xsd}}integer`,
+            min: 0,
+            max: 1,
+            nillable: false,
+          },
+        ],
+        attributes: [],
+      },
+      [`{${ns}}Address`]: {
+        kind: "complex",
+        compositor: "all",
+        documentation: "Unordered postal address fields",
+        elements: [
+          {
+            namespace: ns,
+            local: "street",
+            type: `{${xsd}}string`,
+            min: 1,
+            max: 1,
+            nillable: false,
+            documentation: "Street line 1",
+          },
+          {
+            namespace: ns,
+            local: "zip",
+            type: `{${xsd}}string`,
+            min: 0,
+            max: 1,
+            nillable: false,
+          },
+        ],
+        attributes: [],
+      },
+      [`{${ns}}SubmitPayment#type`]: {
+        kind: "complex",
+        elements: [
+          {
+            namespace: ns,
+            local: "amount",
+            type: `{${ns}}Money`,
+            min: 1,
+            max: 1,
+            nillable: false,
+          },
+          {
+            namespace: ns,
+            local: "method",
+            type: `{${ns}}PaymentMethod`,
+            min: 1,
+            max: 1,
+            nillable: false,
+          },
+          {
+            namespace: ns,
+            local: "extra",
+            type: `{${ns}}OptionalChoice`,
+            min: 1,
+            max: 1,
+            nillable: false,
+          },
+          {
+            namespace: ns,
+            local: "address",
+            type: `{${ns}}Address`,
+            min: 1,
+            max: 1,
+            nillable: false,
+          },
+        ],
+        attributes: [],
+      },
+      [`{${ns}}SubmitPaymentResponse#type`]: {
+        kind: "complex",
+        elements: [
+          {
+            namespace: ns,
+            local: "ok",
+            type: `{${xsd}}boolean`,
+            min: 1,
+            max: 1,
+            nillable: false,
+          },
+        ],
+        attributes: [],
+      },
+      [`{${ns}}Notify#type`]: {
+        kind: "complex",
+        elements: [
+          {
+            namespace: ns,
+            local: "event",
+            type: `{${xsd}}string`,
+            min: 1,
+            max: 1,
+            nillable: false,
+          },
+        ],
+        attributes: [],
+      },
+    },
+    ports: [
+      {
+        service: `{${ns}}Payments`,
+        name: "PaymentsPort",
+        endpoint: "http://localhost:8080/payments",
+        documentation: "Payments SOAP service port",
+        diagnostics: [],
+        operations: [
+          {
+            name: "SubmitPayment",
+            action: "urn:wave2/SubmitPayment",
+            documentation: "Submit a payment with */ safely escaped.",
+            input: {
+              namespace: ns,
+              local: "SubmitPayment",
+              type: `{${ns}}SubmitPayment#type`,
+              min: 1,
+              max: 1,
+              nillable: false,
+            },
+            output: {
+              namespace: ns,
+              local: "SubmitPaymentResponse",
+              type: `{${ns}}SubmitPaymentResponse#type`,
+              min: 1,
+              max: 1,
+              nillable: false,
+            },
+            faults: [],
+          },
+          {
+            name: "Notify",
+            action: "urn:wave2/Notify",
+            oneWay: true,
+            documentation: "Fire-and-forget audit notification.",
+            input: {
+              namespace: ns,
+              local: "Notify",
+              type: `{${ns}}Notify#type`,
+              min: 1,
+              max: 1,
+              nillable: false,
+            },
+            faults: [],
+          },
+        ],
+      },
+    ],
+  };
+
+  const gen = await Effect.runPromise(generate(contract));
+  const schemas = gen.files["schemas.ts"]!;
+  const client = gen.files["client.ts"]!;
+
+  // Verify JSDoc with safe */ escaping, Schema.Void, and Effect<void, ...>
+  expect(schemas).toContain(
+    "/** Monetary amount with ISO currency (note: avoid *\\/ breakout). */",
+  );
+  expect(schemas).toContain("/** ISO-4217 currency code */");
+  expect(schemas).toContain("export type NotifyOutput = void;");
+  expect(schemas).toContain("export const NotifyOutput = Schema.Void;");
+  expect(client).toContain("/** Payments SOAP service port */");
+  expect(client).toContain("/** Submit a payment with *\\/ safely escaped. */");
+  expect(client).toContain("/** Fire-and-forget audit notification. */");
+  expect(client).toContain(
+    "readonly notify: (input: S.NotifyInput, options?: InvokeOptions) => Effect.Effect<void, OperationError<S.NotifyFault>>;",
+  );
+
+  const temp = await mkdtemp(join(tmpdir(), "wsdl-wave2-"));
+  try {
+    await writeFile(join(temp, "package.json"), JSON.stringify({ type: "module", private: true }));
+    await mkdir(join(temp, "node_modules"));
+    await symlink(resolve("node_modules/effect"), join(temp, "node_modules/effect"));
+    await symlink(resolve("."), join(temp, "node_modules/effect-wsdl"));
+    const srcDir = join(temp, "gen");
+    await writeOutput(srcDir, gen);
+
+    await exec(
+      process.execPath,
+      [
+        resolve("node_modules/typescript/bin/tsc"),
+        "--strict",
+        "--noUncheckedIndexedAccess",
+        "--exactOptionalPropertyTypes",
+        "--skipLibCheck",
+        "--target",
+        "ES2022",
+        "--module",
+        "NodeNext",
+        "--moduleResolution",
+        "NodeNext",
+        "--outDir",
+        join(temp, "out"),
+        join(srcDir, "index.ts"),
+      ],
+      { cwd: temp },
+    );
+
+    const mod = await import(pathToFileURL(join(temp, "out/schemas.js")).href);
+    const Money = mod.Money as Schema.Codec<unknown>;
+    const PaymentMethod = mod.PaymentMethod as Schema.Codec<unknown>;
+    const OptionalChoice = mod.OptionalChoice as Schema.Codec<unknown>;
+    const Address = mod.Address as Schema.Codec<unknown>;
+    const NotifyOutput = mod.NotifyOutput as Schema.Codec<unknown>;
+
+    // simpleContent
+    const validMoney = { $value: "19.95", $attributes: { currency: "USD" } };
+    expect(Schema.decodeUnknownSync(Money)(validMoney)).toEqual(validMoney);
+    expect(Schema.is(Money)({ $value: "19.95" })).toBe(false);
+    expect(Schema.is(Money)({ $attributes: { currency: "USD" } })).toBe(false);
+    expect(Schema.is(Money)({ ...validMoney, extra: true })).toBe(false);
+    expect(Schema.is(Money)({ $value: "19.95", $attributes: { currency: "USD", bad: 1 } })).toBe(
+      false,
+    );
+
+    // choice (required)
+    expect(Schema.is(PaymentMethod)({ card: "tok_1" })).toBe(true);
+    expect(Schema.is(PaymentMethod)({ bank: "IBAN", $attributes: { preferred: true } })).toBe(true);
+    expect(Schema.is(PaymentMethod)({})).toBe(false);
+    expect(Schema.is(PaymentMethod)({ card: "tok_1", bank: "IBAN" })).toBe(false);
+    expect(Schema.is(PaymentMethod)({ card: "tok_1", extra: 1 })).toBe(false);
+
+    // choice (optional)
+    expect(Schema.is(OptionalChoice)({})).toBe(true);
+    expect(Schema.is(OptionalChoice)({ code: "X" })).toBe(true);
+    expect(Schema.is(OptionalChoice)({ count: 42n })).toBe(true);
+    expect(Schema.is(OptionalChoice)({ code: "X", count: 42n })).toBe(false);
+
+    // all
+    expect(Schema.is(Address)({ street: "123 Main" })).toBe(true);
+    expect(Schema.is(Address)({ street: "123 Main", zip: "94107" })).toBe(true);
+    expect(Schema.is(Address)({ zip: "94107" })).toBe(false);
+    expect(Schema.is(Address)({ street: "123 Main", extra: 1 })).toBe(false);
+
+    // one-way output schema
+    expect(Schema.decodeUnknownSync(NotifyOutput)(undefined)).toBeUndefined();
+
+    // Description annotations reflected into Standard JSON Schema V1
+    const moneyJson = JSON.stringify(
+      Schema.toStandardJSONSchemaV1(Money)["~standard"].jsonSchema.input({
+        target: "draft-2020-12",
+      }),
+    );
+    expect(moneyJson).toContain("Monetary amount with ISO currency");
+    expect(moneyJson).toContain("ISO-4217 currency code");
   } finally {
     await rm(temp, { recursive: true, force: true });
   }

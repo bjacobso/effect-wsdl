@@ -371,4 +371,67 @@ describe("runtime client and reflected HttpApi", () => {
     ])
       await expect(Effect.runPromise(makeHttpApi(contract, options))).rejects.toThrow();
   });
+  it("reflects operation/port documentation and handles one-way operations with 204 No Content", async () => {
+    const firstPort = contract.ports[0]!;
+    const firstOp = firstPort.operations[0]!;
+    const pureOneWayContract: Contract = {
+      ...contract,
+      ports: [
+        {
+          ...firstPort,
+          documentation: "Orders gateway port",
+          operations: [
+            {
+              name: "NotifyOrder",
+              action: "urn:orders/NotifyOrder",
+              oneWay: true,
+              documentation: "Fire-and-forget order notification",
+              input: firstOp.input,
+              faults: [],
+            },
+          ],
+        },
+      ],
+    };
+    const reflected = await Effect.runPromise(
+      makeHttpApi(pureOneWayContract, { client: { endpoint } }),
+    );
+    expect(reflected.routes).toEqual([
+      {
+        operation: "NotifyOrder",
+        endpoint: "operation1",
+        method: "POST",
+        path: "/soap/NotifyOrder",
+      },
+    ]);
+    expect(reflected.openApi.info.description).toBe("Orders gateway port");
+    const opSpec = reflected.openApi.paths["/soap/NotifyOrder"]?.post;
+    expect(opSpec?.description).toBe("Fire-and-forget order notification");
+    expect(opSpec?.responses["204"]).toBeDefined();
+    expect(opSpec?.responses["200"]).toBeUndefined();
+
+    // End-to-end HTTP 204 handling via HttpRouter.toWebHandler
+    const httpOneWayContract: Contract = {
+      ...contract,
+      ports: [
+        {
+          ...firstPort,
+          operations: [
+            {
+              ...firstOp,
+              name: "NotifyOrder",
+              oneWay: true,
+              documentation: "Fire-and-forget order notification",
+            },
+          ],
+        },
+      ],
+    };
+    const api = await bridge({}, httpOneWayContract);
+    const ok = await api.post({ orderId: "notify-1" });
+    expect(ok.status).toBe(204);
+    expect(await ok.text()).toBe("");
+    const bad = await api.post({});
+    expect(bad.status).toBe(400);
+  });
 });

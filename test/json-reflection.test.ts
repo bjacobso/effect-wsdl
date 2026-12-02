@@ -187,3 +187,139 @@ it("rejects prototype-setting property names in reflected struct fields", () => 
     Schema.decodeUnknownSync(reflection.schema(element))(JSON.parse('{"__proto__":"value"}')),
   ).toThrow("__proto__");
 });
+it("reflects simpleContent with native scalar conversion, strict attributes, and documentation", () => {
+  const types: Record<string, Type> = {
+    big: { kind: "primitive", primitive: "integer" },
+    bin: { kind: "primitive", primitive: "base64Binary" },
+    text: { kind: "primitive", primitive: "string" },
+    value: {
+      kind: "simpleContent",
+      base: "big",
+      documentation: "Signed integer payload with metadata attributes",
+      attributes: [
+        {
+          namespace: "",
+          local: "currency",
+          type: "text",
+          required: true,
+          documentation: "Currency code",
+        },
+        { namespace: "", local: "sig", type: "bin", required: false },
+      ],
+    },
+  };
+  const reflection = jsonReflection(types);
+  const jsonValue = { $value: "9007199254740993", $attributes: { currency: "USD", sig: "AP8=" } };
+  const nativeValue = {
+    $value: 9007199254740993n,
+    $attributes: { currency: "USD", sig: new Uint8Array([0, 255]) },
+  };
+  expect(reflection.fromJson(element, jsonValue)).toEqual(nativeValue);
+  expect(reflection.toJson(element, nativeValue)).toEqual(jsonValue);
+  for (const invalid of [
+    { $value: "1" },
+    { $attributes: { currency: "USD" } },
+    { ...jsonValue, extra: true },
+    { $value: "1", $attributes: { currency: "USD", extra: true } },
+    { $value: 1, $attributes: { currency: "USD" } },
+  ])
+    expect(() => reflection.fromJson(element, invalid)).toThrow();
+  expect(() => reflection.toJson(element, { ...nativeValue, extra: true })).toThrow();
+
+  const spec = JSON.stringify(
+    OpenApi.fromApi(
+      HttpApi.make("simple-content").add(
+        HttpApiGroup.make("values").add(
+          HttpApiEndpoint.post("value", "/value", { payload: reflection.schema(element) }),
+        ),
+      ),
+    ),
+  );
+  expect(spec).toContain('"$value"');
+  expect(spec).toContain('"$attributes"');
+  expect(spec).toContain('"additionalProperties":false');
+  expect(spec).toContain("Signed integer payload with metadata attributes");
+  expect(spec).toContain("Currency code");
+});
+it("reflects choice and all compositors with branch exclusivity and OpenAPI anyOf", () => {
+  const types: Record<string, Type> = {
+    text: { kind: "primitive", primitive: "string" },
+    big: { kind: "primitive", primitive: "integer" },
+    reqChoice: {
+      kind: "complex",
+      compositor: "choice",
+      documentation: "Required payment choice",
+      elements: [
+        { ...element, local: "card", type: "text", min: 1, max: 1 },
+        { ...element, local: "points", type: "big", min: 1, max: 1 },
+      ],
+      attributes: [{ namespace: "", local: "tag", type: "text", required: false }],
+    },
+    optChoice: {
+      kind: "complex",
+      compositor: "choice",
+      elements: [
+        { ...element, local: "a", type: "text", min: 0, max: 1 },
+        { ...element, local: "b", type: "text", min: 0, max: 1 },
+      ],
+      attributes: [],
+    },
+    allType: {
+      kind: "complex",
+      compositor: "all",
+      documentation: "All-compositor record",
+      elements: [
+        { ...element, local: "first", type: "text", min: 1, max: 1, documentation: "First field" },
+        { ...element, local: "second", type: "big", min: 0, max: 1 },
+      ],
+      attributes: [],
+    },
+  };
+  const reflection = jsonReflection(types);
+  const reqEl: Element = { ...element, type: "reqChoice" };
+  const optEl: Element = { ...element, type: "optChoice" };
+  const allEl: Element = { ...element, type: "allType" };
+
+  // Required choice
+  expect(reflection.fromJson(reqEl, { card: "4111" })).toEqual({ card: "4111" });
+  expect(reflection.fromJson(reqEl, { points: "100", $attributes: { tag: "vip" } })).toEqual({
+    points: 100n,
+    $attributes: { tag: "vip" },
+  });
+  expect(reflection.toJson(reqEl, { points: 100n })).toEqual({ points: "100" });
+  for (const invalid of [{}, { card: "4111", points: "100" }, { card: "4111", extra: 1 }])
+    expect(() => reflection.fromJson(reqEl, invalid)).toThrow();
+  expect(() => reflection.toJson(reqEl, { card: "4111", points: 100n })).toThrow();
+
+  // Optional choice
+  expect(reflection.fromJson(optEl, {})).toEqual({});
+  expect(reflection.fromJson(optEl, { a: "ok" })).toEqual({ a: "ok" });
+  expect(() => reflection.fromJson(optEl, { a: "1", b: "2" })).toThrow();
+
+  // All compositor
+  expect(reflection.fromJson(allEl, { first: "x", second: "5" })).toEqual({
+    first: "x",
+    second: 5n,
+  });
+  expect(reflection.toJson(allEl, { first: "x", second: 5n })).toEqual({
+    first: "x",
+    second: "5",
+  });
+  expect(() => reflection.fromJson(allEl, { second: "5" })).toThrow();
+  expect(() => reflection.fromJson(allEl, { first: "x", extra: 1 })).toThrow();
+
+  // OpenAPI reflects anyOf and documentation
+  const spec = JSON.stringify(
+    OpenApi.fromApi(
+      HttpApi.make("compositors").add(
+        HttpApiGroup.make("values")
+          .add(HttpApiEndpoint.post("choice", "/choice", { payload: reflection.schema(reqEl) }))
+          .add(HttpApiEndpoint.post("all", "/all", { payload: reflection.schema(allEl) })),
+      ),
+    ),
+  );
+  expect(spec).toContain('"anyOf"');
+  expect(spec).toContain("Required payment choice");
+  expect(spec).toContain("All-compositor record");
+  expect(spec).toContain("First field");
+});

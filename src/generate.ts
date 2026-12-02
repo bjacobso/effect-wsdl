@@ -37,6 +37,29 @@ const propKey = (name: string): string =>
   name === "__proto__" ? '["__proto__"]' : isIdent(name) ? name : json(name);
 const typePropKey = (name: string): string => (isIdent(name) ? name : json(name));
 
+const formatJsDoc = (doc: string | undefined, indent = ""): string => {
+  if (!doc) return "";
+  const trimmed = doc.trim();
+  if (!trimmed) return "";
+  const safe = trimmed
+    .replaceAll("*/", "*\\/")
+    .replaceAll("\u2028", "\n")
+    .replaceAll("\u2029", "\n");
+  const lines = safe.split(/\r?\n/);
+  if (lines.length === 1) return `${indent}/** ${lines[0]} */\n`;
+  return `${indent}/**\n${lines.map((line) => (line ? `${indent} * ${line}` : `${indent} *`)).join("\n")}\n${indent} */\n`;
+};
+
+const withDocAnnotation = (expr: string, doc: string | undefined): string => {
+  const trimmed = doc?.trim();
+  return trimmed ? `${expr}.annotate({ description: ${json(trimmed)} })` : expr;
+};
+
+const withFieldDocAnnotation = (expr: string, doc: string | undefined): string => {
+  const trimmed = doc?.trim();
+  return trimmed ? `${expr}.annotateKey({ description: ${json(trimmed)} })` : expr;
+};
+
 const reserved = new Set([
   "break",
   "case",
@@ -161,6 +184,17 @@ function computeTypeHints(types: Readonly<Record<string, Type>>): Map<string, st
     if (hints.has(id)) return;
     hints.set(id, hint);
     const t = types[id];
+    if (t?.kind === "simpleContent") {
+      if (t.base === `${id}/base`) {
+        visit(t.base, `${hint}Value`);
+      }
+      for (const [i, a] of t.attributes.entries()) {
+        if (a.type === `${id}/attribute/${i}`) {
+          visit(a.type, `${hint}${pascalCase(a.local)}`);
+        }
+      }
+      return;
+    }
     if (t?.kind !== "complex") return;
     for (const [i, e] of t.elements.entries()) {
       if (e.type === `${id}/element/${i}`) {
@@ -196,6 +230,9 @@ function orderTypes(types: Readonly<Record<string, Type>>): {
     const set = new Set<string>();
     if (t.kind === "complex") {
       for (const e of t.elements) set.add(e.type);
+      for (const a of t.attributes) set.add(a.type);
+    } else if (t.kind === "simpleContent") {
+      set.add(t.base);
       for (const a of t.attributes) set.add(a.type);
     }
     deps.set(id, set);
@@ -441,7 +478,7 @@ export function generate(
       };
       for (const op of port.operations) {
         visit(op.input.type);
-        if (op.output) visit(op.output.type);
+        if (op.output && !op.oneWay) visit(op.output.type);
         for (const f of op.faults) visit(f.element.type);
       }
       const types = Object.fromEntries(
@@ -514,6 +551,38 @@ export function generate(
                   : String(v)
             : json(v);
 
+      const formatStructType = (
+        entries: readonly { readonly doc?: string | undefined; readonly line: string }[],
+        indent = "",
+      ): string => {
+        if (!entries.length) return "{}";
+        if (!entries.some((e) => e.doc?.trim()))
+          return `{ ${entries.map((e) => e.line).join(" ")} }`;
+        const innerIndent = `${indent}  `;
+        return `{\n${entries.map((e) => `${formatJsDoc(e.doc, innerIndent)}${innerIndent}${e.line}`).join("\n")}\n${indent}}`;
+      };
+
+      const attributesTypeEntry = (
+        attributes: readonly {
+          readonly local: string;
+          readonly type: string;
+          readonly required: boolean;
+          readonly documentation?: string;
+        }[],
+      ): { readonly line: string } | undefined => {
+        if (!attributes.length) return undefined;
+        const inner = formatStructType(
+          attributes.map((a) => ({
+            doc: a.documentation,
+            line: `readonly ${typePropKey(a.local)}${a.required ? "" : "?"}: ${typeNames.get(a.type)};`,
+          })),
+          "  ",
+        );
+        return {
+          line: `readonly $attributes${attributes.some((a) => a.required) ? "" : "?"}: ${inner};`,
+        };
+      };
+
       const typeExpression = (t: Type): string => {
         if (t.kind === "primitive") {
           if (t.enumeration && t.primitive !== "decimal" && !binaryPrimitives.has(t.primitive))
@@ -527,16 +596,43 @@ export function generate(
             return "number";
           return "string";
         }
-        if (t.kind === "simpleContent") throw new Error("simpleContent not yet implemented");
-        const fields = t.elements.map((e) => {
-          const repeated = e.max === "unbounded" || e.max > 1;
-          return `readonly ${typePropKey(e.local)}${e.min === 0 && !repeated ? "?" : ""}: ${repeated ? `ReadonlyArray<${elementType(e)}>` : elementType(e)};`;
-        });
-        if (t.attributes.length)
-          fields.push(
-            `readonly $attributes${t.attributes.some((a) => a.required) ? "" : "?"}: { ${t.attributes.map((a) => `readonly ${typePropKey(a.local)}${a.required ? "" : "?"}: ${typeNames.get(a.type)};`).join(" ")} };`,
-          );
-        return fields.length ? `{ ${fields.join(" ")} }` : "{}";
+        if (t.kind === "simpleContent") {
+          const entries: { readonly doc?: string | undefined; readonly line: string }[] = [
+            { line: `readonly $value: ${typeNames.get(t.base)};` },
+          ];
+          const attrEntry = attributesTypeEntry(t.attributes);
+          if (attrEntry) entries.push(attrEntry);
+          return formatStructType(entries);
+        }
+        const attrEntry = attributesTypeEntry(t.attributes);
+        if (t.compositor === "choice") {
+          if (!t.elements.length) return formatStructType(attrEntry ? [attrEntry] : []);
+          const branches = t.elements.map((e) => {
+            const repeated = e.max === "unbounded" || e.max > 1;
+            const entries: { readonly doc?: string | undefined; readonly line: string }[] = [
+              {
+                doc: e.documentation,
+                line: `readonly ${typePropKey(e.local)}: ${repeated ? `ReadonlyArray<${elementType(e)}>` : elementType(e)};`,
+              },
+            ];
+            if (attrEntry) entries.push(attrEntry);
+            return formatStructType(entries);
+          });
+          if (t.elements.some((e) => e.min === 0)) {
+            branches.push(formatStructType(attrEntry ? [attrEntry] : []));
+          }
+          return branches.join(" | ");
+        }
+        const entries: { readonly doc?: string | undefined; readonly line: string }[] =
+          t.elements.map((e) => {
+            const repeated = e.max === "unbounded" || e.max > 1;
+            return {
+              doc: e.documentation,
+              line: `readonly ${typePropKey(e.local)}${e.min === 0 && !repeated ? "?" : ""}: ${repeated ? `ReadonlyArray<${elementType(e)}>` : elementType(e)};`,
+            };
+          });
+        if (attrEntry) entries.push(attrEntry);
+        return formatStructType(entries);
       };
 
       const primitiveSchemaExpr = (t: Extract<Type, { kind: "primitive" }>): string => {
@@ -826,11 +922,73 @@ export function generate(
           }
         }
 
-        return facetChecks.length ? `${base}.check(${facetChecks.join(", ")})` : base;
+        const result = facetChecks.length ? `${base}.check(${facetChecks.join(", ")})` : base;
+        return withDocAnnotation(result, t.documentation);
+      };
+
+      const attributesSchemaField = (
+        attributes: readonly {
+          readonly local: string;
+          readonly type: string;
+          readonly required: boolean;
+          readonly documentation?: string;
+        }[],
+      ): string | undefined => {
+        if (!attributes.length) return undefined;
+        const attrFields = attributes.map((a) => {
+          const base = typeNames.get(a.type)!;
+          const expr = a.required ? base : `Schema.optionalKey(${base})`;
+          return `${propKey(a.local)}: ${withFieldDocAnnotation(expr, a.documentation)}`;
+        });
+        const attrSchema = `_strict(Schema.Struct({ ${attrFields.join(", ")} }))`;
+        return `$attributes: ${attributes.some((a) => a.required) ? attrSchema : `Schema.optionalKey(${attrSchema})`}`;
+      };
+
+      const simpleContentSchemaExpr = (t: Extract<Type, { kind: "simpleContent" }>): string => {
+        needsStrict = true;
+        const fields = [`$value: ${typeNames.get(t.base)!}`];
+        const attrField = attributesSchemaField(t.attributes);
+        if (attrField) fields.push(attrField);
+        return withDocAnnotation(
+          `_strict(Schema.Struct({ ${fields.join(", ")} }))`,
+          t.documentation,
+        );
       };
 
       const complexSchemaExpr = (t: Extract<Type, { kind: "complex" }>): string => {
         needsStrict = true;
+        const attrField = attributesSchemaField(t.attributes);
+        if (t.compositor === "choice") {
+          if (!t.elements.length) {
+            return withDocAnnotation(
+              `_strict(Schema.Struct({ ${attrField ?? ""} }))`,
+              t.documentation,
+            );
+          }
+          const branches = t.elements.map((e) => {
+            const repeated = e.max === "unbounded" || e.max > 1;
+            let expr = elementSchemaExpr(e);
+            if (repeated) {
+              const checks: string[] = [];
+              if (e.min > 0) checks.push(`Schema.isMinLength(${e.min})`);
+              if (e.max !== "unbounded") checks.push(`Schema.isMaxLength(${e.max})`);
+              expr = checks.length
+                ? `Schema.Array(${expr}).check(${checks.join(", ")})`
+                : `Schema.Array(${expr})`;
+            }
+            const branchFields = [
+              `${propKey(e.local)}: ${withFieldDocAnnotation(expr, e.documentation)}`,
+            ];
+            if (attrField) branchFields.push(attrField);
+            return `_strict(Schema.Struct({ ${branchFields.join(", ")} }))`;
+          });
+          if (t.elements.some((e) => e.min === 0)) {
+            branches.push(`_strict(Schema.Struct({ ${attrField ?? ""} }))`);
+          }
+          const combined =
+            branches.length === 1 ? branches[0]! : `Schema.Union([${branches.join(", ")}])`;
+          return withDocAnnotation(combined, t.documentation);
+        }
         const fields: string[] = [];
         for (const e of t.elements) {
           const repeated = e.max === "unbounded" || e.max > 1;
@@ -845,19 +1003,13 @@ export function generate(
           } else if (e.min === 0) {
             expr = `Schema.optionalKey(${expr})`;
           }
-          fields.push(`${propKey(e.local)}: ${expr}`);
+          fields.push(`${propKey(e.local)}: ${withFieldDocAnnotation(expr, e.documentation)}`);
         }
-        if (t.attributes.length) {
-          const attrFields = t.attributes.map((a) => {
-            const base = typeNames.get(a.type)!;
-            return `${propKey(a.local)}: ${a.required ? base : `Schema.optionalKey(${base})`}`;
-          });
-          const attrSchema = `_strict(Schema.Struct({ ${attrFields.join(", ")} }))`;
-          fields.push(
-            `$attributes: ${t.attributes.some((a) => a.required) ? attrSchema : `Schema.optionalKey(${attrSchema})`}`,
-          );
-        }
-        return `_strict(Schema.Struct({ ${fields.join(", ")} }))`;
+        if (attrField) fields.push(attrField);
+        return withDocAnnotation(
+          `_strict(Schema.Struct({ ${fields.join(", ")} }))`,
+          t.documentation,
+        );
       };
 
       const typeDecls: string[] = [];
@@ -865,12 +1017,19 @@ export function generate(
         const t = types[id]!;
         const name = typeNames.get(id)!;
         const tsType = typeExpression(t);
-        if (t.kind === "simpleContent") throw new Error("simpleContent not yet implemented");
-        const schemaExpr = t.kind === "primitive" ? primitiveSchemaExpr(t) : complexSchemaExpr(t);
-        typeDecls.push(`export type ${name} = ${tsType};`);
+        const schemaExpr =
+          t.kind === "primitive"
+            ? primitiveSchemaExpr(t)
+            : t.kind === "simpleContent"
+              ? simpleContentSchemaExpr(t)
+              : complexSchemaExpr(t);
+        typeDecls.push(`${formatJsDoc(t.documentation)}export type ${name} = ${tsType};`);
         if (recursive.has(id)) {
+          const docProp = t.documentation?.trim()
+            ? `, description: ${json(t.documentation.trim())}`
+            : "";
           typeDecls.push(
-            `export const ${name}: Schema.Codec<${name}> = Schema.suspend(() => ${schemaExpr}).annotate({ identifier: ${json(name)} });`,
+            `export const ${name}: Schema.Codec<${name}> = Schema.suspend(() => ${schemaExpr}).annotate({ identifier: ${json(name)}${docProp} });`,
           );
         } else {
           typeDecls.push(`export const ${name} = ${schemaExpr};`);
@@ -879,16 +1038,19 @@ export function generate(
 
       const opDecls: string[] = [];
       for (const { op, inputName, outputName, faultName, faults } of operations) {
-        if (!op.output) throw new Error(`One-way operation ${op.name} not yet implemented`);
+        const isOneWay = op.oneWay === true || !op.output;
+        const outputDecl = isOneWay
+          ? `export type ${outputName} = void;\nexport const ${outputName} = Schema.Void;`
+          : `${formatJsDoc(op.output!.documentation)}export type ${outputName} = ${elementType(op.output!)};\n` +
+            `export const ${outputName} = ${elementSchemaExpr(op.output!)};`;
         opDecls.push(
-          `export type ${inputName} = ${elementType(op.input)};\n` +
+          `${formatJsDoc(op.input.documentation)}export type ${inputName} = ${elementType(op.input)};\n` +
             `export const ${inputName} = ${elementSchemaExpr(op.input)};\n` +
-            `export type ${outputName} = ${elementType(op.output)};\n` +
-            `export const ${outputName} = ${elementSchemaExpr(op.output)};`,
+            outputDecl,
         );
         const faultBranches = faults.map(({ fault, schemaName }) => {
           opDecls.push(
-            `export type ${schemaName} = ${elementType(fault.element)};\n` +
+            `${formatJsDoc(fault.element.documentation)}export type ${schemaName} = ${elementType(fault.element)};\n` +
               `export const ${schemaName} = ${elementSchemaExpr(fault.element)};`,
           );
           return `Schema.Struct({ _tag: Schema.Literal(${json(fault.name)}), value: ${schemaName} })`;
@@ -919,10 +1081,11 @@ export function generate(
 
       const metadata = `import type { Operation, Type } from "effect-wsdl/model";\nexport const types: Readonly<Record<string, Type>> = ${json(types)};\nexport const operations: readonly Operation[] = ${json(port.operations)};\nexport const names: Readonly<Record<string, string>> = Object.fromEntries(${json(operations.map((o) => [o.op.name, o.method]))});\n`;
 
-      const shapeFields = operations.map(
-        ({ method, inputName, outputName, faultName }) =>
-          `  readonly ${typePropKey(method)}: (input: S.${inputName}, options?: InvokeOptions) => Effect.Effect<S.${outputName}, OperationError<S.${faultName}>>;`,
-      );
+      const shapeFields = operations.map(({ op, method, inputName, outputName, faultName }) => {
+        const isOneWay = op.oneWay === true || !op.output;
+        const returnType = isOneWay ? "void" : `S.${outputName}`;
+        return `${formatJsDoc(op.documentation, "  ")}  readonly ${typePropKey(method)}: (input: S.${inputName}, options?: InvokeOptions) => Effect.Effect<${returnType}, OperationError<S.${faultName}>>;`;
+      });
       const makeFields = operations.map(
         ({ method, inputName, outputName, faultName }, i) =>
           `      ${propKey(method)}: (input: S.${inputName}, options?: InvokeOptions) => invoke(http, operations[${i}]!, types, ${json(port.endpoint)}, config, input, S.${outputName}, S.${faultName}, options),`,
@@ -955,7 +1118,7 @@ export function generate(
         `    ${operations.length ? "const http = yield* HttpClient.HttpClient;" : "yield* HttpClient.HttpClient;"}\n` +
         `    return {\n${makeFields.join("\n")}${makeFields.length ? "\n" : ""}    };\n` +
         `  });\n\n` +
-        `export class ${clientName} extends Context.Service<\n` +
+        `${formatJsDoc(port.documentation)}export class ${clientName} extends Context.Service<\n` +
         `  ${clientName},\n` +
         `  ${clientShapeName}\n` +
         `>()(${json(serviceId)}) {\n` +

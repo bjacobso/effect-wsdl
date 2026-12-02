@@ -11,10 +11,11 @@ import {
 } from "effect/http-api";
 import type { Path } from "effect/Path";
 import type { Contract, Operation } from "../model/index.js";
-import { makeClient, reflectOperations } from "../runtime/client.js";
+import { makeClient } from "../runtime/client.js";
+import { parsePrimitive } from "../runtime/codec.js";
 import { ClientConstructionError } from "../runtime/errors.js";
 import { type ClientConfig, validateClientConfig } from "../runtime/invoke.js";
-import type { Selection } from "../selection.js";
+import { type Selection, selectPort } from "../selection.js";
 import {
   BadRequest,
   type GatewayError,
@@ -79,7 +80,33 @@ export function makeHttpApi(
 ): Effect.Effect<WsdlHttpApi, ClientConstructionError> {
   return Effect.try({
     try: () => {
-      const { port, operations } = reflectOperations(contract, options);
+      const port = selectPort(contract, options);
+      const visited = new Set<string>();
+      const validateType = (id: string) => {
+        if (visited.has(id)) return;
+        visited.add(id);
+        const type = contract.types[id];
+        if (!type) throw new Error(`Missing type ${id}`);
+        if (type.kind === "primitive")
+          for (const value of type.enumeration ?? []) parsePrimitive(type.primitive, value);
+        else if (type.kind === "simpleContent") {
+          validateType(type.base);
+          for (const a of type.attributes) validateType(a.type);
+        } else {
+          for (const e of type.elements) validateType(e.type);
+          for (const a of type.attributes) validateType(a.type);
+        }
+      };
+      const operations = new Map<string, Operation>();
+      for (const definition of port.operations) {
+        if (operations.has(definition.name))
+          throw new Error(`Duplicate operation ${definition.name}`);
+        validateType(definition.input.type);
+        if (definition.output && !definition.oneWay) validateType(definition.output.type);
+        for (const f of definition.faults) validateType(f.element.type);
+        operations.set(definition.name, definition);
+      }
+      if (!operations.size) throw new Error("Selected port has no operations");
       validateClientConfig(port.endpoint, options.client ?? {});
       const prefix = options.prefix === "/" ? "" : (options.prefix ?? "/soap");
       if (prefix !== "" && !/^\/[A-Za-z0-9_-]+(?:\/[A-Za-z0-9_-]+)*$/.test(prefix))
@@ -108,7 +135,7 @@ export function makeHttpApi(
       const routes: ReflectedRoute[] = [];
       const endpoints: Endpoint[] = [];
       for (const [index, name] of selected.entries()) {
-        const op = operations.get(name)!.definition;
+        const op = operations.get(name)!;
         const route: ReflectedRoute = {
           operation: name,
           endpoint: `operation${index + 1}`,
@@ -136,13 +163,13 @@ export function makeHttpApi(
         );
         // The router decodes incoming URL segments before matching; registration
         // uses the original Unicode name while the public route map is URL-encoded.
-        if (!op.output) throw new Error(`One-way operation ${op.name} not yet implemented`);
+        const isOneWay = op.oneWay === true || !op.output;
         const endpoint = HttpApiEndpoint.post(
           route.endpoint,
           `/${prefix ? `${prefix.slice(1)}/` : ""}${name}`,
           {
             payload: json.schema(op.input),
-            success: json.schema(op.output),
+            success: isOneWay ? HttpApiSchema.NoContent : json.schema(op.output!),
             error: [
               BadRequest.pipe(HttpApiSchema.status(400)),
               PayloadTooLarge.pipe(HttpApiSchema.status(413)),
@@ -156,7 +183,9 @@ export function makeHttpApi(
         ).annotateMerge(
           OpenApi.annotations({
             summary: name,
-            description: `SOAP operation ${name} on ${port.service} / ${port.name}`,
+            description:
+              op.documentation?.trim() ||
+              `SOAP operation ${name} on ${port.service} / ${port.name}`,
           }),
         ) as unknown as Endpoint;
         endpoints.push(endpoint);
@@ -164,12 +193,14 @@ export function makeHttpApi(
       const [firstEndpoint, ...restEndpoints] = endpoints;
       let group: Group = HttpApiGroup.make("soap").add(firstEndpoint!);
       for (const endpoint of restEndpoints) group = group.add(endpoint);
+      const portDescription = port.documentation?.trim();
       const api: WsdlApi = HttpApi.make("wsdl")
         .add(group)
         .annotateMerge(
           OpenApi.annotations({
             title: `${port.service} SOAP bridge`,
             version: "1.0.0",
+            ...(portDescription ? { description: portDescription } : {}),
           }),
         );
       const clientOptions = {
@@ -244,12 +275,9 @@ export function makeHttpApi(
                   };
                 }),
               );
+              if (op.oneWay === true || !op.output) return undefined;
               return yield* Effect.try({
-                try: () => {
-                  if (!op.output)
-                    throw new Error(`One-way operation ${op.name} not yet implemented`);
-                  return json.toJson(op.output, output);
-                },
+                try: () => json.toJson(op.output!, output),
                 catch: () => ({
                   _tag: "WsdlUpstreamError" as const,
                   operation: op.name,
@@ -261,7 +289,7 @@ export function makeHttpApi(
           for (const route of routes)
             handlers = handlers.handleRaw(
               route.endpoint,
-              ({ request }) => handle(operations.get(route.operation)!.definition, request),
+              ({ request }) => handle(operations.get(route.operation)!, request),
               { uninterruptible: false },
             ) as typeof initial;
           // The endpoint names are runtime strings. The loop covers the same route list
