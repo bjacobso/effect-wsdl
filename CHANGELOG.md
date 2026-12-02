@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.0-alpha.0 — unreleased
+## 0.1.0-alpha.0 — 2026-12-02
 
 - Add an offline compatibility/gap catalog, adapted W3C databinding examples, Markdown/JSON reports, and CI drift checks; no full-conformance claim.
 

@@ -4,9 +4,26 @@
   "description": "Effect-native WSDL to TypeScript generator and SOAP client runtime",
   "type": "module",
   "license": "MIT",
+  "homepage": "https://github.com/bjacobso/effect-wsdl#readme",
+  "bugs": {
+    "url": "https://github.com/bjacobso/effect-wsdl/issues"
+  },
   "repository": {
     "type": "git",
-    "url": "https://github.com/bjacobso/effect-wsdl.git"
+    "url": "git+https://github.com/bjacobso/effect-wsdl.git"
+  },
+  "keywords": [
+    "effect",
+    "wsdl",
+    "soap",
+    "xsd",
+    "xml",
+    "typescript",
+    "codegen",
+    "http-api"
+  ],
+  "publishConfig": {
+    "access": "public"
   },
   "engines": {
     "node": ">=22"
@@ -36,7 +53,7 @@
     }
   },
   "bin": {
-    "effect-wsdl": "./dist/cli/index.js"
+    "effect-wsdl": "dist/cli/index.js"
   },
   "scripts": {
     "build": "tsc -p tsconfig.build.json",

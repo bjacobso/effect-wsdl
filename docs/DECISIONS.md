@@ -28,7 +28,7 @@ Stage complete output in a sibling directory; move the previous directory into a
 
 ## Alpha restrictions
 
-- No npm publication has occurred; repository visibility does not establish npm ownership.
+- Published as an explicit `alpha` prerelease (`effect-wsdl@alpha`).
 - Node.js is the validated runtime; browser/Bun/Deno support remains untested.
 - `UnknownFault` is reserved as the generic fault discriminator.
 - Nil maps to `null`, so nil instances carrying attributes cannot be represented. Nillable elements with required attributes fail generation.

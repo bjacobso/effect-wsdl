@@ -2,9 +2,25 @@
 
 Generate typed TypeScript SOAP clients from WSDL, build clients at runtime, or expose a WSDL as a JSON HTTP API using [Effect](https://effect.website/).
 
-**Working alpha (`0.1.0-alpha.0`), not yet published to npm.** The generator, runtime client, and reflected `HttpApi` bridge are implemented for a limited subset. See the [compatibility report](./docs/CONFORMANCE.md) for unsupported features and known validation gaps.
+**Working alpha (`0.1.0-alpha.0`).** The generator, runtime client, and reflected `HttpApi` bridge are implemented for a limited subset. See the [compatibility report](./docs/CONFORMANCE.md) for unsupported features and known validation gaps.
 
-## Try it
+## Install
+
+Requires Node.js 22+ and TypeScript 5.9.3+ for generated clients.
+
+```sh
+pnpm add effect-wsdl@alpha effect @effect/platform
+```
+
+Use the installed `effect-wsdl` CLI to inspect WSDLs and generate clients:
+
+```sh
+pnpm exec effect-wsdl inspect ./contracts/orders.wsdl --json
+pnpm exec effect-wsdl generate ./contracts/orders.wsdl --out ./src/generated
+pnpm exec effect-wsdl generate ./contracts/orders.wsdl --out ./src/generated --check
+```
+
+## Try it locally
 
 Requires Node.js 22+ and pnpm 10.20.0.
 
@@ -19,9 +35,7 @@ node dist/cli/index.js generate test/fixtures/orders.wsdl --out examples/generat
 pnpm example
 ```
 
-The example starts its own local SOAP server, calls it with a generated client, handles a declared fault, and shuts down. No external service or credentials are needed.
-
-To use this alpha in another project, run `pnpm pack` here, then install the resulting tarball there alongside `effect@3.22.2` and `@effect/platform@0.97.2`. Use the installed `effect-wsdl` executable to generate clients. The package exports ESM and declarations; generated code requires TypeScript 5.9.3 or later.
+The example starts its own local SOAP server, calls it with a generated client, handles a declared fault, and shuts down. No external service or credentials are needed. The package exports ESM and TypeScript declarations.
 
 ## Generated client
 
