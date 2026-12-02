@@ -4,7 +4,9 @@ import { Duration, Effect, Redacted, Result, Schema } from "effect";
 import { FetchHttpClient } from "effect/http";
 import { afterAll, beforeAll, expect, it } from "vitest";
 import { load, memoryLoader } from "../src/index.js";
-import { makeClient } from "../src/runtime/index.js";
+import type { Contract } from "../src/model/index.js";
+import { makeClient, WSSE_NS, wsseUsernameToken } from "../src/runtime/index.js";
+import { ENV12, parseXml } from "../src/xml.js";
 
 const wsdl = await readFile(new URL("./fixtures/orders.wsdl", import.meta.url), "utf8");
 const contract = await Effect.runPromise(
@@ -52,16 +54,39 @@ let server: Server;
 let baseUrl: string;
 let capturedPath = "";
 let capturedHeaders: Record<string, string | string[] | undefined> = {};
+let capturedBody = "";
 
 beforeAll(async () => {
   server = createServer(async (req, res) => {
     capturedPath = req.url ?? "";
     capturedHeaders = { ...req.headers };
-    for await (const _chunk of req) {
-      // drain body
+    let body = "";
+    for await (const chunk of req) {
+      body += chunk;
     }
+    capturedBody = body;
     res.setHeader("content-type", "text/xml");
     if (req.url === "/slow") return;
+    if (req.url === "/soap12") {
+      res.setHeader("content-type", "application/soap+xml; charset=utf-8");
+      res.end(
+        `<e:Envelope xmlns:e="${ENV12}"><e:Header><h:TraceId xmlns:h="urn:headers" e:mustUnderstand="true">ok-12</h:TraceId></e:Header><e:Body><o:GetOrderResponse xmlns:o="urn:orders"><o:orderId>123</o:orderId><o:status>shipped</o:status><o:total>10.00</o:total></o:GetOrderResponse></e:Body></e:Envelope>`,
+      );
+      return;
+    }
+    if (req.url === "/oneway") {
+      res.statusCode = 202;
+      res.end("");
+      return;
+    }
+    if (req.url === "/oneway-fault") {
+      res.statusCode = 500;
+      res.setHeader("content-type", "application/soap+xml; charset=utf-8");
+      res.end(
+        `<e:Envelope xmlns:e="${ENV12}"><e:Body><e:Fault><e:Code><e:Value>e:Sender</e:Value></e:Code><e:Reason><e:Text xml:lang="en">Rejected</e:Text></e:Reason></e:Fault></e:Body></e:Envelope>`,
+      );
+      return;
+    }
     res.end(
       '<e:Envelope xmlns:e="http://schemas.xmlsoap.org/soap/envelope/"><e:Body><o:GetOrderResponse xmlns:o="urn:orders"><o:orderId>123</o:orderId><o:status>shipped</o:status><o:total>10.00</o:total></o:GetOrderResponse></e:Body></e:Envelope>',
     );
@@ -117,4 +142,93 @@ it("supports Duration timeout, Effectful/Redacted headers, and per-call options 
       .pipe(Effect.result),
   );
   expect(Result.isFailure(timedOut) && timedOut.failure._tag).toBe("TimeoutError");
+});
+
+it("reflects and invokes SOAP 1.2, typed/WS-Security headers, and one-way operations on RuntimeClient", async () => {
+  const basePort = contract.ports[0]!;
+  const baseOp = basePort.operations[0]!;
+  const traceHeader = {
+    name: "TraceId",
+    element: {
+      namespace: "urn:headers",
+      local: "TraceId",
+      type: "{http://www.w3.org/2001/XMLSchema}string",
+      min: 1,
+      max: 1 as const,
+      nillable: false,
+    },
+    mustUnderstand: true,
+  };
+  const soap12Contract: Contract = {
+    ...contract,
+    types: {
+      ...contract.types,
+      "{http://www.w3.org/2001/XMLSchema}string": { kind: "primitive", primitive: "string" },
+    },
+    ports: [
+      {
+        ...basePort,
+        soapVersion: "1.2",
+        operations: [
+          {
+            ...baseOp,
+            soapVersion: "1.2",
+            inputHeaders: [traceHeader],
+            outputHeaders: [traceHeader],
+          },
+          {
+            name: "NotifyOrder",
+            action: "urn:orders/NotifyOrder",
+            input: baseOp.input,
+            faults: baseOp.faults,
+            soapVersion: "1.2",
+            oneWay: true,
+          },
+        ],
+      },
+    ],
+  };
+
+  const client = await Effect.runPromise(
+    makeClient(soap12Contract, {
+      endpoint: `${baseUrl}/soap12`,
+      soapHeaders: wsseUsernameToken({
+        username: "dyn-user",
+        password: Redacted.make("dyn-pass"),
+        digest: true,
+        timestampTtl: "1 minute",
+      }),
+    }).pipe(Effect.provide(FetchHttpClient.layer)),
+  );
+
+  expect([...client.operations.keys()]).toEqual(["GetOrder", "NotifyOrder"]);
+  expect(Schema.is(client.operations.get("NotifyOrder")!.outputSchema)(undefined)).toBe(true);
+
+  const order = await Effect.runPromise(
+    client.call("GetOrder", { orderId: "1" }, { soapHeaders: { TraceId: "dyn-trace" } }),
+  );
+  expect(order).toEqual({ orderId: "123", status: "shipped", total: "10.00" });
+  expect(capturedHeaders["content-type"]).toBe(
+    'application/soap+xml; charset=utf-8; action="urn:orders/GetOrder"',
+  );
+  expect(capturedHeaders.soapaction).toBeUndefined();
+  const reqXml = parseXml(capturedBody);
+  expect(reqXml.namespace).toBe(ENV12);
+  const headerChildren = reqXml.children[0]!.children;
+  expect(headerChildren.some((c) => c.namespace === WSSE_NS && c.local === "Security")).toBe(true);
+  expect(headerChildren.some((c) => c.namespace === "urn:headers" && c.local === "TraceId")).toBe(
+    true,
+  );
+
+  const oneWayRes = await Effect.runPromise(
+    client.call("NotifyOrder", { orderId: "1" }, { endpoint: `${baseUrl}/oneway` }),
+  );
+  expect(oneWayRes).toBeUndefined();
+
+  const oneWayFault = await Effect.runPromise(
+    client
+      .call("NotifyOrder", { orderId: "1" }, { endpoint: `${baseUrl}/oneway-fault` })
+      .pipe(Effect.result),
+  );
+  expect(Result.isFailure(oneWayFault) && oneWayFault.failure._tag).toBe("SoapFault");
 });

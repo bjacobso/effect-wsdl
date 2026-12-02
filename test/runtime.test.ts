@@ -4,6 +4,7 @@ import { Duration, Effect, Fiber, Metric, Redacted, Result, Schema, Tracer } fro
 import { FetchHttpClient, HttpClient } from "effect/http";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { load, memoryLoader } from "../src/index.js";
+import type { Operation } from "../src/model/index.js";
 import {
   type ClientConfig,
   HttpStatusError,
@@ -12,6 +13,7 @@ import {
   invoke,
   isRetryable,
   ResponseDecodeError,
+  rawSoapHeader,
   SoapFault,
   schemaFor,
   soapDurationMs,
@@ -19,7 +21,15 @@ import {
   soapRequestsTotal,
   TimeoutError,
   TransportError,
+  typedSoapHeader,
+  WSSE_BASE64_ENCODING,
+  WSSE_NS,
+  WSSE_PASSWORD_DIGEST,
+  WSSE_PASSWORD_TEXT,
+  WSU_NS,
+  wsseUsernameToken,
 } from "../src/runtime/index.js";
+import { attr, ENV12, parseXml } from "../src/xml.js";
 
 const wsdl = await readFile(new URL("./fixtures/orders.wsdl", import.meta.url), "utf8");
 const contract = await Effect.runPromise(
@@ -28,6 +38,8 @@ const contract = await Effect.runPromise(
 const op = contract.ports[0]!.operations[0]!;
 const envelope = (body: string, header = "") =>
   `<e:Envelope xmlns:e="http://schemas.xmlsoap.org/soap/envelope/">${header}<e:Body>${body}</e:Body></e:Envelope>`;
+const envelope12 = (body: string, header = "") =>
+  `<e:Envelope xmlns:e="${ENV12}">${header}<e:Body>${body}</e:Body></e:Envelope>`;
 const successBody =
   '<o:GetOrderResponse xmlns:o="urn:orders"><o:orderId>123</o:orderId><o:status>shipped</o:status><o:total>12345678901234567890.001</o:total></o:GetOrderResponse>';
 const faultBody = (detail: string) =>
@@ -114,6 +126,130 @@ beforeAll(async () => {
     if (req.url === "/unknown") {
       res.statusCode = 500;
       res.end(envelope(faultBody('<Other xmlns="urn:other"/>')));
+      return;
+    }
+    if (req.url === "/header-declared") {
+      res.end(
+        envelope(
+          successBody,
+          '<e:Header><h:TraceId xmlns:h="urn:headers" e:mustUnderstand="1">trace-42</h:TraceId></e:Header>',
+        ),
+      );
+      return;
+    }
+    if (req.url === "/header-declared-invalid") {
+      res.end(
+        envelope(
+          successBody,
+          '<e:Header><h:Count xmlns:h="urn:headers" e:mustUnderstand="1">not-an-int</h:Count></e:Header>',
+        ),
+      );
+      return;
+    }
+    if (req.url === "/soap12") {
+      res.setHeader("content-type", "application/soap+xml; charset=utf-8");
+      res.end(envelope12(successBody));
+      return;
+    }
+    if (req.url === "/soap12-fault") {
+      res.statusCode = 500;
+      res.setHeader("content-type", "application/soap+xml; charset=utf-8");
+      res.end(
+        envelope12(
+          `<e:Fault xmlns:o="urn:orders">` +
+            `<e:Code><e:Value>e:Sender</e:Value><e:Subcode><e:Value>o:BadOrder</e:Value></e:Subcode></e:Code>` +
+            `<e:Reason><e:Text xml:lang="fr">Commande introuvable</e:Text><e:Text xml:lang="en">Order missing in 1.2</e:Text></e:Reason>` +
+            `<e:Node>http://example.com/soap-node</e:Node>` +
+            `<e:Role>http://www.w3.org/2003/05/soap-envelope/role/ultimateReceiver</e:Role>` +
+            `<e:Detail><o:OrderNotFound><o:orderId>123</o:orderId></o:OrderNotFound></e:Detail>` +
+            `</e:Fault>`,
+        ),
+      );
+      return;
+    }
+    if (req.url === "/soap12-fault-unknown") {
+      res.statusCode = 500;
+      res.setHeader("content-type", "application/soap+xml; charset=utf-8");
+      res.end(
+        envelope12(
+          `<e:Fault>` +
+            `<e:Code><e:Value>e:Receiver</e:Value></e:Code>` +
+            `<e:Reason><e:Text xml:lang="de">Fehler</e:Text></e:Reason>` +
+            `</e:Fault>`,
+        ),
+      );
+      return;
+    }
+    if (req.url === "/soap12-fault-malformed") {
+      res.statusCode = 500;
+      res.setHeader("content-type", "application/soap+xml; charset=utf-8");
+      res.end(envelope12(`<e:Fault><e:Code><e:Value>e:Sender</e:Value></e:Code></e:Fault>`));
+      return;
+    }
+    if (req.url === "/soap12-mu-false") {
+      res.setHeader("content-type", "application/soap+xml; charset=utf-8");
+      res.end(
+        envelope12(
+          successBody,
+          '<e:Header><x:Opt xmlns:x="urn:opt" e:mustUnderstand="false"/><x:Opt2 xmlns:x="urn:opt" e:mustUnderstand="0"/></e:Header>',
+        ),
+      );
+      return;
+    }
+    if (req.url === "/soap12-mu-true") {
+      res.setHeader("content-type", "application/soap+xml; charset=utf-8");
+      res.end(
+        envelope12(
+          successBody,
+          '<e:Header><x:Token xmlns:x="urn:security" e:mustUnderstand="true"/></e:Header>',
+        ),
+      );
+      return;
+    }
+    if (req.url === "/soap12-mu-invalid") {
+      res.setHeader("content-type", "application/soap+xml; charset=utf-8");
+      res.end(
+        envelope12(
+          successBody,
+          '<e:Header><x:Token xmlns:x="urn:security" e:mustUnderstand="yes"/></e:Header>',
+        ),
+      );
+      return;
+    }
+    if (req.url === "/soap12-mu-declared") {
+      res.setHeader("content-type", "application/soap+xml; charset=utf-8");
+      res.end(
+        envelope12(
+          successBody,
+          '<e:Header><h:TraceId xmlns:h="urn:headers" e:mustUnderstand="true" e:role="http://www.w3.org/2003/05/soap-envelope/role/next">trace-12</h:TraceId></e:Header>',
+        ),
+      );
+      return;
+    }
+    if (req.url === "/oneway-200") {
+      res.statusCode = 200;
+      res.end("");
+      return;
+    }
+    if (req.url === "/oneway-202") {
+      res.statusCode = 202;
+      res.end("");
+      return;
+    }
+    if (req.url === "/oneway-204") {
+      res.statusCode = 204;
+      res.end();
+      return;
+    }
+    if (req.url === "/oneway-empty-body") {
+      res.statusCode = 200;
+      res.end(envelope(""));
+      return;
+    }
+    if (req.url === "/oneway-empty-body-12") {
+      res.statusCode = 202;
+      res.setHeader("content-type", "application/soap+xml; charset=utf-8");
+      res.end(envelope12(""));
       return;
     }
     res.end(envelope(successBody));
@@ -437,5 +573,425 @@ describe("SOAP runtime", () => {
     expect(serialized).not.toContain(secret);
     expect(serialized).not.toContain("payload-order-999");
     expect(serialized).not.toContain("127.0.0.1");
+  });
+});
+
+const headerTypes = {
+  ...contract.types,
+  "{http://www.w3.org/2001/XMLSchema}string": {
+    kind: "primitive" as const,
+    primitive: "string" as const,
+  },
+  "{http://www.w3.org/2001/XMLSchema}int": {
+    kind: "primitive" as const,
+    primitive: "int" as const,
+  },
+};
+
+const traceIdHeader = {
+  name: "TraceId",
+  element: {
+    namespace: "urn:headers",
+    local: "TraceId",
+    type: "{http://www.w3.org/2001/XMLSchema}string",
+    min: 1,
+    max: 1 as const,
+    nillable: false,
+  },
+  mustUnderstand: true,
+};
+
+const countHeader = {
+  name: "Count",
+  element: {
+    namespace: "urn:headers",
+    local: "Count",
+    type: "{http://www.w3.org/2001/XMLSchema}int",
+    min: 1,
+    max: 1 as const,
+    nillable: false,
+  },
+};
+
+const op12: Operation = {
+  ...op,
+  soapVersion: "1.2",
+  inputHeaders: [traceIdHeader, countHeader],
+  outputHeaders: [traceIdHeader, countHeader],
+};
+
+const opWithHeaders: Operation = {
+  ...op,
+  inputHeaders: [traceIdHeader, countHeader],
+  outputHeaders: [traceIdHeader, countHeader],
+};
+
+const opOneWay: Operation = {
+  name: "NotifyOrder",
+  action: "urn:orders/NotifyOrder",
+  input: op.input,
+  faults: op.faults,
+  oneWay: true,
+};
+
+const opOneWay12: Operation = {
+  ...opOneWay,
+  soapVersion: "1.2",
+};
+
+const invokeOp = <B>(
+  operation: Operation,
+  outputSchema: Schema.Codec<B>,
+  path: string,
+  input: unknown = { orderId: "123" },
+  config: ClientConfig = {},
+  callOptions?: InvokeOptions,
+) =>
+  Effect.gen(function* () {
+    const http = yield* HttpClient.HttpClient;
+    return yield* invoke(
+      http,
+      operation,
+      headerTypes,
+      endpoint + path,
+      config,
+      input,
+      outputSchema,
+      fault,
+      callOptions,
+    );
+  }).pipe(Effect.provide(FetchHttpClient.layer));
+
+describe("SOAP 1.2 runtime", () => {
+  it("sends SOAP 1.2 envelope and application/soap+xml with action, no SOAPAction header", async () => {
+    const res = await Effect.runPromise(invokeOp(op12, output, "/soap12"));
+    expect(res).toEqual({
+      orderId: "123",
+      status: "shipped",
+      total: "12345678901234567890.001",
+    });
+    expect(lastHeaders["content-type"]).toBe(
+      'application/soap+xml; charset=utf-8; action="urn:orders/GetOrder"',
+    );
+    expect(lastHeaders.soapaction).toBeUndefined();
+    const parsed = parseXml(lastRequest);
+    expect(parsed.namespace).toBe(ENV12);
+    expect(parsed.local).toBe("Envelope");
+  });
+
+  it("omits action parameter in Content-Type when SOAP 1.2 action is empty", async () => {
+    const noActionOp: Operation = { ...op12, action: "" };
+    await Effect.runPromise(invokeOp(noActionOp, output, "/soap12"));
+    expect(lastHeaders["content-type"]).toBe("application/soap+xml; charset=utf-8");
+    expect(lastHeaders.soapaction).toBeUndefined();
+  });
+
+  it("rejects SOAP 1.1 response envelope when SOAP 1.2 is expected", async () => {
+    const result = await Effect.runPromise(invokeOp(op12, output, "/").pipe(Effect.result));
+    expect(Result.isFailure(result) && result.failure._tag).toBe("ResponseDecodeError");
+  });
+
+  it("decodes SOAP 1.2 Fault with Code, Subcode, Reason (en), Node, Role, and declared Detail", async () => {
+    const result = await Effect.runPromise(
+      invokeOp(op12, output, "/soap12-fault").pipe(Effect.result),
+    );
+    if (Result.isSuccess(result)) throw new Error("Expected SoapFault");
+    expect(result.failure._tag).toBe("SoapFault");
+    if (result.failure._tag === "SoapFault") {
+      expect(result.failure.code).toBe(`{${ENV12}}Sender`);
+      expect(result.failure.subcode).toBe("{urn:orders}BadOrder");
+      expect(result.failure.message).toBe("Order missing in 1.2");
+      expect(result.failure.node).toBe("http://example.com/soap-node");
+      expect(result.failure.role).toBe(
+        "http://www.w3.org/2003/05/soap-envelope/role/ultimateReceiver",
+      );
+      expect(result.failure.detail).toEqual({ _tag: "OrderNotFound", value: { orderId: "123" } });
+    }
+  });
+
+  it("decodes SOAP 1.2 Fault without Detail and falls back to first Reason Text", async () => {
+    const result = await Effect.runPromise(
+      invokeOp(op12, output, "/soap12-fault-unknown").pipe(Effect.result),
+    );
+    if (Result.isSuccess(result)) throw new Error("Expected SoapFault");
+    expect(result.failure._tag).toBe("SoapFault");
+    if (result.failure._tag === "SoapFault") {
+      expect(result.failure.code).toBe(`{${ENV12}}Receiver`);
+      expect(result.failure.subcode).toBeUndefined();
+      expect(result.failure.message).toBe("Fehler");
+      expect(result.failure.detail).toEqual({ _tag: "UnknownFault", xmlName: null });
+    }
+  });
+
+  it("rejects malformed SOAP 1.2 Fault as ResponseDecodeError", async () => {
+    const result = await Effect.runPromise(
+      invokeOp(op12, output, "/soap12-fault-malformed").pipe(Effect.result),
+    );
+    expect(Result.isFailure(result) && result.failure._tag).toBe("ResponseDecodeError");
+  });
+
+  it("handles SOAP 1.2 mustUnderstand false/0, true/1, invalid values, and declared outputHeaders", async () => {
+    const optionalOk = await Effect.runPromise(invokeOp(op12, output, "/soap12-mu-false"));
+    expect(optionalOk.orderId).toBe("123");
+
+    const unsupported = await Effect.runPromise(
+      invokeOp(op12, output, "/soap12-mu-true").pipe(Effect.result),
+    );
+    expect(Result.isFailure(unsupported) && unsupported.failure._tag).toBe("ResponseDecodeError");
+
+    const invalidAttr = await Effect.runPromise(
+      invokeOp(op12, output, "/soap12-mu-invalid").pipe(Effect.result),
+    );
+    expect(Result.isFailure(invalidAttr) && invalidAttr.failure._tag).toBe("ResponseDecodeError");
+
+    const declaredOk = await Effect.runPromise(invokeOp(op12, output, "/soap12-mu-declared"));
+    expect(declaredOk.orderId).toBe("123");
+  });
+});
+
+describe("Typed and raw SOAP headers", () => {
+  it("serializes typed SOAP headers from config and per-call options (including Effectful)", async () => {
+    await Effect.runPromise(
+      invokeOp(
+        opWithHeaders,
+        output,
+        "/",
+        { orderId: "123" },
+        { soapHeaders: { TraceId: "from-config", Count: 7 } },
+        { soapHeaders: Effect.succeed({ TraceId: "from-call" }) },
+      ),
+    );
+    const root = parseXml(lastRequest);
+    expect(root.children).toHaveLength(2);
+    const headerNode = root.children[0]!;
+    expect(headerNode.local).toBe("Header");
+    expect(headerNode.children).toHaveLength(2);
+    const countNode = headerNode.children.find((c) => c.local === "Count")!;
+    const traceNode = headerNode.children.find((c) => c.local === "TraceId")!;
+    expect(countNode.text).toBe("7");
+    expect(traceNode.text).toBe("from-call");
+    expect(attr(traceNode, "mustUnderstand", "http://schemas.xmlsoap.org/soap/envelope/")).toBe(
+      "1",
+    );
+  });
+
+  it("serializes SOAP 1.2 mustUnderstand='true' on typed request headers", async () => {
+    await Effect.runPromise(
+      invokeOp(
+        op12,
+        output,
+        "/soap12",
+        { orderId: "123" },
+        {},
+        { soapHeaders: [typedSoapHeader("Count", 3, { mustUnderstand: true })] },
+      ),
+    );
+    const root = parseXml(lastRequest);
+    const countNode = root.children[0]!.children[0]!;
+    expect(countNode.local).toBe("Count");
+    expect(countNode.text).toBe("3");
+    expect(attr(countNode, "mustUnderstand", ENV12)).toBe("true");
+  });
+
+  it("rejects unknown or invalid typed SOAP headers and malformed raw headers before network", async () => {
+    const before = requests;
+    const unknown = await Effect.runPromise(
+      invokeOp(opWithHeaders, output, "/", undefined, { soapHeaders: { Missing: "x" } }).pipe(
+        Effect.result,
+      ),
+    );
+    expect(Result.isFailure(unknown) && unknown.failure._tag).toBe("InputValidationError");
+
+    const invalidType = await Effect.runPromise(
+      invokeOp(opWithHeaders, output, "/", undefined, { soapHeaders: { Count: "not-a-num" } }).pipe(
+        Effect.result,
+      ),
+    );
+    expect(Result.isFailure(invalidType) && invalidType.failure._tag).toBe("InputValidationError");
+
+    const malformedRaw = await Effect.runPromise(
+      invokeOp(opWithHeaders, output, "/", undefined, {
+        soapHeaders: rawSoapHeader("<unclosed>"),
+      }).pipe(Effect.result),
+    );
+    expect(Result.isFailure(malformedRaw) && malformedRaw.failure._tag).toBe(
+      "InputValidationError",
+    );
+
+    const xmlDeclRaw = await Effect.runPromise(
+      invokeOp(opWithHeaders, output, "/", undefined, {
+        soapHeaders: rawSoapHeader('<?xml version="1.0"?><x:H xmlns:x="urn:x"/>'),
+      }).pipe(Effect.result),
+    );
+    expect(Result.isFailure(xmlDeclRaw) && xmlDeclRaw.failure._tag).toBe("InputValidationError");
+
+    expect(requests).toBe(before);
+  });
+
+  it("accepts declared mandatory response headers and rejects invalid declared header payloads", async () => {
+    const ok = await Effect.runPromise(invokeOp(opWithHeaders, output, "/header-declared"));
+    expect(ok.orderId).toBe("123");
+
+    const badPayload = await Effect.runPromise(
+      invokeOp(opWithHeaders, output, "/header-declared-invalid").pipe(Effect.result),
+    );
+    expect(Result.isFailure(badPayload) && badPayload.failure._tag).toBe("ResponseDecodeError");
+  });
+});
+
+describe("One-way operations", () => {
+  const voidSchema = Schema.Void;
+
+  it.each(["/oneway-200", "/oneway-202", "/oneway-204", "/oneway-empty-body"])(
+    "accepts %s for one-way SOAP 1.1 operation and returns undefined",
+    async (path) => {
+      const res = await Effect.runPromise(invokeOp(opOneWay, voidSchema, path));
+      expect(res).toBeUndefined();
+    },
+  );
+
+  it("accepts 202 empty body and empty SOAP 1.2 Body for one-way SOAP 1.2 operation", async () => {
+    expect(
+      await Effect.runPromise(invokeOp(opOneWay12, voidSchema, "/oneway-202")),
+    ).toBeUndefined();
+    expect(
+      await Effect.runPromise(invokeOp(opOneWay12, voidSchema, "/oneway-empty-body-12")),
+    ).toBeUndefined();
+  });
+
+  it("still detects SOAP 1.1 and 1.2 faults and HTTP errors on one-way operations", async () => {
+    const fault11 = await Effect.runPromise(
+      invokeOp(opOneWay, voidSchema, "/fault").pipe(Effect.result),
+    );
+    expect(Result.isFailure(fault11) && fault11.failure._tag).toBe("SoapFault");
+
+    const fault12 = await Effect.runPromise(
+      invokeOp(opOneWay12, voidSchema, "/soap12-fault").pipe(Effect.result),
+    );
+    expect(Result.isFailure(fault12) && fault12.failure._tag).toBe("SoapFault");
+
+    const statusErr = await Effect.runPromise(
+      invokeOp(opOneWay, voidSchema, "/status").pipe(Effect.result),
+    );
+    expect(Result.isFailure(statusErr) && statusErr.failure._tag).toBe("HttpStatusError");
+
+    const malformed = await Effect.runPromise(
+      invokeOp(opOneWay, voidSchema, "/xml").pipe(Effect.result),
+    );
+    expect(Result.isFailure(malformed) && malformed.failure._tag).toBe("ResponseDecodeError");
+  });
+});
+
+describe("WS-Security UsernameToken", () => {
+  it("generates escaped PasswordText UsernameToken without Timestamp by default", async () => {
+    const header = await Effect.runPromise(
+      wsseUsernameToken({
+        username: "alice&bob",
+        password: Redacted.make("p@ss<word>"),
+      }),
+    );
+    expect(header._tag).toBe("RawSoapHeader");
+    const root = parseXml(header.xml);
+    expect(root.namespace).toBe(WSSE_NS);
+    expect(root.local).toBe("Security");
+    expect(root.children).toHaveLength(1);
+    const token = root.children[0]!;
+    expect(token.local).toBe("UsernameToken");
+    const usernameNode = token.children.find((c) => c.local === "Username")!;
+    const passwordNode = token.children.find((c) => c.local === "Password")!;
+    expect(usernameNode.text).toBe("alice&bob");
+    expect(passwordNode.text).toBe("p@ss<word>");
+    expect(attr(passwordNode, "Type")).toBe(WSSE_PASSWORD_TEXT);
+  });
+
+  it("generates valid SHA-1 PasswordDigest with Nonce, Created, and Timestamp TTL", async () => {
+    const password = "top-secret-password";
+    const header1 = await Effect.runPromise(
+      wsseUsernameToken({
+        username: "service-user",
+        password: Redacted.make(password),
+        digest: true,
+        timestampTtl: "5 minutes",
+      }),
+    );
+    const header2 = await Effect.runPromise(
+      wsseUsernameToken({
+        username: "service-user",
+        password: Redacted.make(password),
+        digest: true,
+        timestampTtl: Duration.minutes(5),
+      }),
+    );
+
+    const root = parseXml(header1.xml);
+    expect(root.namespace).toBe(WSSE_NS);
+    const timestamp = root.children.find((c) => c.namespace === WSU_NS && c.local === "Timestamp")!;
+    const tsCreated = timestamp.children.find((c) => c.local === "Created")!.text;
+    const tsExpires = timestamp.children.find((c) => c.local === "Expires")!.text;
+    expect(Date.parse(tsExpires) - Date.parse(tsCreated)).toBe(5 * 60 * 1000);
+
+    const token = root.children.find(
+      (c) => c.namespace === WSSE_NS && c.local === "UsernameToken",
+    )!;
+    const passwordNode = token.children.find((c) => c.local === "Password")!;
+    const nonceNode = token.children.find((c) => c.local === "Nonce")!;
+    const createdNode = token.children.find(
+      (c) => c.namespace === WSU_NS && c.local === "Created",
+    )!;
+    expect(attr(passwordNode, "Type")).toBe(WSSE_PASSWORD_DIGEST);
+    expect(attr(nonceNode, "EncodingType")).toBe(WSSE_BASE64_ENCODING);
+
+    // Independently verify SHA-1(nonceBytes + UTF8(created) + UTF8(password))
+    const nonceBytes = Uint8Array.from(atob(nonceNode.text), (c) => c.charCodeAt(0));
+    expect(nonceBytes.byteLength).toBe(16);
+    const enc = new TextEncoder();
+    const createdBytes = enc.encode(createdNode.text);
+    const passBytes = enc.encode(password);
+    const combined = new Uint8Array(
+      nonceBytes.byteLength + createdBytes.byteLength + passBytes.byteLength,
+    );
+    combined.set(nonceBytes, 0);
+    combined.set(createdBytes, nonceBytes.byteLength);
+    combined.set(passBytes, nonceBytes.byteLength + createdBytes.byteLength);
+    const expectedHash = new Uint8Array(await crypto.subtle.digest("SHA-1", combined));
+    const expectedDigest = btoa(String.fromCharCode(...expectedHash));
+    expect(passwordNode.text).toBe(expectedDigest);
+
+    // Nonce should be fresh per call
+    const root2 = parseXml(header2.xml);
+    const token2 = root2.children.find((c) => c.local === "UsernameToken")!;
+    const nonce2 = token2.children.find((c) => c.local === "Nonce")!.text;
+    expect(nonce2).not.toBe(nonceNode.text);
+  });
+
+  it("integrates with ClientConfig.soapHeaders and InvokeOptions.soapHeaders on wire calls", async () => {
+    await Effect.runPromise(
+      invokeOp(
+        opWithHeaders,
+        output,
+        "/",
+        { orderId: "123" },
+        {
+          soapHeaders: wsseUsernameToken({
+            username: "wsse-client",
+            password: Redacted.make("wsse-pass"),
+            digest: true,
+            timestampTtl: "2 minutes",
+          }),
+        },
+        {
+          soapHeaders: [typedSoapHeader("Count", 9)],
+        },
+      ),
+    );
+    const root = parseXml(lastRequest);
+    const header = root.children[0]!;
+    expect(header.local).toBe("Header");
+    expect(header.children.some((c) => c.namespace === WSSE_NS && c.local === "Security")).toBe(
+      true,
+    );
+    expect(header.children.some((c) => c.namespace === "urn:headers" && c.local === "Count")).toBe(
+      true,
+    );
   });
 });

@@ -32,6 +32,9 @@ export class ResponseDecodeError extends Data.TaggedError("ResponseDecodeError")
 export class SoapFault<D = never> extends Data.TaggedError("SoapFault")<{
   readonly operation: string;
   readonly code: string;
+  readonly subcode?: string;
+  readonly role?: string;
+  readonly node?: string;
   readonly message: string;
   readonly detail: D | { readonly _tag: "UnknownFault"; readonly xmlName: string | null };
 }> {}

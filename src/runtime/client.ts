@@ -53,21 +53,25 @@ export function reflectOperations(
   const operations = new Map<string, RuntimeOperation>();
   for (const definition of port.operations) {
     if (operations.has(definition.name)) throw new Error(`Duplicate operation ${definition.name}`);
-    if (!definition.output)
-      throw new Error(`One-way operation ${definition.name} not yet implemented`);
     validate(definition.input.type);
-    validate(definition.output.type);
+    if (definition.output) validate(definition.output.type);
     for (const f of definition.faults) validate(f.element.type);
+    for (const h of definition.inputHeaders ?? []) validate(h.element.type);
+    for (const h of definition.outputHeaders ?? []) validate(h.element.type);
     const faults = definition.faults.map((f) =>
       Schema.Struct({
         _tag: Schema.Literal(f.name),
         value: schemaFor<unknown>(f.element, contract.types),
       }),
     );
+    const isOneWay = definition.oneWay === true || !definition.output;
     operations.set(definition.name, {
       definition,
       inputSchema: schemaFor<unknown>(definition.input, contract.types),
-      outputSchema: schemaFor<unknown>(definition.output, contract.types),
+      outputSchema:
+        isOneWay || !definition.output
+          ? (Schema.Void as unknown as Schema.Codec<unknown>)
+          : schemaFor<unknown>(definition.output, contract.types),
       faultSchema: Schema.Union(faults),
     });
   }

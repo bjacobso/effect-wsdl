@@ -11,8 +11,8 @@ import {
   Stream,
 } from "effect";
 import { HttpClient, HttpClientRequest } from "effect/http";
-import { expanded, type Operation } from "../model/index.js";
-import { attr, ENV, parseXml, qname, type XmlNode } from "../xml.js";
+import { expanded, type Operation, type SoapHeader } from "../model/index.js";
+import { attr, ENV, ENV12, parseXml, qname, type XmlNode } from "../xml.js";
 import { decodeElement, encodeElement, type Types } from "./codec.js";
 import {
   HttpStatusError,
@@ -28,18 +28,58 @@ export type HeaderValue = string | Redacted.Redacted<string>;
 export type HeaderMap = Readonly<Record<string, HeaderValue>>;
 export type HeadersInput = HeaderMap | Effect.Effect<HeaderMap>;
 
+export interface RawSoapHeader {
+  readonly _tag: "RawSoapHeader";
+  readonly xml: string;
+}
+
+export interface TypedSoapHeader {
+  readonly _tag: "TypedSoapHeader";
+  readonly name: string;
+  readonly value: unknown;
+  readonly mustUnderstand?: boolean;
+}
+
+export type SoapHeaderEntry = RawSoapHeader | TypedSoapHeader;
+export type SoapHeaderValue = SoapHeaderEntry | Effect.Effect<SoapHeaderEntry>;
+export type SoapHeadersRecord = Readonly<Record<string, unknown>>;
+export type SoapHeadersInput =
+  | SoapHeadersRecord
+  | SoapHeaderEntry
+  | readonly SoapHeaderValue[]
+  | Effect.Effect<SoapHeadersRecord | SoapHeaderEntry | readonly SoapHeaderEntry[]>;
+
+export function rawSoapHeader(xml: string): RawSoapHeader {
+  return { _tag: "RawSoapHeader", xml };
+}
+
+export function typedSoapHeader(
+  name: string,
+  value: unknown,
+  options?: { readonly mustUnderstand?: boolean },
+): TypedSoapHeader {
+  return {
+    _tag: "TypedSoapHeader",
+    name,
+    value,
+    ...(options?.mustUnderstand !== undefined ? { mustUnderstand: options.mustUnderstand } : {}),
+  };
+}
+
 export interface ClientConfig {
   readonly endpoint?: string;
   readonly timeout?: Duration.Input;
   readonly timeoutMs?: number;
   readonly maxResponseBytes?: number;
   readonly headers?: HeadersInput;
+  readonly soapHeaders?: SoapHeadersInput;
 }
 
 export interface InvokeOptions {
   readonly endpoint?: string;
   readonly timeout?: Duration.Input;
   readonly headers?: HeadersInput;
+  readonly soapHeaders?: SoapHeadersInput;
 }
 
 export const soapRequestsTotal: Metric.Counter<number> = Metric.counter("soap_requests_total", {
@@ -56,6 +96,8 @@ export const soapDurationMs: Metric.Histogram<number> = Metric.histogram("soap_d
   description: "SOAP operation duration in milliseconds",
   boundaries: Metric.exponentialBoundaries({ start: 5, factor: 2, count: 12 }),
 });
+
+const XML_NS = "http://www.w3.org/XML/1998/namespace";
 
 const FORBIDDEN_HEADERS = new Set([
   "content-type",
@@ -74,6 +116,127 @@ function unwrapHeaders(headers: HeaderMap): Record<string, string> {
   const resolved: Record<string, string> = {};
   for (const [key, value] of Object.entries(headers)) {
     resolved[key] = Redacted.isRedacted(value) ? Redacted.value(value) : value;
+  }
+  return resolved;
+}
+
+function isRawSoapHeader(value: unknown): value is RawSoapHeader {
+  return (
+    value !== null &&
+    typeof value === "object" &&
+    (value as { _tag?: unknown })._tag === "RawSoapHeader" &&
+    typeof (value as { xml?: unknown }).xml === "string"
+  );
+}
+
+function isTypedSoapHeader(value: unknown): value is TypedSoapHeader {
+  return (
+    value !== null &&
+    typeof value === "object" &&
+    (value as { _tag?: unknown })._tag === "TypedSoapHeader" &&
+    typeof (value as { name?: unknown }).name === "string"
+  );
+}
+
+function normalizeSoapHeaderSource(
+  value: SoapHeadersRecord | SoapHeaderEntry | readonly SoapHeaderEntry[],
+): readonly SoapHeaderEntry[] {
+  if (isRawSoapHeader(value) || isTypedSoapHeader(value)) return [value];
+  if (Array.isArray(value)) return value;
+  const entries: SoapHeaderEntry[] = [];
+  for (const [name, headerValue] of Object.entries(value)) {
+    if (headerValue !== undefined) {
+      entries.push({ _tag: "TypedSoapHeader", name, value: headerValue });
+    }
+  }
+  return entries;
+}
+
+function resolveSoapHeaders(
+  input: SoapHeadersInput | undefined,
+): Effect.Effect<readonly SoapHeaderEntry[]> {
+  if (input === undefined) return Effect.succeed([]);
+  if (Effect.isEffect(input)) {
+    return Effect.map(input, normalizeSoapHeaderSource);
+  }
+  if (Array.isArray(input)) {
+    return Effect.forEach(input as readonly SoapHeaderValue[], (item) =>
+      Effect.isEffect(item) ? item : Effect.succeed(item),
+    );
+  }
+  return Effect.succeed(normalizeSoapHeaderSource(input as SoapHeadersRecord | SoapHeaderEntry));
+}
+
+function mergeSoapHeaders(
+  base: readonly SoapHeaderEntry[],
+  override: readonly SoapHeaderEntry[],
+): readonly SoapHeaderEntry[] {
+  if (!override.length) return base;
+  if (!base.length) return override;
+  const overrideTypedNames = new Set(override.filter(isTypedSoapHeader).map((h) => h.name));
+  return [
+    ...base.filter((h) => !(isTypedSoapHeader(h) && overrideTypedNames.has(h.name))),
+    ...override,
+  ];
+}
+
+function findInputHeader(operation: Operation, name: string): SoapHeader {
+  const headers = operation.inputHeaders ?? [];
+  const byName = headers.find((h) => h.name === name);
+  if (byName) return byName;
+  const byLocal = headers.filter((h) => h.element.local === name);
+  if (byLocal.length === 1) return byLocal[0]!;
+  throw new Error(`Unknown SOAP header: ${name}`);
+}
+
+function serializeSoapHeaders(
+  entries: readonly SoapHeaderEntry[],
+  operation: Operation,
+  types: Types,
+  isSoap12: boolean,
+): string {
+  if (!entries.length) return "";
+  const parts: string[] = [];
+  for (const entry of entries) {
+    if (entry._tag === "RawSoapHeader") {
+      if (/^\s*<\?xml\b/i.test(entry.xml))
+        throw new Error("Raw SOAP header must not contain an XML declaration");
+      parseXml(entry.xml);
+      parts.push(entry.xml);
+    } else {
+      const def = findInputHeader(operation, entry.name);
+      let encoded = encodeElement(def.element, entry.value, types);
+      const mustUnderstand = entry.mustUnderstand ?? def.mustUnderstand;
+      if (mustUnderstand) {
+        const muValue = isSoap12 ? "true" : "1";
+        encoded = encoded.replace(/(\/?>)/, ` s:mustUnderstand="${muValue}"$1`);
+      }
+      parts.push(encoded);
+    }
+  }
+  return `<s:Header>${parts.join("")}</s:Header>`;
+}
+
+function decodeSoap12Subcode(
+  node: XmlNode,
+  decodeError: (message: string, cause?: unknown) => ResponseDecodeError,
+): string {
+  if (node.text.trim()) throw decodeError("Malformed SOAP 1.2 fault subcode");
+  const values = node.children.filter((c) => c.namespace === ENV12 && c.local === "Value");
+  const subcodes = node.children.filter((c) => c.namespace === ENV12 && c.local === "Subcode");
+  if (
+    values.length !== 1 ||
+    subcodes.length > 1 ||
+    values.length + subcodes.length !== node.children.length ||
+    values[0]!.children.length > 0
+  ) {
+    throw decodeError("Malformed SOAP 1.2 fault subcode");
+  }
+  const valueText = values[0]!.text.trim();
+  if (!valueText) throw decodeError("Malformed SOAP 1.2 fault subcode");
+  const resolved = expanded(qname(values[0]!, valueText));
+  if (subcodes[0]) {
+    decodeSoap12Subcode(subcodes[0], decodeError);
   }
   return resolved;
 }
@@ -136,6 +299,10 @@ export function invoke<A, B, D>(
       ...(cause !== undefined ? { cause } : {}),
     });
 
+  const isSoap12 = operation.soapVersion === "1.2";
+  const envNs = isSoap12 ? ENV12 : ENV;
+  const isOneWay = operation.oneWay === true || !operation.output;
+
   const execute = Effect.suspend(() => {
     const maxBytes = config.maxResponseBytes ?? 10 * 1024 * 1024;
     if (!Number.isSafeInteger(maxBytes) || maxBytes < 1)
@@ -154,7 +321,7 @@ export function invoke<A, B, D>(
       return Effect.fail(invalid(e instanceof Error ? e.message : "Invalid timeout", e));
     }
 
-    const { headers: _configHeaders, ...restConfig } = config;
+    const { headers: _configHeaders, soapHeaders: _configSoapHeaders, ...restConfig } = config;
     const effectiveConfig: ClientConfig = {
       ...restConfig,
       ...(callOptions?.endpoint !== undefined ? { endpoint: callOptions.endpoint } : {}),
@@ -172,19 +339,34 @@ export function invoke<A, B, D>(
           ? yield* callOptions.headers
           : callOptions.headers
         : {};
+      const baseSoapHeaders = yield* resolveSoapHeaders(config.soapHeaders);
+      const overrideSoapHeaders = yield* resolveSoapHeaders(callOptions?.soapHeaders);
+      const mergedSoapHeaders = mergeSoapHeaders(baseSoapHeaders, overrideSoapHeaders);
+
       const req = yield* Effect.try({
         try: () => {
           const url = validateClientConfig(endpoint, effectiveConfig);
           validateHeaders(baseHeaders);
           validateHeaders(overrideHeaders);
           if (/[\r\n"\\]/.test(operation.action)) throw new Error("Invalid SOAPAction");
-          const body = `<?xml version="1.0" encoding="UTF-8"?><s:Envelope xmlns:s="${ENV}"><s:Body>${encodeElement(operation.input, input, types)}</s:Body></s:Envelope>`;
-          return HttpClientRequest.post(url).pipe(
+          const headerXml = serializeSoapHeaders(mergedSoapHeaders, operation, types, isSoap12);
+          const body = `<?xml version="1.0" encoding="UTF-8"?><s:Envelope xmlns:s="${envNs}">${headerXml}<s:Body>${encodeElement(operation.input, input, types)}</s:Body></s:Envelope>`;
+          let request = HttpClientRequest.post(url).pipe(
             HttpClientRequest.setHeaders(unwrapHeaders(baseHeaders)),
             HttpClientRequest.setHeaders(unwrapHeaders(overrideHeaders)),
-            HttpClientRequest.bodyText(body, "text/xml; charset=utf-8"),
-            HttpClientRequest.setHeader("SOAPAction", `"${operation.action}"`),
           );
+          if (isSoap12) {
+            const contentType = operation.action
+              ? `application/soap+xml; charset=utf-8; action="${operation.action}"`
+              : "application/soap+xml; charset=utf-8";
+            request = HttpClientRequest.bodyText(request, body, contentType);
+          } else {
+            request = request.pipe(
+              HttpClientRequest.bodyText(body, "text/xml; charset=utf-8"),
+              HttpClientRequest.setHeader("SOAPAction", `"${operation.action}"`),
+            );
+          }
+          return request;
         },
         catch: (e) => invalid(e instanceof Error ? e.message : "Invalid input", e),
       });
@@ -212,13 +394,16 @@ export function invoke<A, B, D>(
       const chunks: Uint8Array[] = [];
       let size = 0;
       yield* response.stream.pipe(
-        Stream.mapError(
-          (cause) =>
-            new TransportError({
-              operation: operation.name,
-              message: "Response stream failed",
-              cause,
-            }),
+        Stream.catch((cause) =>
+          cause._tag === "HttpClientError" && cause.reason._tag === "EmptyBodyError"
+            ? Stream.empty
+            : Stream.fail(
+                new TransportError({
+                  operation: operation.name,
+                  message: "Response stream failed",
+                  cause,
+                }),
+              ),
         ),
         Stream.runForEach((chunk) => {
           size += chunk.byteLength;
@@ -229,7 +414,8 @@ export function invoke<A, B, D>(
       );
       return yield* Effect.try({
         try: () => {
-          let root: XmlNode;
+          const nonSuccess = response.status < 200 || response.status >= 300;
+          let rawText: string;
           try {
             const buffer = new Uint8Array(size);
             let offset = 0;
@@ -237,37 +423,167 @@ export function invoke<A, B, D>(
               buffer.set(chunk, offset);
               offset += chunk.byteLength;
             }
-            root = parseXml(new TextDecoder("utf-8", { fatal: true }).decode(buffer));
+            rawText = new TextDecoder("utf-8", { fatal: true }).decode(buffer);
           } catch (cause) {
-            if (response.status < 200 || response.status >= 300) throw httpStatusError();
+            if (nonSuccess) throw httpStatusError();
             throw decodeError("Malformed response XML", cause);
           }
-          const nonSuccess = response.status < 200 || response.status >= 300;
-          if (root.namespace !== ENV || root.local !== "Envelope") {
+
+          if (isOneWay && rawText.trim().length === 0) {
             if (nonSuccess) throw httpStatusError();
-            throw decodeError("Expected SOAP 1.1 Envelope");
+            return undefined as B;
+          }
+
+          let root: XmlNode;
+          try {
+            root = parseXml(rawText);
+          } catch (cause) {
+            if (nonSuccess) throw httpStatusError();
+            throw decodeError("Malformed response XML", cause);
+          }
+          if (root.namespace !== envNs || root.local !== "Envelope") {
+            if (nonSuccess) throw httpStatusError();
+            throw decodeError(`Expected SOAP ${isSoap12 ? "1.2" : "1.1"} Envelope`);
           }
           const nodes = root.children;
           const body = nodes.at(-1);
           if (
             root.text.trim() ||
             !body ||
-            body.namespace !== ENV ||
+            body.namespace !== envNs ||
             body.local !== "Body" ||
             nodes.length > 2 ||
-            (nodes.length === 2 && (nodes[0]?.namespace !== ENV || nodes[0]?.local !== "Header")) ||
+            (nodes.length === 2 &&
+              (nodes[0]?.namespace !== envNs || nodes[0]?.local !== "Header")) ||
             body.text.trim() ||
-            body.children.length !== 1
+            (isOneWay ? body.children.length > 1 : body.children.length !== 1)
           )
             throw decodeError("Invalid SOAP envelope/body shape");
-          if (nodes.length === 2)
+          if (nodes.length === 2) {
             for (const header of nodes[0]!.children) {
-              const mandatory = attr(header, "mustUnderstand", ENV);
-              if (mandatory !== undefined && mandatory !== "0")
-                throw decodeError("Unsupported mandatory SOAP header");
+              const mandatory = attr(header, "mustUnderstand", envNs);
+              let isMandatory = false;
+              if (mandatory !== undefined) {
+                if (isSoap12) {
+                  if (mandatory === "1" || mandatory === "true") isMandatory = true;
+                  else if (mandatory !== "0" && mandatory !== "false")
+                    throw decodeError("Invalid mustUnderstand attribute");
+                } else {
+                  isMandatory = mandatory !== "0";
+                }
+              }
+              if (isMandatory) {
+                const declared = operation.outputHeaders?.find(
+                  (h) => expanded(h.element) === expanded(header),
+                );
+                if (!declared) throw decodeError("Unsupported mandatory SOAP header");
+                const cleanedHeader: XmlNode = {
+                  ...header,
+                  attributes: header.attributes.filter(
+                    (a) =>
+                      !(
+                        a.namespace === envNs &&
+                        ["mustUnderstand", "actor", "role", "relay"].includes(a.local)
+                      ),
+                  ),
+                };
+                decodeElement(declared.element, cleanedHeader, types);
+              }
             }
+          }
+
+          if (isOneWay && body.children.length === 0) {
+            if (nonSuccess) throw httpStatusError();
+            return undefined as B;
+          }
+
           const payload = body.children[0]!;
-          if (payload.namespace === ENV && payload.local === "Fault") {
+          if (payload.namespace === envNs && payload.local === "Fault") {
+            if (isSoap12) {
+              const field = (name: string, required = true): XmlNode | undefined => {
+                const matches = payload.children.filter(
+                  (n) => n.namespace === ENV12 && n.local === name,
+                );
+                if (matches.length > 1 || (required && matches.length !== 1))
+                  throw decodeError("Malformed SOAP 1.2 fault");
+                return matches[0];
+              };
+              if (
+                payload.text.trim() ||
+                payload.children.some(
+                  (n) =>
+                    n.namespace !== ENV12 ||
+                    !["Code", "Reason", "Node", "Role", "Detail"].includes(n.local),
+                )
+              )
+                throw decodeError("Malformed SOAP 1.2 fault");
+              const codeEl = field("Code")!;
+              if (codeEl.text.trim()) throw decodeError("Malformed SOAP 1.2 fault");
+              const codeValues = codeEl.children.filter(
+                (c) => c.namespace === ENV12 && c.local === "Value",
+              );
+              const codeSubcodes = codeEl.children.filter(
+                (c) => c.namespace === ENV12 && c.local === "Subcode",
+              );
+              if (
+                codeValues.length !== 1 ||
+                codeSubcodes.length > 1 ||
+                codeValues.length + codeSubcodes.length !== codeEl.children.length ||
+                codeValues[0]!.children.length > 0 ||
+                !codeValues[0]!.text.trim()
+              )
+                throw decodeError("Malformed SOAP 1.2 fault");
+              const codeValue = expanded(qname(codeValues[0]!, codeValues[0]!.text.trim()));
+              const subcode = codeSubcodes[0]
+                ? decodeSoap12Subcode(codeSubcodes[0], decodeError)
+                : undefined;
+
+              const reasonEl = field("Reason")!;
+              if (
+                reasonEl.text.trim() ||
+                reasonEl.children.length === 0 ||
+                reasonEl.children.some(
+                  (c) => c.namespace !== ENV12 || c.local !== "Text" || c.children.length > 0,
+                )
+              )
+                throw decodeError("Malformed SOAP 1.2 fault");
+              const chosenReason =
+                reasonEl.children.find((t) => /^en(?:-|$)/i.test(attr(t, "lang", XML_NS) ?? "")) ??
+                reasonEl.children[0]!;
+
+              const nodeEl = field("Node", false);
+              if (nodeEl && nodeEl.children.length > 0)
+                throw decodeError("Malformed SOAP 1.2 fault");
+              const roleEl = field("Role", false);
+              if (roleEl && roleEl.children.length > 0)
+                throw decodeError("Malformed SOAP 1.2 fault");
+
+              const detail = field("Detail", false);
+              const detailNode = detail?.children.length === 1 ? detail.children[0] : undefined;
+              const declared =
+                detailNode &&
+                operation.faults.find((f) => expanded(f.element) === expanded(detailNode));
+              const decoded =
+                declared && detailNode
+                  ? Schema.decodeUnknownSync(faultSchema)({
+                      _tag: declared.name,
+                      value: decodeElement(declared.element, detailNode, types),
+                    })
+                  : {
+                      _tag: "UnknownFault" as const,
+                      xmlName: detailNode ? expanded(detailNode) : null,
+                    };
+              throw new SoapFault({
+                operation: operation.name,
+                code: codeValue,
+                ...(subcode !== undefined ? { subcode } : {}),
+                ...(roleEl !== undefined ? { role: roleEl.text } : {}),
+                ...(nodeEl !== undefined ? { node: nodeEl.text } : {}),
+                message: chosenReason.text,
+                detail: decoded,
+              });
+            }
+
             const field = (name: string, required = true): XmlNode | undefined => {
               const matches = payload.children.filter(
                 (n) => n.namespace === "" && n.local === name,
@@ -313,8 +629,7 @@ export function invoke<A, B, D>(
             });
           }
           if (nonSuccess) throw httpStatusError();
-          if (!operation.output)
-            throw new Error(`One-way operation ${operation.name} not yet implemented`);
+          if (isOneWay || !operation.output) return undefined as B;
           return Schema.decodeUnknownSync(outputSchema)(
             decodeElement(operation.output, payload, types),
           );
