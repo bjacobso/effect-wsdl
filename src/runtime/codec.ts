@@ -282,7 +282,7 @@ export function decodeElement(element: Element, node: XmlNode, types: Types, dep
 }
 
 /** Schema backed by the same validation rules as the XML codec, including recursive types. */
-export function schemaFor<A>(element: Element, types: Types): Schema.Schema<A> {
+export function schemaFor<A>(element: Element, types: Types): Schema.Codec<A> {
   return Schema.declare(
     (value: unknown): value is A => {
       try {

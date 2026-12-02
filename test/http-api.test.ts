@@ -1,9 +1,10 @@
 import { EventEmitter, once } from "node:events";
 import { readFile } from "node:fs/promises";
 import { createServer, type Server } from "node:http";
-import { FetchHttpClient, HttpApiBuilder, HttpServer, OpenApi } from "@effect/platform";
 import { NodeHttpServer } from "@effect/platform-node";
-import { Effect, Either, Layer } from "effect";
+import { Effect, Layer, Result } from "effect";
+import { FetchHttpClient, HttpRouter, HttpServer } from "effect/http";
+import { OpenApi } from "effect/http-api";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { type HttpApiOptions, makeHttpApi } from "../src/http-api/index.js";
 import { load, memoryLoader } from "../src/index.js";
@@ -87,10 +88,10 @@ async function bridge(options: HttpApiOptions = {}, source: Contract = contract)
   const reflected = await Effect.runPromise(
     makeHttpApi(source, { ...options, client: { endpoint, ...options.client } }),
   );
-  const web = HttpApiBuilder.toWebHandler(
-    Layer.mergeAll(
-      reflected.layer.pipe(Layer.provide(FetchHttpClient.layer)),
-      HttpServer.layerContext,
+  const web = HttpRouter.toWebHandler(
+    reflected.layer.pipe(
+      Layer.provide(FetchHttpClient.layer),
+      Layer.provide(HttpServer.layerServices),
     ),
   );
   disposers.push(web.dispose);
@@ -165,15 +166,14 @@ describe("runtime client and reflected HttpApi", () => {
   });
   it("serves the reflected layer through NodeHttpServer over a real HTTP socket", async () => {
     const reflected = await Effect.runPromise(makeHttpApi(contract, { client: { endpoint } }));
-    const serving = HttpApiBuilder.serve().pipe(
-      Layer.provide(reflected.layer),
+    const serving = HttpRouter.serve(reflected.layer).pipe(
       Layer.provide(FetchHttpClient.layer),
       Layer.provideMerge(NodeHttpServer.layer(createServer, { host: "127.0.0.1", port: 0 })),
     );
     const result = await Effect.runPromise(
       Effect.gen(function* () {
         const server = yield* HttpServer.HttpServer;
-        if (server.address._tag !== "TcpAddress") throw new Error("Expected TCP address");
+        if (server.address._tag === "UnixPathAddress") throw new Error("Expected TCP address");
         const port = server.address.port;
         return yield* Effect.tryPromise(async () => {
           const response = await fetch(`http://127.0.0.1:${port}/soap/GetOrder`, {
@@ -261,9 +261,11 @@ describe("runtime client and reflected HttpApi", () => {
       total: "12345678901234567890.001",
     });
     const fault = await Effect.runPromise(
-      client.call("GetOrder", { orderId: "missing" }).pipe(Effect.either),
+      client.call("GetOrder", { orderId: "missing" }).pipe(Effect.result),
     );
-    expect(Either.isLeft(fault) && fault.left._tag === "SoapFault" && fault.left.detail).toEqual({
+    expect(
+      Result.isFailure(fault) && fault.failure._tag === "SoapFault" && fault.failure.detail,
+    ).toEqual({
       _tag: "OrderNotFound",
       value: { orderId: "missing" },
     });

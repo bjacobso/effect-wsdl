@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { createServer, type Server } from "node:http";
-import { FetchHttpClient, HttpClient } from "@effect/platform";
-import { Effect, Either, Fiber, Schema } from "effect";
+import { Effect, Fiber, Result, Schema } from "effect";
+import { FetchHttpClient, HttpClient } from "effect/http";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { load, memoryLoader } from "../src/index.js";
 import { invoke, schemaFor } from "../src/runtime/index.js";
@@ -122,22 +122,22 @@ describe("SOAP runtime", () => {
   });
   it("validates before accessing the network", async () => {
     const before = requests;
-    const result = await Effect.runPromise(call("/", { orderId: 42 }).pipe(Effect.either));
-    expect(Either.isLeft(result) && result.left._tag).toBe("InputValidationError");
+    const result = await Effect.runPromise(call("/", { orderId: 42 }).pipe(Effect.result));
+    expect(Result.isFailure(result) && result.failure._tag).toBe("InputValidationError");
     expect(requests).toBe(before);
   });
   it.each(["/fault", "/fault200"])("decodes a declared SOAP fault at %s", async (path) => {
-    const result = await Effect.runPromise(call(path).pipe(Effect.either));
-    if (Either.isRight(result)) throw new Error("Expected failure");
-    expect(result.left._tag).toBe("SoapFault");
-    if (result.left._tag === "SoapFault")
-      expect(result.left.detail).toEqual({ _tag: "OrderNotFound", value: { orderId: "123" } });
+    const result = await Effect.runPromise(call(path).pipe(Effect.result));
+    if (Result.isSuccess(result)) throw new Error("Expected failure");
+    expect(result.failure._tag).toBe("SoapFault");
+    if (result.failure._tag === "SoapFault")
+      expect(result.failure.detail).toEqual({ _tag: "OrderNotFound", value: { orderId: "123" } });
   });
   it("preserves undeclared faults as generic faults", async () => {
-    const result = await Effect.runPromise(call("/unknown").pipe(Effect.either));
-    expect(Either.isLeft(result) && result.left._tag === "SoapFault" && result.left.detail).toEqual(
-      { _tag: "UnknownFault", xmlName: "{urn:other}Other" },
-    );
+    const result = await Effect.runPromise(call("/unknown").pipe(Effect.result));
+    expect(
+      Result.isFailure(result) && result.failure._tag === "SoapFault" && result.failure.detail,
+    ).toEqual({ _tag: "UnknownFault", xmlName: "{urn:other}Other" });
   });
   it.each([
     ["/status", "HttpStatusError"],
@@ -145,28 +145,29 @@ describe("SOAP runtime", () => {
     ["/wrong", "ResponseDecodeError"],
     ["/header", "ResponseDecodeError"],
   ])("classifies %s as %s", async (path, tag) => {
-    const result = await Effect.runPromise(call(path).pipe(Effect.either));
-    expect(Either.isLeft(result) && result.left._tag).toBe(tag);
+    const result = await Effect.runPromise(call(path).pipe(Effect.result));
+    expect(Result.isFailure(result) && result.failure._tag).toBe(tag);
   });
   it("enforces body limits and configurable deadlines without retries", async () => {
     const result = await Effect.runPromise(
-      call("/large", undefined, { maxResponseBytes: 100 }).pipe(Effect.either),
+      call("/large", undefined, { maxResponseBytes: 100 }).pipe(Effect.result),
     );
-    expect(Either.isLeft(result) && result.left._tag).toBe("ResponseDecodeError");
+    expect(Result.isFailure(result) && result.failure._tag).toBe("ResponseDecodeError");
     const before = requests;
     const timeout = await Effect.runPromise(
-      call("/slow", undefined, { timeoutMs: 50 }).pipe(Effect.either),
+      call("/slow", undefined, { timeoutMs: 50 }).pipe(Effect.result),
     );
-    expect(Either.isLeft(timeout) && timeout.left._tag).toBe("TimeoutError");
+    expect(Result.isFailure(timeout) && timeout.failure._tag).toBe("TimeoutError");
     expect(requests).toBe(before + 1);
   });
   it("retains interruption and cancels the HTTP request", async () => {
     const before = cancelled;
     const exit = await Effect.runPromise(
       Effect.gen(function* () {
-        const fiber = yield* Effect.fork(call("/slow"));
+        const fiber = yield* Effect.forkChild(call("/slow"));
         yield* Effect.sleep("50 millis");
-        return yield* Fiber.interrupt(fiber);
+        yield* Fiber.interrupt(fiber);
+        return yield* Fiber.await(fiber);
       }),
     );
     expect(exit._tag).toBe("Failure");
@@ -179,8 +180,8 @@ describe("SOAP runtime", () => {
       { timeoutMs: -1 },
       { maxResponseBytes: 0 },
     ]) {
-      const result = await Effect.runPromise(call("/", undefined, config).pipe(Effect.either));
-      expect(Either.isLeft(result) && result.left._tag).toBe("InputValidationError");
+      const result = await Effect.runPromise(call("/", undefined, config).pipe(Effect.result));
+      expect(Result.isFailure(result) && result.failure._tag).toBe("InputValidationError");
     }
   });
 });

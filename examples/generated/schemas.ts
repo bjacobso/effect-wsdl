@@ -15,5 +15,5 @@ export const Operation1Input = schemaFor<Operation1Input>(operations[0]!.input, 
 export const Operation1Output = schemaFor<Operation1Output>(operations[0]!.output, types);
 export type Operation1Fault1 = Value5;
 export const Operation1Fault1 = schemaFor<Operation1Fault1>(operations[0]!.faults[0]!.element, types);
-export const Operation1Fault = Schema.Union(Schema.Struct({ _tag: Schema.Literal("OrderNotFound"), value: Operation1Fault1 }));
+export const Operation1Fault = Schema.Union([Schema.Struct({ _tag: Schema.Literal("OrderNotFound"), value: Operation1Fault1 })]);
 export type Operation1Fault = typeof Operation1Fault.Type;

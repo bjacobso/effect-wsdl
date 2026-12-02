@@ -155,13 +155,13 @@ export function generate(
           schemas += `export type ${prefix}Fault${j + 1} = ${elementType(f.element)};\nexport const ${prefix}Fault${j + 1} = schemaFor<${prefix}Fault${j + 1}>(operations[${i}]!.faults[${j}]!.element, types);\n`;
           return `Schema.Struct({ _tag: Schema.Literal(${json(f.name)}), value: ${prefix}Fault${j + 1} })`;
         });
-        schemas += `export const ${prefix}Fault = ${faultTypes.length ? `Schema.Union(${faultTypes.join(", ")})` : "Schema.Never"};\nexport type ${prefix}Fault = typeof ${prefix}Fault.Type;\n`;
+        schemas += `export const ${prefix}Fault = ${faultTypes.length ? `Schema.Union([${faultTypes.join(", ")}])` : "Schema.Never"};\nexport type ${prefix}Fault = typeof ${prefix}Fault.Type;\n`;
       }
       const metadata = `import type { Operation, Type } from "effect-wsdl/model";\nexport const types: Readonly<Record<string, Type>> = ${json(types)};\nexport const operations: readonly Operation[] = ${json(port.operations)};\nexport const names: Readonly<Record<string, string>> = Object.fromEntries(${json(operations.map((o) => [o.op.name, o.method]))});\n`;
-      let client = `import { Context, Effect, Layer } from "effect";\nimport { HttpClient } from "@effect/platform";\nimport { invoke, type ClientConfig } from "effect-wsdl/runtime";\nimport { types, operations } from "./metadata.js";\nimport * as S from "./schemas.js";\n\nconst make = (config: ClientConfig = {}) => Effect.gen(function* () {\n  const http = yield* HttpClient.HttpClient;\n  return {\n`;
+      let client = `import { Context, Effect, Layer } from "effect";\nimport { HttpClient } from "effect/http";\nimport { invoke, type ClientConfig } from "effect-wsdl/runtime";\nimport { types, operations } from "./metadata.js";\nimport * as S from "./schemas.js";\n\nconst make = (config: ClientConfig = {}) => Effect.gen(function* () {\n  const http = yield* HttpClient.HttpClient;\n  return {\n`;
       for (const [i, { method, prefix }] of operations.entries())
         client += `    ${json(method)}: (input: S.${prefix}Input) => invoke(http, operations[${i}]!, types, ${json(port.endpoint)}, config, input, S.${prefix}Output, S.${prefix}Fault),\n`;
-      client += `  };\n});\nexport type ${clientName} = Effect.Effect.Success<ReturnType<typeof make>>;\nconst Tag = Context.GenericTag<${clientName}>(${json(`effect-wsdl/${port.service}/${port.name}`)});\nexport const ${clientName} = { make, Tag, layer: (config: ClientConfig = {}) => Layer.effect(Tag, make(config)) };\n`;
+      client += `  };\n});\nexport type ${clientName} = Effect.Success<ReturnType<typeof make>>;\nconst Tag = Context.Service<${clientName}>(${json(`effect-wsdl/${port.service}/${port.name}`)});\nexport const ${clientName} = { make, Tag, layer: (config: ClientConfig = {}) => Layer.effect(Tag, make(config)) };\n`;
       const files: Record<string, string> = {
         "schemas.ts": schemas,
         "metadata.ts": metadata,

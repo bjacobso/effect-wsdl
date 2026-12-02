@@ -22,8 +22,7 @@ it("installs the tarball, generates and compiles a consumer, and exercises publi
         "--no-audit",
         "--no-fund",
         "./effect-wsdl-0.1.0-alpha.0.tgz",
-        "effect@3.22.2",
-        "@effect/platform@0.97.2",
+        "effect@4.2.0",
         "typescript@5.9.3",
         "@types/node@22.19.15",
       ],
@@ -53,8 +52,8 @@ it("installs the tarball, generates and compiles a consumer, and exercises publi
       `
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
-import { Effect, Either, Layer } from "effect";
-import { FetchHttpClient, HttpApiBuilder, HttpServer } from "@effect/platform";
+import { Effect, Layer, Result } from "effect";
+import { FetchHttpClient, HttpRouter, HttpServer } from "effect/http";
 import { load, memoryLoader, makeClient } from "effect-wsdl";
 import { makeHttpApi } from "effect-wsdl/http-api";
 import { OrdersClient, Operation1Input } from "./generated/index.js";
@@ -78,14 +77,14 @@ try {
   const result = await Effect.runPromise(Effect.gen(function* () {
     const client = yield* OrdersClient.make(config);
     const success = yield* client.getOrder({ orderId: "123" });
-    const fault = yield* client.getOrder({ orderId: "missing" }).pipe(Effect.either);
+    const fault = yield* client.getOrder({ orderId: "missing" }).pipe(Effect.result);
     return { success, fault };
   }).pipe(Effect.provide(FetchHttpClient.layer)));
   assert.equal(result.success.status, "shipped");
-  assert.ok(Either.isLeft(result.fault));
-  if (Either.isLeft(result.fault) && result.fault.left._tag === "SoapFault") {
-    assert.equal(result.fault.left.detail._tag, "OrderNotFound");
-    if (result.fault.left.detail._tag === "OrderNotFound") assert.equal(result.fault.left.detail.value.orderId, "missing");
+  assert.ok(Result.isFailure(result.fault));
+  if (Result.isFailure(result.fault) && result.fault.failure._tag === "SoapFault") {
+    assert.equal(result.fault.failure.detail._tag, "OrderNotFound");
+    if (result.fault.failure.detail._tag === "OrderNotFound") assert.equal(result.fault.failure.detail.value.orderId, "missing");
   } else throw new Error("Expected declared fault");
   const viaLayer = await Effect.runPromise(Effect.gen(function* () { const client = yield* OrdersClient.Tag; return yield* client.getOrder({ orderId: "123" }); }).pipe(Effect.provide(OrdersClient.layer(config)), Effect.provide(FetchHttpClient.layer)));
   assert.equal(viaLayer.total, "1.00");
@@ -94,7 +93,7 @@ try {
   assert.ok(Schema.is(Schema.Struct({ orderId: Schema.String, status: Schema.String, total: Schema.String }))(direct));
   const bridge = await Effect.runPromise(makeHttpApi(contract, { client: config }));
   assert.ok(bridge.openApi.paths["/soap/GetOrder"]);
-  const web = HttpApiBuilder.toWebHandler(Layer.mergeAll(bridge.layer.pipe(Layer.provide(FetchHttpClient.layer)), HttpServer.layerContext));
+  const web = HttpRouter.toWebHandler(bridge.layer.pipe(Layer.provide(FetchHttpClient.layer), Layer.provide(HttpServer.layerServices)));
   try {
     const response = await web.handler(new Request("http://rest.test/soap/GetOrder", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ orderId: "123" }) }));
     assert.equal(response.status, 200);

@@ -1,5 +1,5 @@
-import { HttpClient, HttpClientRequest } from "@effect/platform";
 import { Effect, Schema, Stream } from "effect";
+import { HttpClient, HttpClientRequest } from "effect/http";
 import { expanded, type Operation } from "../model/index.js";
 import { attr, ENV, parseXml, qname, type XmlNode } from "../xml.js";
 import { decodeElement, encodeElement, type Types } from "./codec.js";
@@ -46,8 +46,8 @@ export function invoke<A, B, D>(
   endpoint: string,
   config: ClientConfig,
   input: A,
-  outputSchema: Schema.Schema<B>,
-  faultSchema: Schema.Schema<D>,
+  outputSchema: Schema.Codec<B>,
+  faultSchema: Schema.Codec<D>,
 ): Effect.Effect<B, OperationError<D>> {
   const invalid = (message: string) =>
     new InputValidationError({ operation: operation.name, message });
@@ -79,12 +79,10 @@ export function invoke<A, B, D>(
     return Effect.gen(function* () {
       const req = yield* request;
       const response = yield* client
-        .pipe(
-          HttpClient.withTracerDisabledWhen(() => true),
-          HttpClient.withScope,
-        )
+        .pipe(HttpClient.withScope)
         .execute(req)
         .pipe(
+          Effect.provideService(HttpClient.TracerDisabledWhen, () => true),
           Effect.mapError(
             () =>
               new TransportError({ operation: operation.name, message: "HTTP transport failed" }),
@@ -204,10 +202,12 @@ export function invoke<A, B, D>(
       });
     }).pipe(
       Effect.scoped,
-      Effect.timeoutFail({
+      Effect.timeoutOrElse({
         duration: timeout,
-        onTimeout: () =>
-          new TimeoutError({ operation: operation.name, message: "Request deadline exceeded" }),
+        orElse: () =>
+          Effect.fail(
+            new TimeoutError({ operation: operation.name, message: "Request deadline exceeded" }),
+          ),
       }),
     );
   });

@@ -1,14 +1,15 @@
+import { Effect, Layer, Schema } from "effect";
+import type { FileSystem } from "effect/FileSystem";
+import type { Etag, HttpClient, HttpPlatform, HttpRouter, HttpServerRequest } from "effect/http";
 import {
   HttpApi,
   HttpApiBuilder,
   HttpApiEndpoint,
-  type HttpApiError,
   HttpApiGroup,
-  type HttpClient,
-  type HttpServerRequest,
+  HttpApiSchema,
   OpenApi,
-} from "@effect/platform";
-import { Effect, Layer, Schema } from "effect";
+} from "effect/http-api";
+import type { Path } from "effect/Path";
 import type { Contract, Operation } from "../model/index.js";
 import { makeClient, reflectOperations } from "../runtime/client.js";
 import { ClientConstructionError } from "../runtime/errors.js";
@@ -39,15 +40,16 @@ export interface HttpApiOptions extends Selection {
 type Endpoint = HttpApiEndpoint.HttpApiEndpoint<
   string,
   "POST",
+  string,
   never,
   never,
-  unknown,
+  Schema.Codec<unknown>,
   never,
-  unknown,
-  GatewayError
+  Schema.Codec<unknown>,
+  Schema.Codec<GatewayError>
 >;
-type Group = HttpApiGroup.HttpApiGroup<"soap", Endpoint, never>;
-export type WsdlApi = HttpApi.HttpApi<"wsdl", Group, HttpApiError.HttpApiDecodeError>;
+type Group = HttpApiGroup.HttpApiGroup<"soap", Endpoint>;
+export type WsdlApi = HttpApi.HttpApi<"wsdl", Group>;
 export interface ReflectedRoute {
   readonly operation: string;
   readonly endpoint: string;
@@ -56,7 +58,16 @@ export interface ReflectedRoute {
 }
 export interface WsdlHttpApi {
   readonly api: WsdlApi;
-  readonly layer: Layer.Layer<HttpApi.Api, ClientConstructionError, HttpClient.HttpClient>;
+  readonly layer: Layer.Layer<
+    never,
+    ClientConstructionError,
+    | Etag.Generator
+    | HttpRouter.HttpRouter
+    | FileSystem
+    | HttpPlatform.HttpPlatform
+    | Path
+    | HttpClient.HttpClient
+  >;
   readonly routes: readonly ReflectedRoute[];
   readonly openApi: OpenApi.OpenAPISpec;
 }
@@ -95,7 +106,7 @@ export function makeHttpApi(
         );
       const json = jsonReflection(contract.types);
       const routes: ReflectedRoute[] = [];
-      let group: Group = HttpApiGroup.make("soap");
+      const endpoints: Endpoint[] = [];
       for (const [index, name] of selected.entries()) {
         const op = operations.get(name)!.definition;
         const route: ReflectedRoute = {
@@ -105,7 +116,7 @@ export function makeHttpApi(
           path: `/${prefix ? `${prefix.slice(1)}/` : ""}${encodeURIComponent(name)}`,
         };
         routes.push(route);
-        const detail = Schema.Union(
+        const detail = Schema.Union([
           ...op.faults.map((f) =>
             Schema.Struct({ _tag: Schema.Literal(f.name), value: json.schema(f.element) }),
           ),
@@ -113,8 +124,8 @@ export function makeHttpApi(
             _tag: Schema.Literal("UnknownFault"),
             xmlName: Schema.NullOr(Schema.String),
           }),
-        );
-        const fault: Schema.Schema<GatewayFault> = Schema.make(
+        ]);
+        const fault: Schema.Codec<GatewayFault> = Schema.make<Schema.Codec<GatewayFault>>(
           Schema.Struct({
             _tag: Schema.Literal("WsdlSoapFault"),
             operation: Schema.String,
@@ -125,30 +136,41 @@ export function makeHttpApi(
         );
         // The router decodes incoming URL segments before matching; registration
         // uses the original Unicode name while the public route map is URL-encoded.
-        const endpoint: Endpoint = HttpApiEndpoint.post(
+        const endpoint = HttpApiEndpoint.post(
           route.endpoint,
           `/${prefix ? `${prefix.slice(1)}/` : ""}${name}`,
-        )
-          .setPayload(json.schema(op.input))
-          .addSuccess(json.schema(op.output))
-          .addError(BadRequest, { status: 400 })
-          .addError(PayloadTooLarge, { status: 413 })
-          .addError(RequestTimeout, { status: 408 })
-          .addError(UnsupportedMediaType, { status: 415 })
-          .addError(fault, { status: 502 })
-          .addError(UpstreamError, { status: 502 })
-          .addError(UpstreamTimeout, { status: 504 })
-          .annotate(OpenApi.Summary, name)
-          .annotate(
-            OpenApi.Description,
-            `SOAP operation ${name} on ${port.service} / ${port.name}`,
-          );
-        group = group.add(endpoint);
+          {
+            payload: json.schema(op.input),
+            success: json.schema(op.output),
+            error: [
+              BadRequest.pipe(HttpApiSchema.status(400)),
+              PayloadTooLarge.pipe(HttpApiSchema.status(413)),
+              RequestTimeout.pipe(HttpApiSchema.status(408)),
+              UnsupportedMediaType.pipe(HttpApiSchema.status(415)),
+              fault.pipe(HttpApiSchema.status(502)),
+              UpstreamError.pipe(HttpApiSchema.status(502)),
+              UpstreamTimeout.pipe(HttpApiSchema.status(504)),
+            ],
+          },
+        ).annotateMerge(
+          OpenApi.annotations({
+            summary: name,
+            description: `SOAP operation ${name} on ${port.service} / ${port.name}`,
+          }),
+        ) as unknown as Endpoint;
+        endpoints.push(endpoint);
       }
+      const [firstEndpoint, ...restEndpoints] = endpoints;
+      let group: Group = HttpApiGroup.make("soap").add(firstEndpoint!);
+      for (const endpoint of restEndpoints) group = group.add(endpoint);
       const api: WsdlApi = HttpApi.make("wsdl")
         .add(group)
-        .annotate(OpenApi.Title, `${port.service} SOAP bridge`)
-        .annotate(OpenApi.Version, "1.0.0");
+        .annotateMerge(
+          OpenApi.annotations({
+            title: `${port.service} SOAP bridge`,
+            version: "1.0.0",
+          }),
+        );
       const clientOptions = {
         ...options.client,
         ...(options.client?.headers ? { headers: { ...options.client.headers } } : {}),
@@ -236,21 +258,20 @@ export function makeHttpApi(
               route.endpoint,
               ({ request }) => handle(operations.get(route.operation)!.definition, request),
               { uninterruptible: false },
-            );
+            ) as typeof initial;
           // The endpoint names are runtime strings. The loop covers the same route list
           // used to build the group; the type system cannot track removal per iteration.
           return handlers as HttpApiBuilder.Handlers<
-            HttpApiError.HttpApiDecodeError,
             never,
-            never,
-            never
+            Group["endpoints"],
+            keyof Group["endpoints"]
           >;
         }),
       );
       return {
         api,
         routes,
-        layer: HttpApiBuilder.api(api).pipe(Layer.provide(implementation)),
+        layer: HttpApiBuilder.layer(api).pipe(Layer.provide(implementation)),
         openApi: OpenApi.fromApi(api),
       };
     },

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
-import { FetchHttpClient } from "@effect/platform";
-import { Effect, Either } from "effect";
+import { FetchHttpClient } from "effect/http";
+import { Effect, Result } from "effect";
 import { OrdersClient } from "./generated/index.js";
 
 const server = createServer(async (request, response) => {
@@ -26,10 +26,10 @@ const program = Effect.gen(function* () {
   const order = yield* orders.getOrder({ orderId: "order-123" });
   assert.equal(order.total, "42.50");
   console.log("Order:", order);
-  const result = yield* orders.getOrder({ orderId: "missing" }).pipe(Effect.either);
-  assert.ok(Either.isLeft(result));
-  if (Either.isLeft(result) && result.left._tag === "SoapFault") {
-    const detail = result.left.detail;
+  const result = yield* orders.getOrder({ orderId: "missing" }).pipe(Effect.result);
+  assert.ok(Result.isFailure(result));
+  if (Result.isFailure(result) && result.failure._tag === "SoapFault") {
+    const detail = result.failure.detail;
     if (detail._tag === "OrderNotFound") console.log("Declared fault:", detail.value.orderId);
     else throw new Error("Expected OrderNotFound");
   } else throw new Error("Expected a SOAP fault");

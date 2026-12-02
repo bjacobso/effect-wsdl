@@ -14,12 +14,12 @@ import { type NetworkPolicy, readRemote } from "./network.js";
 import { compile } from "./resolve.js";
 import { attr, children, parseXml, WSDL, type XmlNode, XSD } from "./xml.js";
 
-export class ResourceLoader extends Context.Tag("effect-wsdl/ResourceLoader")<
+export class ResourceLoader extends Context.Service<
   ResourceLoader,
   {
     readonly read: (url: string, maxBytes: number) => Effect.Effect<string, ResourceError>;
   }
->() {}
+>()("effect-wsdl/ResourceLoader") {}
 
 export const memoryLoader = (sources: Readonly<Record<string, string>>) =>
   Layer.succeed(ResourceLoader, {
@@ -253,9 +253,9 @@ export function load(source: string, options: LoadOptions = {}) {
           : new ResourceError({ message: "Invalid contract document" }),
     });
   }).pipe(
-    Effect.timeoutFail({
+    Effect.timeoutOrElse({
       duration: options.timeoutMs ?? 30000,
-      onTimeout: () => new ResourceError({ message: "Source loading deadline exceeded" }),
+      orElse: () => Effect.fail(new ResourceError({ message: "Source loading deadline exceeded" })),
     }),
   );
 }

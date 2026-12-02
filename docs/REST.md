@@ -15,7 +15,7 @@ Import `makeHttpApi` from `effect-wsdl/http-api`. It returns an Effect requiring
 | Field | Meaning |
 | --- | --- |
 | `api` | Effect `HttpApi`, with group `soap` and reflected endpoint schemas |
-| `layer` | Implementation Layer providing `HttpApi.Api`; requires `HttpClient` |
+| `layer` | Implementation Layer registering routes on `HttpRouter`; requires `HttpClient` and HTTP router/server services |
 | `routes` | Original operation name, HTTP method/path, and internal endpoint identifier |
 | `openApi` | `OpenApi.fromApi(api)` output, without upstream credentials |
 
@@ -66,8 +66,8 @@ SOAP fault JSON includes operation, code, message, and detail. Declared detail i
 
 ## Hosting and lifecycle
 
-`examples/serve-rest.ts` uses `HttpApiBuilder.serve`, `HttpApiSwagger.layer`, and `NodeHttpServer.layer`. Run `pnpm rest <local.wsdl> [port]`; it binds to `127.0.0.1` and uses the service address from that WSDL. Requests require the upstream SOAP service to be available. Ctrl-C closes the Effect server scope. The package does not require a Node server dependency for consumers using a Web `Request`/`Response` host.
+`examples/serve-rest.ts` uses `HttpRouter.serve`, `HttpApiSwagger.layer`, and `NodeHttpServer.layer`. Run `pnpm rest <local.wsdl> [port]`; it binds to `127.0.0.1` and uses the service address from that WSDL. Requests require the upstream SOAP service to be available. Ctrl-C closes the Effect server scope. The package does not require a Node server dependency for consumers using a Web `Request`/`Response` host.
 
-For those hosts, use the README's `HttpApiBuilder.toWebHandler` example and call `dispose()` on shutdown. Request interruption propagates to the SOAP HTTP request. Add authentication, authorization, CORS, and rate limiting through your host/server middleware as appropriate for the operations you expose. Incoming HTTP headers, cookies, and credentials are not forwarded to SOAP; upstream configuration is provided by the application. Use an explicit operation list to expose a subset.
+For those hosts, use the README's `HttpRouter.toWebHandler` example and call `dispose()` on shutdown. Request interruption propagates to the SOAP HTTP request. Add authentication, authorization, CORS, and rate limiting through your host/server middleware as appropriate for the operations you expose. Incoming HTTP headers, cookies, and credentials are not forwarded to SOAP; upstream configuration is provided by the application. Use an explicit operation list to expose a subset.
 
 This is an operation-oriented JSON adapter. It does not infer resource models, CRUD semantics, idempotency, or retry safety from operation names.

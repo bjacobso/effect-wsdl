@@ -1,5 +1,5 @@
-import type { HttpServerRequest } from "@effect/platform";
 import { Effect, Stream } from "effect";
+import type { HttpServerRequest } from "effect/http";
 import type { GatewayError } from "./errors.js";
 
 export function readJson(
@@ -62,12 +62,13 @@ export function readJson(
       }),
     });
   }).pipe(
-    Effect.timeoutFail({
+    Effect.timeoutOrElse({
       duration: timeoutMs,
-      onTimeout: () => ({
-        _tag: "WsdlRequestTimeout" as const,
-        message: "Request body deadline exceeded",
-      }),
+      orElse: () =>
+        Effect.fail({
+          _tag: "WsdlRequestTimeout" as const,
+          message: "Request body deadline exceeded",
+        }),
     }),
   );
 }

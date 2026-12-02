@@ -1,8 +1,8 @@
-import { HttpClient } from "@effect/platform";
-import { Effect, Either } from "effect";
+import { Effect, Result } from "effect";
+import { HttpClient } from "effect/http";
 import { makeHttpApi } from "../src/http-api/index.js";
 import { generate, load, makeClient, memoryLoader } from "../src/index.js";
-import type { Case, Outcome, Phase, Result } from "./model.js";
+import type { Case, Result as ConformanceResult, Outcome, Phase } from "./model.js";
 
 const skipped: Phase = { status: "not-run", detail: "Prerequisite not satisfied" };
 const passed: Phase = { status: "pass", detail: "" };
@@ -17,13 +17,13 @@ function rejection(error: { _tag: string; message: string }): Phase {
 async function phase<A, E extends { _tag: string; message: string }>(
   effect: Effect.Effect<A, E>,
 ): Promise<Phase> {
-  const result = await Effect.runPromise(effect.pipe(Effect.either));
-  return Either.isLeft(result) ? rejection(result.left) : passed;
+  const result = await Effect.runPromise(effect.pipe(Effect.result));
+  return Result.isFailure(result) ? rejection(result.failure) : passed;
 }
 
 export function classify(
   validity: Case["validity"],
-  phases: Result["phases"],
+  phases: ConformanceResult["phases"],
   untested = false,
 ): Outcome {
   if (untested) return "untested";
@@ -40,7 +40,7 @@ export function classify(
   return phases.behavior.status === "pass" ? "demonstrated" : "accepted-unverified";
 }
 
-export async function runCase(test: Case): Promise<Result> {
+export async function runCase(test: Case): Promise<ConformanceResult> {
   const phases = {
     load: skipped,
     generate: skipped,
@@ -51,20 +51,20 @@ export async function runCase(test: Case): Promise<Result> {
   if (!test.untested) {
     if (!test.source || !test.resources) throw new Error(`Missing fixture: ${test.id}`);
     const result = await Effect.runPromise(
-      load(test.source).pipe(Effect.provide(memoryLoader(test.resources)), Effect.either),
+      load(test.source).pipe(Effect.provide(memoryLoader(test.resources)), Effect.result),
     );
-    if (Either.isLeft(result)) {
+    if (Result.isFailure(result)) {
       // Broken corpus/setup and defects are harness failures, never "unsupported".
       // The loader uses ResourceError for unsupported root vocabularies too.
       // Preserve that specific observation without hiding actual I/O failures.
       if (
-        result.left._tag === "ResourceError" &&
-        result.left.message !== "Expected WSDL 1.1 definitions or XSD schema"
+        result.failure._tag === "ResourceError" &&
+        result.failure.message !== "Expected WSDL 1.1 definitions or XSD schema"
       )
-        throw new Error(`Fixture resource error in ${test.id}: ${result.left.message}`);
-      phases.load = rejection(result.left);
+        throw new Error(`Fixture resource error in ${test.id}: ${result.failure.message}`);
+      phases.load = rejection(result.failure);
     } else {
-      const contract = result.right;
+      const contract = result.success;
       const ports = test.port ? contract.ports.filter((p) => p.name === test.port) : contract.ports;
       if (ports.length !== 1) throw new Error(`Fixture must select one port: ${test.id}`);
       const diagnostic = ports[0]!.diagnostics[0];
@@ -108,13 +108,13 @@ export async function runCase(test: Case): Promise<Result> {
   };
 }
 
-export async function runSuite(cases: readonly Case[]): Promise<readonly Result[]> {
+export async function runSuite(cases: readonly Case[]): Promise<readonly ConformanceResult[]> {
   const ids = new Set<string>();
   for (const test of cases) {
     if (ids.has(test.id)) throw new Error(`Duplicate conformance case: ${test.id}`);
     ids.add(test.id);
   }
-  const results: Result[] = [];
+  const results: ConformanceResult[] = [];
   for (const test of cases) results.push(await runCase(test));
   return results;
 }

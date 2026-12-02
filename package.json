@@ -68,18 +68,16 @@
     "rest": "pnpm build && tsc --strict --skipLibCheck --target ES2022 --module NodeNext --rootDir examples --outDir .example-build examples/serve-rest.ts && node .example-build/serve-rest.js"
   },
   "peerDependencies": {
-    "@effect/platform": "^0.97.2",
-    "effect": "^3.22.2"
+    "effect": "^4.2.0"
   },
   "dependencies": {
     "saxes": "6.0.0"
   },
   "devDependencies": {
     "@biomejs/biome": "2.5.14",
-    "@effect/platform": "0.97.2",
-    "@effect/platform-node": "0.108.2",
+    "@effect/platform-node": "4.2.0",
     "@types/node": "22.19.15",
-    "effect": "3.22.2",
+    "effect": "4.2.0",
     "fast-check": "4.10.1",
     "typescript": "5.9.3",
     "vitest": "5.0.1"

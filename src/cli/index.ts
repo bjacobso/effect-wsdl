@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { parseArgs } from "node:util";
-import { Effect, Either } from "effect";
+import { Effect, Result } from "effect";
 import { generate, inspect, load, nodeLoader, sourceRoot, sourceUrl, version } from "../index.js";
 import { writeOutput } from "./output.js";
 
@@ -57,22 +57,22 @@ async function main(): Promise<number> {
             },
           ),
         ),
-        Effect.either,
+        Effect.result,
       ),
     );
-    if (Either.isLeft(result)) {
+    if (Result.isFailure(result)) {
       if (values.json)
         console.log(
           JSON.stringify({
             version: 1,
-            error: { code: result.left._tag, message: result.left.message },
+            error: { code: result.failure._tag, message: result.failure.message },
           }),
         );
-      else console.error(`${result.left._tag}: ${result.left.message}`);
+      else console.error(`${result.failure._tag}: ${result.failure.message}`);
       return 1;
     }
     if (command === "inspect") {
-      const summary = inspect(result.right);
+      const summary = inspect(result.success);
       if (values.json) console.log(JSON.stringify(summary, null, 2));
       else
         for (const service of summary.services)
@@ -83,16 +83,16 @@ async function main(): Promise<number> {
       return 0;
     }
     const generated = await Effect.runPromise(
-      generate(result.right, {
+      generate(result.success, {
         ...(values.service ? { service: values.service } : {}),
         ...(values.port ? { port: values.port } : {}),
-      }).pipe(Effect.either),
+      }).pipe(Effect.result),
     );
-    if (Either.isLeft(generated)) {
-      console.error(generated.left.message);
+    if (Result.isFailure(generated)) {
+      console.error(generated.failure.message);
       return 1;
     }
-    const current = await writeOutput(values.out!, generated.right, values.check ?? false);
+    const current = await writeOutput(values.out!, generated.success, values.check ?? false);
     if (!current) {
       console.error("Generated output is stale or missing");
       return 3;

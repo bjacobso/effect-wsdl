@@ -1,5 +1,5 @@
-import { HttpApi, HttpApiEndpoint, HttpApiGroup, OpenApi } from "@effect/platform";
 import { Schema } from "effect";
+import { HttpApi, HttpApiEndpoint, HttpApiGroup, OpenApi } from "effect/http-api";
 import { expect, it } from "vitest";
 import { jsonReflection } from "../src/http-api/json.js";
 import type { Element, Primitive, Type } from "../src/model/index.js";
@@ -32,7 +32,7 @@ it.each<[Primitive, unknown, unknown]>([
   const spec = OpenApi.fromApi(
     HttpApi.make("test").add(
       HttpApiGroup.make("values").add(
-        HttpApiEndpoint.post("value", "/value").setPayload(reflection.schema(element)),
+        HttpApiEndpoint.post("value", "/value", { payload: reflection.schema(element) }),
       ),
     ),
   );
@@ -81,7 +81,7 @@ it("reflects recursive structures, nil, arrays, attributes and strict properties
   expect(Schema.is(reflection.schema(element))({ ...value, surprise: true })).toBe(false);
   const api = HttpApi.make("recursive").add(
     HttpApiGroup.make("values").add(
-      HttpApiEndpoint.post("value", "/value").setPayload(reflection.schema(element)),
+      HttpApiEndpoint.post("value", "/value", { payload: reflection.schema(element) }),
     ),
   );
   const spec = JSON.stringify(OpenApi.fromApi(api));

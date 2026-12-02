@@ -1,7 +1,7 @@
 import { mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { Effect, Either } from "effect";
+import { Effect, Result } from "effect";
 import { describe, expect, it } from "vitest";
 import { generate, inspect, load, memoryLoader, nodeLoader } from "../src/index.js";
 import { decodeElement, encodeElement } from "../src/runtime/codec.js";
@@ -198,10 +198,10 @@ describe("XML and contracts", () => {
     const limited = await Effect.runPromise(
       load(url, { maxDocumentBytes: 10 }).pipe(
         Effect.provide(memoryLoader({ [url]: wsdl })),
-        Effect.either,
+        Effect.result,
       ),
     );
-    expect(Either.isLeft(limited) && limited.left._tag).toBe("ResourceError");
+    expect(Result.isFailure(limited) && limited.failure._tag).toBe("ResourceError");
     const temp = await mkdtemp(join(tmpdir(), "wsdl-roots-"));
     try {
       await writeFile(join(temp, "outside.wsdl"), wsdl);

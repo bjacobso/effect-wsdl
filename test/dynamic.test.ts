@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
-import { FetchHttpClient } from "@effect/platform";
-import { Effect, Either, Schema } from "effect";
+import { Effect, Result, Schema } from "effect";
+import { FetchHttpClient } from "effect/http";
 import { expect, it } from "vitest";
 import { load, memoryLoader } from "../src/index.js";
 import { makeClient } from "../src/runtime/index.js";
@@ -18,12 +18,12 @@ it("reflects native schemas and rejects unknown operations without sending a req
   const operation = client.operations.get("GetOrder")!;
   expect(Schema.is(operation.inputSchema)({ orderId: "1" })).toBe(true);
   expect(Schema.is(operation.inputSchema)({ orderId: 1 })).toBe(false);
-  const missing = await Effect.runPromise(client.call("constructor", {}).pipe(Effect.either));
-  expect(Either.isLeft(missing) && missing.left._tag).toBe("UnknownOperationError");
+  const missing = await Effect.runPromise(client.call("constructor", {}).pipe(Effect.result));
+  expect(Result.isFailure(missing) && missing.failure._tag).toBe("UnknownOperationError");
   const invalid = await Effect.runPromise(
-    client.call("GetOrder", { orderId: 1 }).pipe(Effect.either),
+    client.call("GetOrder", { orderId: 1 }).pipe(Effect.result),
   );
-  expect(Either.isLeft(invalid) && invalid.left._tag).toBe("InputValidationError");
+  expect(Result.isFailure(invalid) && invalid.failure._tag).toBe("InputValidationError");
 });
 it("rejects ambiguous and unsupported ports consistently with generation", async () => {
   const ambiguous = {

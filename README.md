@@ -9,7 +9,7 @@ Generate typed TypeScript SOAP clients from WSDL, build clients at runtime, or e
 Requires Node.js 22+ and TypeScript 5.9.3+ for generated clients.
 
 ```sh
-pnpm add effect-wsdl@alpha effect @effect/platform
+pnpm add effect-wsdl@alpha effect
 ```
 
 Use the installed `effect-wsdl` CLI to inspect WSDLs and generate clients:
@@ -41,7 +41,7 @@ The example starts its own local SOAP server, calls it with a generated client, 
 
 ```ts
 import { Effect } from "effect"
-import { FetchHttpClient } from "@effect/platform"
+import { FetchHttpClient } from "effect/http"
 import { OrdersClient } from "./generated/index.js"
 
 const program = Effect.gen(function* () {
@@ -68,7 +68,7 @@ Pass authentication through `config.headers` or your injected `HttpClient`. SOAP
 
 ```ts
 import { Effect } from "effect"
-import { FetchHttpClient } from "@effect/platform"
+import { FetchHttpClient } from "effect/http"
 import { load, makeClient, nodeLoader } from "effect-wsdl"
 
 const program = Effect.gen(function* () {
@@ -100,8 +100,8 @@ curl http://127.0.0.1:3000/soap/GetOrder \
 The reusable bridge lives in `effect-wsdl/http-api`:
 
 ```ts
-import { FetchHttpClient, HttpApiBuilder, HttpServer } from "@effect/platform"
 import { Effect, Layer } from "effect"
+import { FetchHttpClient, HttpRouter, HttpServer } from "effect/http"
 import { makeHttpApi } from "effect-wsdl/http-api"
 
 // contract is the result of load(...).
@@ -111,17 +111,19 @@ const bridge = await Effect.runPromise(makeHttpApi(contract, {
   client: { endpoint: "https://example.com/soap/orders" }
 }))
 
-const { handler, dispose } = HttpApiBuilder.toWebHandler(Layer.mergeAll(
-  bridge.layer.pipe(Layer.provide(FetchHttpClient.layer)),
-  HttpServer.layerContext
-))
+const { handler, dispose } = HttpRouter.toWebHandler(
+  bridge.layer.pipe(
+    Layer.provide(FetchHttpClient.layer),
+    Layer.provide(HttpServer.layerServices)
+  )
+)
 // Mount handler(Request) in your host; call dispose() on shutdown.
 // bridge.api is an Effect HttpApi; bridge.openApi is its OpenAPI document.
 ```
 
 Each selected operation becomes a JSON `POST` route. WSDL provides no reliable resource/method semantics for inferring GET, PATCH, or DELETE. Bodies preserve the existing schema shape. Reflected OpenAPI schemas describe recursive objects, enums, arrays, and attributes. Large integers use JSON strings, binary values use base64, and non-finite numbers use `"INF"`, `"-INF"`, or `"NaN"`. Decimal strings retain precision.
 
-See [REST mapping and integration](./docs/REST.md) for errors, limits, hosting, and lifecycle. The [Node server example](./examples/serve-rest.ts) uses `@effect/platform-node` as a host dependency; the bridge itself uses the existing Effect/platform peers.
+See [REST mapping and integration](./docs/REST.md) for errors, limits, hosting, and lifecycle. The [Node server example](./examples/serve-rest.ts) uses `@effect/platform-node` as a host dependency; the bridge itself uses only the `effect` peer dependency.
 
 ## Library API
 

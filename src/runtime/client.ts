@@ -1,5 +1,5 @@
-import { HttpClient } from "@effect/platform";
 import { Effect, Schema } from "effect";
+import { HttpClient } from "effect/http";
 import type { Contract, Operation, Port } from "../model/index.js";
 import { type Selection, selectPort } from "../selection.js";
 import { parsePrimitive, schemaFor } from "./codec.js";
@@ -13,9 +13,9 @@ export interface RuntimeFault {
 export interface RuntimeClientOptions extends Selection, ClientConfig {}
 export interface RuntimeOperation {
   readonly definition: Operation;
-  readonly inputSchema: Schema.Schema<unknown>;
-  readonly outputSchema: Schema.Schema<unknown>;
-  readonly faultSchema: Schema.Schema<RuntimeFault>;
+  readonly inputSchema: Schema.Codec<unknown>;
+  readonly outputSchema: Schema.Codec<unknown>;
+  readonly faultSchema: Schema.Codec<RuntimeFault>;
 }
 export interface RuntimeClient {
   readonly service: string;
@@ -62,7 +62,7 @@ export function reflectOperations(
       definition,
       inputSchema: schemaFor<unknown>(definition.input, contract.types),
       outputSchema: schemaFor<unknown>(definition.output, contract.types),
-      faultSchema: Schema.Union(...faults),
+      faultSchema: Schema.Union(faults),
     });
   }
   if (!operations.size) throw new Error("Selected port has no operations");

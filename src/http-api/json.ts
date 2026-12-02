@@ -11,8 +11,8 @@ import {
 type Scalar = Extract<Type, { kind: "primitive" }>;
 // Reflection cannot promise compile-time fields for a contract loaded at runtime.
 // Rebuild the same AST with unknown static types, retaining all runtime validators.
-const dynamic = <A, I>(schema: Schema.Schema<A, I>): Schema.Schema<unknown> =>
-  Schema.make(schema.ast);
+const dynamic = (schema: Schema.Top): Schema.Codec<unknown> =>
+  Schema.make<Schema.Codec<unknown>>(schema.ast);
 const big = new Set(["integer", "long", "unsignedLong"]);
 const float = new Set(["float", "double"]);
 function fromScalar(type: Scalar, value: unknown): unknown {
@@ -38,7 +38,7 @@ function toScalar(type: Scalar, value: unknown): unknown {
 
 /** Structural JSON schemas plus explicit conversion to/from SOAP's native JS values. */
 export function jsonReflection(types: Types) {
-  const cache = new Map<string, Schema.Schema<unknown>>();
+  const cache = new Map<string, Schema.Codec<unknown>>();
   const ids = new Map(
     Object.keys(types)
       .sort()
@@ -49,13 +49,18 @@ export function jsonReflection(types: Types) {
     if (!t) throw new Error(`Missing type ${id}`);
     return t;
   };
-  const optional = (schema: Schema.Schema<unknown>) => Schema.optionalWith(schema, { exact: true });
-  type Field = Schema.Schema<unknown> | ReturnType<typeof optional>;
-  const strictStruct = (fields: Record<string, Field>): Schema.Schema<unknown> =>
-    dynamic(Schema.Struct(fields).annotations({ parseOptions: { onExcessProperty: "error" } }));
-  const elementSchema = (e: Element): Schema.Schema<unknown> =>
-    e.nillable ? Schema.NullOr(typeSchema(e.type)) : typeSchema(e.type);
-  const build = (type: Type): Schema.Schema<unknown> => {
+  const optional = (schema: Schema.Codec<unknown>) => Schema.optionalKey(schema);
+  type Field = Schema.Codec<unknown> | ReturnType<typeof optional>;
+  const strictStruct = (fields: Record<string, Field>): Schema.Codec<unknown> => {
+    const keys = new Set(Object.keys(fields));
+    const excessKey = Schema.String.check(Schema.makeFilter((k) => !keys.has(k)));
+    return dynamic(
+      Schema.StructWithRest(Schema.Struct(fields), [Schema.Record(excessKey, Schema.Never)]),
+    );
+  };
+  const elementSchema = (e: Element): Schema.Codec<unknown> =>
+    e.nillable ? dynamic(Schema.NullOr(typeSchema(e.type))) : typeSchema(e.type);
+  const build = (type: Type): Schema.Codec<unknown> => {
     if (type.kind === "complex") {
       if (
         type.elements.some((e) => e.local === "__proto__") ||
@@ -66,9 +71,9 @@ export function jsonReflection(types: Types) {
       for (const e of type.elements) {
         let schema = elementSchema(e);
         if (e.max === "unbounded" || e.max > 1) {
-          let array: Schema.Schema<readonly unknown[]> = Schema.Array(schema);
-          if (e.min > 0) array = array.pipe(Schema.minItems(e.min));
-          if (e.max !== "unbounded") array = array.pipe(Schema.maxItems(e.max));
+          let array: Schema.Codec<readonly unknown[]> = Schema.Array(schema);
+          if (e.min > 0) array = array.check(Schema.isMinLength(e.min));
+          if (e.max !== "unbounded") array = array.check(Schema.isMaxLength(e.max));
           schema = dynamic(array);
           fields[e.local] = schema;
         } else fields[e.local] = e.min === 0 ? optional(schema) : schema;
@@ -82,37 +87,43 @@ export function jsonReflection(types: Types) {
       }
       return strictStruct(fields);
     }
-    let base: Schema.Schema<unknown>;
+    let base: Schema.Codec<unknown>;
     const p = type.primitive;
     if (p === "boolean") base = dynamic(Schema.Boolean);
     else if (big.has(p))
       base = dynamic(
-        Schema.String.pipe(Schema.pattern(/^-?(?:0|[1-9]\d*)$/)).annotations({
+        Schema.String.check(Schema.isPattern(/^-?(?:0|[1-9]\d*)$/)).annotate({
           description: "Integer encoded as a decimal string to preserve precision",
         }),
       );
     else if (p === "base64Binary")
       base = dynamic(
-        Schema.String.pipe(
-          Schema.pattern(/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/),
-        ).annotations({ jsonSchema: { type: "string", format: "byte" } }),
+        Schema.String.check(
+          Schema.isPattern(/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/),
+        ).annotate({ format: "byte" }),
       );
     else if (float.has(p))
       base = dynamic(
-        Schema.Union(Schema.Number.pipe(Schema.finite()), Schema.Literal("INF", "-INF", "NaN")),
+        Schema.Union([
+          Schema.Number.check(Schema.isFinite()),
+          Schema.Literals(["INF", "-INF", "NaN"]),
+        ]),
       );
     else if (["string", "decimal", "date", "dateTime", "time"].includes(p)) {
       base = dynamic(
         p === "decimal"
-          ? Schema.String.pipe(Schema.pattern(/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/))
+          ? Schema.String.check(Schema.isPattern(/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/))
           : Schema.String,
       );
     } else {
       const bounds = integerRanges[p];
       base = dynamic(
         bounds
-          ? Schema.Number.pipe(Schema.int(), Schema.between(Number(bounds[0]), Number(bounds[1])))
-          : Schema.Number.pipe(Schema.int()),
+          ? Schema.Number.check(
+              Schema.isInt(),
+              Schema.isBetween({ minimum: Number(bounds[0]), maximum: Number(bounds[1]) }),
+            )
+          : Schema.Number.check(Schema.isInt()),
       );
     }
     if (type.enumeration && p !== "decimal") {
@@ -123,29 +134,30 @@ export function jsonReflection(types: Types) {
             typeof v === "string" || typeof v === "number" || typeof v === "boolean",
         )
       )
-        base = dynamic(Schema.Literal(...values));
+        base = dynamic(Schema.Literals(values));
     }
-    return base.pipe(
-      Schema.filter(
-        (value) => {
+    return dynamic(
+      base.check(
+        Schema.makeFilter((value) => {
           try {
             formatPrimitive(type, fromScalar(type, value));
             return true;
           } catch {
-            return false;
+            return `Invalid ${p} value`;
           }
-        },
-        { message: () => `Invalid ${p} value`, jsonSchema: {} },
+        }),
       ),
     );
   };
-  function typeSchema(id: string): Schema.Schema<unknown> {
+  function typeSchema(id: string): Schema.Codec<unknown> {
     const existing = cache.get(id);
     if (existing) return existing;
     get(id);
-    const schema: Schema.Schema<unknown> = Schema.suspend(() => build(get(id))).annotations({
-      identifier: ids.get(id)!,
-    });
+    const schema: Schema.Codec<unknown> = dynamic(
+      Schema.suspend(() => build(get(id))).annotate({
+        identifier: ids.get(id)!,
+      }),
+    );
     cache.set(id, schema);
     return schema;
   }

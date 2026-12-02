@@ -1,7 +1,8 @@
 import { createServer } from "node:http";
-import { FetchHttpClient, HttpApiBuilder, HttpApiSwagger } from "@effect/platform";
 import { NodeHttpServer, NodeRuntime } from "@effect/platform-node";
 import { Effect, Layer } from "effect";
+import { FetchHttpClient, HttpRouter } from "effect/http";
+import { HttpApiSwagger } from "effect/http-api";
 import { load, nodeLoader, sourceRoot } from "effect-wsdl";
 import { makeHttpApi } from "effect-wsdl/http-api";
 
@@ -16,8 +17,8 @@ if (!source || !Number.isInteger(port) || port < 1 || port > 65535) {
     const bridge = yield* makeHttpApi(contract);
     for (const route of bridge.routes) yield* Effect.log(`${route.method} http://127.0.0.1:${port}${route.path}`);
     yield* Effect.log(`Swagger UI: http://127.0.0.1:${port}/docs`);
-    const api = Layer.mergeAll(HttpApiBuilder.serve(), HttpApiSwagger.layer()).pipe(
-      Layer.provide(bridge.layer),
+    const routes = Layer.mergeAll(bridge.layer, HttpApiSwagger.layer(bridge.api));
+    const api = HttpRouter.serve(routes).pipe(
       Layer.provide(FetchHttpClient.layer),
       Layer.provide(NodeHttpServer.layer(createServer, { host: "127.0.0.1", port })),
     );
