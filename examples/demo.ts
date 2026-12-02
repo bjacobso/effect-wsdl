@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
+import { Effect, Result, Schema } from "effect";
 import { FetchHttpClient } from "effect/http";
-import { Effect, Result } from "effect";
-import { OrdersClient } from "./generated/index.js";
+import { GetOrderInput, OrdersClient } from "./generated/index.js";
 
 const server = createServer(async (request, response) => {
   let body = "";
@@ -22,8 +22,9 @@ const address = server.address();
 if (!address || typeof address === "string") throw new Error("Server address missing");
 
 const program = Effect.gen(function* () {
-  const orders = yield* OrdersClient.Tag;
-  const order = yield* orders.getOrder({ orderId: "order-123" });
+  const orders = yield* OrdersClient;
+  const input = Schema.decodeUnknownSync(GetOrderInput)({ orderId: "order-123" });
+  const order = yield* orders.getOrder(input);
   assert.equal(order.total, "42.50");
   console.log("Order:", order);
   const result = yield* orders.getOrder({ orderId: "missing" }).pipe(Effect.result);
