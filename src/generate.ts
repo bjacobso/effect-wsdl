@@ -1,7 +1,13 @@
 import { Effect } from "effect";
 import { GenerationError } from "./errors.js";
 import type { Contract, Element, Generated, Type } from "./model/index.js";
-import { integerRanges, parsePrimitive } from "./runtime/codec.js";
+import {
+  bigintPrimitives,
+  binaryPrimitives,
+  integerRanges,
+  parsePrimitive,
+  temporalPrimitives,
+} from "./runtime/codec.js";
 import { selectPort } from "./selection.js";
 import { XSD } from "./xml.js";
 
@@ -128,18 +134,6 @@ function names(extra: Iterable<string> = []) {
   };
 }
 
-const BIGINT_PRIMITIVES = new Set([
-  "integer",
-  "long",
-  "unsignedLong",
-  "nonPositiveInteger",
-  "negativeInteger",
-  "nonNegativeInteger",
-  "positiveInteger",
-]);
-
-const TEMPORAL_PRIMITIVES = new Set(["date", "dateTime", "time"]);
-
 const FLOAT_PRIMITIVES = new Set(["float", "double"]);
 
 const NUMBER_INT_PRIMITIVES = new Set([
@@ -150,8 +144,6 @@ const NUMBER_INT_PRIMITIVES = new Set([
   "unsignedShort",
   "unsignedInt",
 ]);
-
-const BINARY_PRIMITIVES = new Set(["base64Binary", "hexBinary"]);
 
 function computeTypeHints(types: Readonly<Record<string, Type>>): Map<string, string> {
   const hints = new Map<string, string>();
@@ -277,10 +269,115 @@ const DECIMAL_KEY_HELPER = `const _decimalKey = (text: string): string => {
   return \`\${negative && (whole !== "0" || fraction) ? "-" : ""}\${whole}.\${fraction}\`;
 };`;
 
-const TEMPORAL_HELPER = `const _isTemporal = (value: string, kind: "date" | "dateTime" | "time"): boolean => {
+const COMPARE_DECIMAL_HELPER = `const _compareDecimal = (a: string, b: string): number => {
+  const split = (s: string) => {
+    const neg = s.startsWith("-");
+    const [w = "", f = ""] = s.replace(/^[+-]/, "").split(".");
+    const whole = w.replace(/^0+/, "");
+    const frac = f.replace(/0+$/, "");
+    const zero = whole === "" && frac === "";
+    return { neg: zero ? false : neg, whole, frac };
+  };
+  const x = split(a);
+  const y = split(b);
+  if (x.neg !== y.neg) return x.neg ? -1 : 1;
+  const sign = x.neg ? -1 : 1;
+  if (x.whole.length !== y.whole.length) return (x.whole.length < y.whole.length ? -1 : 1) * sign;
+  if (x.whole !== y.whole) return (x.whole < y.whole ? -1 : 1) * sign;
+  if (x.frac !== y.frac) return (x.frac < y.frac ? -1 : 1) * sign;
+  return 0;
+};`;
+
+const CHECK_DIGITS_HELPER = `const _checkDigits = (
+  lexical: string,
+  totalDigits?: number,
+  fractionDigits?: number,
+): boolean => {
+  const [whole = "", frac = ""] = lexical.replace(/^[+-]/, "").split(".");
+  const sigWhole = whole.replace(/^0+/, "");
+  const sigFrac = frac.replace(/0+$/, "");
+  const total =
+    sigWhole === "" ? sigFrac.replace(/^0+/, "").length || 1 : sigWhole.length + sigFrac.length;
+  if (totalDigits !== undefined && total > totalDigits) return false;
+  if (fractionDigits !== undefined && sigFrac.length > fractionDigits) return false;
+  return true;
+};`;
+
+const BASE64_HELPER = `const _base64 = (bytes: Uint8Array): string => {
+  let text = "";
+  for (const byte of bytes) text += String.fromCharCode(byte);
+  return btoa(text);
+};`;
+
+const HEX_HELPER = `const _hex = (bytes: Uint8Array): string => {
+  let text = "";
+  for (const byte of bytes) text += byte.toString(16).padStart(2, "0").toUpperCase();
+  return text;
+};`;
+
+const TEMPORAL_HELPER = `const _checkTz = (tz: string | undefined): boolean => {
+  if (!tz || tz === "Z") return true;
+  const h = Number(tz.slice(1, 3));
+  const m = Number(tz.slice(4));
+  return !(h > 14 || m > 59 || (h === 14 && m !== 0));
+};
+
+const _isTemporal = (
+  value: string,
+  kind:
+    | "date"
+    | "dateTime"
+    | "time"
+    | "duration"
+    | "gYear"
+    | "gYearMonth"
+    | "gMonthDay"
+    | "gDay"
+    | "gMonth",
+): boolean => {
+  if (kind === "duration") {
+    const match =
+      /^-?P(?:(\\d+)Y)?(?:(\\d+)M)?(?:(\\d+)D)?(?:T(?:(\\d+)H)?(?:(\\d+)M)?(?:(\\d+(?:\\.\\d+)?)S)?)?$/.exec(
+        value,
+      );
+    if (!match) return false;
+    const hasDate = match[1] !== undefined || match[2] !== undefined || match[3] !== undefined;
+    const hasTime = match[4] !== undefined || match[5] !== undefined || match[6] !== undefined;
+    return (hasDate || hasTime) && (!value.includes("T") || hasTime);
+  }
+  const zone = "(Z|[+-]\\\\d{2}:\\\\d{2})?";
+  if (kind === "gYear") {
+    const match = new RegExp(\`^(-?(?:[0-9]{4}|[1-9][0-9]{4,}))\${zone}$\`).exec(value);
+    return Boolean(match && BigInt(match[1]!) !== 0n && _checkTz(match[2]));
+  }
+  if (kind === "gYearMonth") {
+    const match = new RegExp(\`^(-?(?:[0-9]{4}|[1-9][0-9]{4,}))-(\\\\d{2})\${zone}$\`).exec(value);
+    if (!match) return false;
+    const month = Number(match[2]);
+    return BigInt(match[1]!) !== 0n && month >= 1 && month <= 12 && _checkTz(match[3]);
+  }
+  if (kind === "gMonthDay") {
+    const match = new RegExp(\`^--(\\\\d{2})-(\\\\d{2})\${zone}$\`).exec(value);
+    if (!match) return false;
+    const month = Number(match[1]);
+    const day = Number(match[2]);
+    const days = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+    return month >= 1 && month <= 12 && day >= 1 && day <= days[month - 1]! && _checkTz(match[3]);
+  }
+  if (kind === "gDay") {
+    const match = new RegExp(\`^---(\\\\d{2})\${zone}$\`).exec(value);
+    if (!match) return false;
+    const day = Number(match[1]);
+    return day >= 1 && day <= 31 && _checkTz(match[2]);
+  }
+  if (kind === "gMonth") {
+    const match = new RegExp(\`^--(\\\\d{2})(?:--)?\${zone}$\`).exec(value);
+    if (!match) return false;
+    const month = Number(match[1]);
+    return month >= 1 && month <= 12 && _checkTz(match[2]);
+  }
   const date = "(-?(?:[0-9]{4}|[1-9][0-9]{4,}))-(\\\\d{2})-(\\\\d{2})";
   const time = "(\\\\d{2}):(\\\\d{2}):(\\\\d{2})(\\\\.\\\\d+)?";
-  const zone = "(Z|[+-]\\\\d{2}:\\\\d{2})?";
   const match = new RegExp(
     \`^\${kind === "time" ? time : date + (kind === "dateTime" ? \`T\${time}\` : "")}\${zone}$\`,
   ).exec(value);
@@ -307,13 +404,7 @@ const TEMPORAL_HELPER = `const _isTemporal = (value: string, kind: "date" | "dat
     )
       return false;
   }
-  const tz = match.at(-1);
-  if (tz && tz !== "Z") {
-    const h = Number(tz.slice(1, 3));
-    const m = Number(tz.slice(4));
-    if (h > 14 || m > 59 || (h === 14 && m !== 0)) return false;
-  }
-  return true;
+  return _checkTz(match.at(-1));
 };`;
 
 const decimalKey = (text: string): string => {
@@ -386,6 +477,10 @@ export function generate(
       let needsXmlString = false;
       let needsTemporal = false;
       let needsDecimalKey = false;
+      let needsCompareDecimal = false;
+      let needsDigits = false;
+      let needsBase64 = false;
+      let needsHex = false;
 
       const elementType = (e: Element): string =>
         `${typeNames.get(e.type)}${e.nillable ? " | null" : ""}`;
@@ -417,13 +512,13 @@ export function generate(
 
       const typeExpression = (t: Type): string => {
         if (t.kind === "primitive") {
-          if (t.enumeration && t.primitive !== "decimal")
+          if (t.enumeration && t.primitive !== "decimal" && !binaryPrimitives.has(t.primitive))
             return [
               ...new Set(t.enumeration.map((v) => tsLiteral(parsePrimitive(t.primitive, v)))),
             ].join(" | ");
           if (t.primitive === "boolean") return "boolean";
-          if (BIGINT_PRIMITIVES.has(t.primitive)) return "bigint";
-          if (BINARY_PRIMITIVES.has(t.primitive)) return "Uint8Array";
+          if (bigintPrimitives.has(t.primitive)) return "bigint";
+          if (binaryPrimitives.has(t.primitive)) return "Uint8Array";
           if (NUMBER_INT_PRIMITIVES.has(t.primitive) || FLOAT_PRIMITIVES.has(t.primitive))
             return "number";
           return "string";
@@ -441,57 +536,292 @@ export function generate(
 
       const primitiveSchemaExpr = (t: Extract<Type, { kind: "primitive" }>): string => {
         const p = t.primitive;
-        if (t.enumeration && p !== "decimal") {
-          const parsed: unknown[] = [];
-          for (const raw of t.enumeration) {
-            const value = parsePrimitive(p, raw);
-            if (!parsed.some((existing) => Object.is(existing, value))) parsed.push(value);
+        const baseSchema = (): string => {
+          if (t.enumeration && p !== "decimal") {
+            const parsed: unknown[] = [];
+            for (const raw of t.enumeration) {
+              const value = parsePrimitive(p, raw);
+              if (
+                !parsed.some((existing) =>
+                  existing instanceof Uint8Array && value instanceof Uint8Array
+                    ? existing.length === value.length && existing.every((b, i) => b === value[i])
+                    : Object.is(existing, value),
+                )
+              )
+                parsed.push(value);
+            }
+            if (binaryPrimitives.has(p)) {
+              const arrays = parsed
+                .map((v) => `new Uint8Array([${[...(v as Uint8Array)].join(", ")}])`)
+                .join(", ");
+              return `Schema.Uint8Array.check(Schema.makeFilter((v) => [${arrays}].some((c) => c.length === v.length && c.every((b, i) => b === v[i])) || "Value is outside enumeration"))`;
+            }
+            if (
+              parsed.every(
+                (v) =>
+                  typeof v === "string" ||
+                  typeof v === "boolean" ||
+                  typeof v === "bigint" ||
+                  (typeof v === "number" && Number.isFinite(v)),
+              )
+            ) {
+              return `Schema.Literals([${parsed.map(jsLiteral).join(", ")}])`;
+            }
+            const checks = parsed.map(jsLiteral).join(", ");
+            return `Schema.Number.check(Schema.makeFilter((v) => [${checks}].some((c) => Object.is(c, v)) || "Value is outside enumeration"))`;
           }
-          if (
-            parsed.every(
-              (v) =>
-                typeof v === "string" ||
-                typeof v === "boolean" ||
-                typeof v === "bigint" ||
-                (typeof v === "number" && Number.isFinite(v)),
-            )
-          ) {
-            return `Schema.Literals([${parsed.map(jsLiteral).join(", ")}])`;
+          if (p === "boolean") return "Schema.Boolean";
+          if (binaryPrimitives.has(p)) return "Schema.Uint8Array";
+          if (bigintPrimitives.has(p)) {
+            if (p === "nonPositiveInteger")
+              return "Schema.BigInt.check(Schema.isLessThanOrEqualToBigInt(0n))";
+            if (p === "negativeInteger") return "Schema.BigInt.check(Schema.isLessThanBigInt(0n))";
+            if (p === "nonNegativeInteger")
+              return "Schema.BigInt.check(Schema.isGreaterThanOrEqualToBigInt(0n))";
+            if (p === "positiveInteger")
+              return "Schema.BigInt.check(Schema.isGreaterThanBigInt(0n))";
+            const bounds = integerRanges[p];
+            if (bounds)
+              return `Schema.BigInt.check(Schema.isBetweenBigInt({ minimum: ${bounds[0]}n, maximum: ${bounds[1]}n }))`;
+            return "Schema.BigInt";
           }
-          const checks = parsed.map(jsLiteral).join(", ");
-          return `Schema.Number.check(Schema.makeFilter((v) => [${checks}].some((c) => Object.is(c, v)) || "Value is outside enumeration"))`;
+          if (FLOAT_PRIMITIVES.has(p)) return "Schema.Number";
+          if (NUMBER_INT_PRIMITIVES.has(p)) {
+            const bounds = integerRanges[p];
+            if (bounds)
+              return `Schema.Number.check(Schema.isInt(), Schema.isBetween({ minimum: ${Number(bounds[0])}, maximum: ${Number(bounds[1])} }))`;
+            return "Schema.Number.check(Schema.isInt())";
+          }
+          if (p === "decimal") {
+            const base =
+              "Schema.String.check(Schema.isPattern(/^[+-]?(?:\\d+(?:\\.\\d*)?|\\.\\d+)$/))";
+            if (!t.enumeration) return base;
+            needsDecimalKey = true;
+            const keys = [
+              ...new Set(t.enumeration.map((v) => decimalKey(String(parsePrimitive(p, v))))),
+            ];
+            return `${base}.check(Schema.makeFilter((v) => new Set(${json(keys)}).has(_decimalKey(v)) || "Value is outside enumeration"))`;
+          }
+          if (temporalPrimitives.has(p)) {
+            needsTemporal = true;
+            return `Schema.String.check(Schema.makeFilter((v) => _isTemporal(v, ${json(p)}) || ${json(`Invalid ${p}`)}))`;
+          }
+          if (p === "language")
+            return "Schema.String.check(Schema.isPattern(/^[a-zA-Z]{1,8}(?:-[a-zA-Z0-9]{1,8})*$/))";
+          if (p === "NMTOKEN")
+            return "Schema.String.check(Schema.isPattern(/^[_\\p{L}\\p{N}.:\\-\\u00B7\\u0300-\\u036F\\u203F-\\u2040]+$/u))";
+          if (p === "Name")
+            return "Schema.String.check(Schema.isPattern(/^[_\\p{L}:][_\\p{L}\\p{N}.:\\-\\u00B7\\u0300-\\u036F\\u203F-\\u2040]*$/u))";
+          if (p === "NCName" || p === "ID" || p === "IDREF")
+            return "Schema.String.check(Schema.isPattern(/^[_\\p{L}][_\\p{L}\\p{N}.\\-\\u00B7\\u0300-\\u036F\\u203F-\\u2040]*$/u))";
+          if (p === "anyURI") {
+            needsXmlString = true;
+            return 'Schema.String.check(Schema.makeFilter((v) => (_isXmlString(v) && !/%(?![0-9a-fA-F]{2})/.test(v) && v.indexOf("#") === v.lastIndexOf("#") && !/\\s/.test(v)) || "Invalid anyURI"))';
+          }
+          if (p === "normalizedString") {
+            needsXmlString = true;
+            return 'Schema.String.check(Schema.makeFilter((v) => (_isXmlString(v) && !/[\\t\\n\\r]/.test(v)) || "Invalid normalizedString"))';
+          }
+          if (p === "token") {
+            needsXmlString = true;
+            return 'Schema.String.check(Schema.makeFilter((v) => (_isXmlString(v) && v === v.replace(/[\\t\\n\\r ]+/g, " ").trim()) || "Invalid token"))';
+          }
+          needsXmlString = true;
+          return 'Schema.String.check(Schema.makeFilter((v) => _isXmlString(v) || "Invalid XML character"))';
+        };
+
+        const base = baseSchema();
+        const facets = t.facets;
+        if (!facets) return base;
+
+        const facetChecks: string[] = [];
+        const isBinary = binaryPrimitives.has(p);
+        const isBigInt = bigintPrimitives.has(p);
+        const isNumber = NUMBER_INT_PRIMITIVES.has(p) || FLOAT_PRIMITIVES.has(p);
+        const isString = !isBinary && !isBigInt && !isNumber && p !== "boolean";
+
+        if (facets.whiteSpace === "replace" && p === "string") {
+          facetChecks.push(
+            'Schema.makeFilter((v) => !/[\\t\\n\\r]/.test(v) || "Invalid whitespace")',
+          );
+        } else if (
+          facets.whiteSpace === "collapse" &&
+          (p === "string" || p === "normalizedString")
+        ) {
+          facetChecks.push(
+            'Schema.makeFilter((v) => v === v.replace(/[\\t\\n\\r ]+/g, " ").trim() || "Invalid whitespace")',
+          );
         }
-        if (p === "boolean") return "Schema.Boolean";
-        if (BINARY_PRIMITIVES.has(p)) return "Schema.Uint8Array";
-        if (BIGINT_PRIMITIVES.has(p)) {
-          const bounds = integerRanges[p];
-          if (bounds)
-            return `Schema.BigInt.check(Schema.isBetweenBigInt({ minimum: ${bounds[0]}n, maximum: ${bounds[1]}n }))`;
-          return "Schema.BigInt";
+
+        if (isBinary) {
+          if (facets.length !== undefined)
+            facetChecks.push(
+              `Schema.makeFilter((v) => v.length === ${facets.length} || "Value length does not match length facet")`,
+            );
+          if (facets.minLength !== undefined)
+            facetChecks.push(
+              `Schema.makeFilter((v) => v.length >= ${facets.minLength} || "Value shorter than minLength facet")`,
+            );
+          if (facets.maxLength !== undefined)
+            facetChecks.push(
+              `Schema.makeFilter((v) => v.length <= ${facets.maxLength} || "Value longer than maxLength facet")`,
+            );
+        } else if (isString) {
+          if (facets.length !== undefined) {
+            facetChecks.push(`Schema.isMinCodePoints(${facets.length})`);
+            facetChecks.push(`Schema.isMaxCodePoints(${facets.length})`);
+          }
+          if (facets.minLength !== undefined)
+            facetChecks.push(`Schema.isMinCodePoints(${facets.minLength})`);
+          if (facets.maxLength !== undefined)
+            facetChecks.push(`Schema.isMaxCodePoints(${facets.maxLength})`);
         }
-        if (FLOAT_PRIMITIVES.has(p)) return "Schema.Number";
-        if (NUMBER_INT_PRIMITIVES.has(p)) {
-          const bounds = integerRanges[p];
-          if (bounds)
-            return `Schema.Number.check(Schema.isInt(), Schema.isBetween({ minimum: ${Number(bounds[0])}, maximum: ${Number(bounds[1])} }))`;
-          return "Schema.Number.check(Schema.isInt())";
+
+        if (facets.pattern?.length) {
+          for (const pat of facets.pattern) {
+            const anchored = json(`^(?:${pat})$`);
+            if (p === "base64Binary") {
+              needsBase64 = true;
+              facetChecks.push(
+                `Schema.makeFilter((v) => new RegExp(${anchored}).test(_base64(v)) || "Value does not match pattern facet")`,
+              );
+            } else if (p === "hexBinary") {
+              needsHex = true;
+              facetChecks.push(
+                `Schema.makeFilter((v) => new RegExp(${anchored}).test(_hex(v)) || "Value does not match pattern facet")`,
+              );
+            } else {
+              facetChecks.push(`Schema.isPattern(new RegExp(${anchored}))`);
+            }
+          }
         }
-        if (p === "decimal") {
-          const base =
-            "Schema.String.check(Schema.isPattern(/^[+-]?(?:\\d+(?:\\.\\d*)?|\\.\\d+)$/))";
-          if (!t.enumeration) return base;
-          needsDecimalKey = true;
-          const keys = [
-            ...new Set(t.enumeration.map((v) => decimalKey(String(parsePrimitive(p, v))))),
-          ];
-          return `${base}.check(Schema.makeFilter((v) => new Set(${json(keys)}).has(_decimalKey(v)) || "Value is outside enumeration"))`;
+
+        if (facets.totalDigits !== undefined || facets.fractionDigits !== undefined) {
+          needsDigits = true;
+          const totalArg =
+            facets.totalDigits !== undefined ? String(facets.totalDigits) : "undefined";
+          const fracArg =
+            facets.fractionDigits !== undefined ? String(facets.fractionDigits) : "undefined";
+          const lex = p === "decimal" ? "v" : "String(v)";
+          facetChecks.push(
+            `Schema.makeFilter((v) => _checkDigits(${lex}, ${totalArg}, ${fracArg}) || "Value exceeds digit facets")`,
+          );
         }
-        if (TEMPORAL_PRIMITIVES.has(p)) {
-          needsTemporal = true;
-          return `Schema.String.check(Schema.makeFilter((v) => _isTemporal(v, ${json(p)}) || ${json(`Invalid ${p}`)}))`;
+
+        const numBound = (
+          raw: string,
+          op: ">=" | "<=" | ">" | "<",
+          fn: string,
+          msg: string,
+        ): string => {
+          const b = parsePrimitive(p, raw) as number;
+          return Number.isFinite(b)
+            ? `Schema.${fn}(${b})`
+            : `Schema.makeFilter((v) => (!Number.isNaN(v) && v ${op} ${jsLiteral(b)}) || ${json(msg)})`;
+        };
+
+        if (facets.minInclusive !== undefined) {
+          if (isBigInt)
+            facetChecks.push(
+              `Schema.isGreaterThanOrEqualToBigInt(${parsePrimitive(p, facets.minInclusive) as bigint}n)`,
+            );
+          else if (isNumber)
+            facetChecks.push(
+              numBound(
+                facets.minInclusive,
+                ">=",
+                "isGreaterThanOrEqualTo",
+                "Value below minInclusive facet",
+              ),
+            );
+          else if (p === "decimal") {
+            needsCompareDecimal = true;
+            facetChecks.push(
+              `Schema.makeFilter((v) => _compareDecimal(v, ${json(facets.minInclusive)}) >= 0 || "Value below minInclusive facet")`,
+            );
+          } else if (temporalPrimitives.has(p)) {
+            facetChecks.push(
+              `Schema.makeFilter((v) => v >= ${json(facets.minInclusive)} || "Value below minInclusive facet")`,
+            );
+          }
         }
-        needsXmlString = true;
-        return 'Schema.String.check(Schema.makeFilter((v) => _isXmlString(v) || "Invalid XML character"))';
+        if (facets.maxInclusive !== undefined) {
+          if (isBigInt)
+            facetChecks.push(
+              `Schema.isLessThanOrEqualToBigInt(${parsePrimitive(p, facets.maxInclusive) as bigint}n)`,
+            );
+          else if (isNumber)
+            facetChecks.push(
+              numBound(
+                facets.maxInclusive,
+                "<=",
+                "isLessThanOrEqualTo",
+                "Value above maxInclusive facet",
+              ),
+            );
+          else if (p === "decimal") {
+            needsCompareDecimal = true;
+            facetChecks.push(
+              `Schema.makeFilter((v) => _compareDecimal(v, ${json(facets.maxInclusive)}) <= 0 || "Value above maxInclusive facet")`,
+            );
+          } else if (temporalPrimitives.has(p)) {
+            facetChecks.push(
+              `Schema.makeFilter((v) => v <= ${json(facets.maxInclusive)} || "Value above maxInclusive facet")`,
+            );
+          }
+        }
+        if (facets.minExclusive !== undefined) {
+          if (isBigInt)
+            facetChecks.push(
+              `Schema.isGreaterThanBigInt(${parsePrimitive(p, facets.minExclusive) as bigint}n)`,
+            );
+          else if (isNumber)
+            facetChecks.push(
+              numBound(
+                facets.minExclusive,
+                ">",
+                "isGreaterThan",
+                "Value not above minExclusive facet",
+              ),
+            );
+          else if (p === "decimal") {
+            needsCompareDecimal = true;
+            facetChecks.push(
+              `Schema.makeFilter((v) => _compareDecimal(v, ${json(facets.minExclusive)}) > 0 || "Value not above minExclusive facet")`,
+            );
+          } else if (temporalPrimitives.has(p)) {
+            facetChecks.push(
+              `Schema.makeFilter((v) => v > ${json(facets.minExclusive)} || "Value not above minExclusive facet")`,
+            );
+          }
+        }
+        if (facets.maxExclusive !== undefined) {
+          if (isBigInt)
+            facetChecks.push(
+              `Schema.isLessThanBigInt(${parsePrimitive(p, facets.maxExclusive) as bigint}n)`,
+            );
+          else if (isNumber)
+            facetChecks.push(
+              numBound(
+                facets.maxExclusive,
+                "<",
+                "isLessThan",
+                "Value not below maxExclusive facet",
+              ),
+            );
+          else if (p === "decimal") {
+            needsCompareDecimal = true;
+            facetChecks.push(
+              `Schema.makeFilter((v) => _compareDecimal(v, ${json(facets.maxExclusive)}) < 0 || "Value not below maxExclusive facet")`,
+            );
+          } else if (temporalPrimitives.has(p)) {
+            facetChecks.push(
+              `Schema.makeFilter((v) => v < ${json(facets.maxExclusive)} || "Value not below maxExclusive facet")`,
+            );
+          }
+        }
+
+        return facetChecks.length ? `${base}.check(${facetChecks.join(", ")})` : base;
       };
 
       const complexSchemaExpr = (t: Extract<Type, { kind: "complex" }>): string => {
@@ -566,6 +896,10 @@ export function generate(
       if (needsStrict) helpers.push(STRICT_HELPER);
       if (needsXmlString) helpers.push(XML_STRING_HELPER);
       if (needsDecimalKey) helpers.push(DECIMAL_KEY_HELPER);
+      if (needsCompareDecimal) helpers.push(COMPARE_DECIMAL_HELPER);
+      if (needsDigits) helpers.push(CHECK_DIGITS_HELPER);
+      if (needsBase64) helpers.push(BASE64_HELPER);
+      if (needsHex) helpers.push(HEX_HELPER);
       if (needsTemporal) helpers.push(TEMPORAL_HELPER);
 
       const schemaSections = [
@@ -580,11 +914,11 @@ export function generate(
 
       const shapeFields = operations.map(
         ({ method, inputName, outputName, faultName }) =>
-          `  readonly ${typePropKey(method)}: (input: S.${inputName}) => Effect.Effect<S.${outputName}, OperationError<S.${faultName}>>;`,
+          `  readonly ${typePropKey(method)}: (input: S.${inputName}, options?: InvokeOptions) => Effect.Effect<S.${outputName}, OperationError<S.${faultName}>>;`,
       );
       const makeFields = operations.map(
         ({ method, inputName, outputName, faultName }, i) =>
-          `      ${propKey(method)}: (input: S.${inputName}) => invoke(http, operations[${i}]!, types, ${json(port.endpoint)}, config, input, S.${outputName}, S.${faultName}),`,
+          `      ${propKey(method)}: (input: S.${inputName}, options?: InvokeOptions) => invoke(http, operations[${i}]!, types, ${json(port.endpoint)}, config, input, S.${outputName}, S.${faultName}, options),`,
       );
       const testFields = operations.map(
         ({ method }) =>
@@ -595,7 +929,7 @@ export function generate(
         ? [
             'import { Context, Effect, Layer } from "effect";',
             'import { HttpClient } from "effect/http";',
-            'import { invoke, type ClientConfig, type OperationError } from "effect-wsdl/runtime";',
+            'import { invoke, type ClientConfig, type InvokeOptions, type OperationError } from "effect-wsdl/runtime";',
             'import { types, operations } from "./metadata.js";',
             'import * as S from "./schemas.js";',
           ]

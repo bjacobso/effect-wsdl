@@ -401,3 +401,224 @@ it("provides OrdersClient.layerTest with clear defects for unmocked operations",
     await rm(temp, { recursive: true, force: true });
   }
 });
+
+it("wires InvokeOptions on generated client methods and validates all 20 XSD primitives + facets", async () => {
+  expect(generated.files["client.ts"]).toContain("type InvokeOptions");
+  expect(generated.files["client.ts"]).toContain(
+    "readonly getOrder: (input: S.GetOrderInput, options?: InvokeOptions)",
+  );
+  expect(generated.files["client.ts"]).toContain(
+    "getOrder: (input: S.GetOrderInput, options?: InvokeOptions) => invoke(",
+  );
+  expect(generated.files["client.ts"]).toContain("S.GetOrderOutput, S.GetOrderFault, options)");
+
+  const xsdWsdl = `<?xml version="1.0" encoding="UTF-8"?>
+<wsdl:definitions xmlns:wsdl="http://schemas.xmlsoap.org/wsdl/"
+  xmlns:soap="http://schemas.xmlsoap.org/wsdl/soap/"
+  xmlns:xs="http://www.w3.org/2001/XMLSchema"
+  xmlns:tns="urn:xsd20"
+  targetNamespace="urn:xsd20">
+  <wsdl:types>
+    <xs:schema targetNamespace="urn:xsd20" elementFormDefault="qualified">
+      <xs:simpleType name="SkuCode">
+        <xs:restriction base="xs:string">
+          <xs:whiteSpace value="collapse"/>
+          <xs:minLength value="3"/>
+          <xs:maxLength value="8"/>
+          <xs:pattern value="[A-Z]{2}-[0-9]+"/>
+        </xs:restriction>
+      </xs:simpleType>
+      <xs:simpleType name="FixedTag">
+        <xs:restriction base="xs:token">
+          <xs:length value="4"/>
+        </xs:restriction>
+      </xs:simpleType>
+      <xs:simpleType name="Price">
+        <xs:restriction base="xs:decimal">
+          <xs:totalDigits value="5"/>
+          <xs:fractionDigits value="2"/>
+          <xs:minInclusive value="0.01"/>
+          <xs:maxExclusive value="1000.00"/>
+        </xs:restriction>
+      </xs:simpleType>
+      <xs:simpleType name="BoundedBig">
+        <xs:restriction base="xs:integer">
+          <xs:minExclusive value="0"/>
+          <xs:maxInclusive value="100"/>
+        </xs:restriction>
+      </xs:simpleType>
+      <xs:simpleType name="BoundedHex">
+        <xs:restriction base="xs:hexBinary">
+          <xs:length value="2"/>
+          <xs:pattern value="[0-9A-F]{4}"/>
+        </xs:restriction>
+      </xs:simpleType>
+      <xs:element name="CheckAll">
+        <xs:complexType>
+          <xs:sequence>
+            <xs:element name="norm" type="xs:normalizedString"/>
+            <xs:element name="tok" type="xs:token"/>
+            <xs:element name="lang" type="xs:language"/>
+            <xs:element name="nmtok" type="xs:NMTOKEN"/>
+            <xs:element name="nm" type="xs:Name"/>
+            <xs:element name="nc" type="xs:NCName"/>
+            <xs:element name="id" type="xs:ID"/>
+            <xs:element name="idref" type="xs:IDREF"/>
+            <xs:element name="uri" type="xs:anyURI"/>
+            <xs:element name="nonPos" type="xs:nonPositiveInteger"/>
+            <xs:element name="neg" type="xs:negativeInteger"/>
+            <xs:element name="nonNeg" type="xs:nonNegativeInteger"/>
+            <xs:element name="pos" type="xs:positiveInteger"/>
+            <xs:element name="hex" type="xs:hexBinary"/>
+            <xs:element name="dur" type="xs:duration"/>
+            <xs:element name="gy" type="xs:gYear"/>
+            <xs:element name="gym" type="xs:gYearMonth"/>
+            <xs:element name="gmd" type="xs:gMonthDay"/>
+            <xs:element name="gd" type="xs:gDay"/>
+            <xs:element name="gm" type="xs:gMonth"/>
+            <xs:element name="sku" type="tns:SkuCode"/>
+            <xs:element name="fixedTag" type="tns:FixedTag"/>
+            <xs:element name="price" type="tns:Price"/>
+            <xs:element name="boundedBig" type="tns:BoundedBig"/>
+            <xs:element name="boundedHex" type="tns:BoundedHex"/>
+          </xs:sequence>
+        </xs:complexType>
+      </xs:element>
+      <xs:element name="CheckAllResponse">
+        <xs:complexType>
+          <xs:sequence><xs:element name="ok" type="xs:boolean"/></xs:sequence>
+        </xs:complexType>
+      </xs:element>
+    </xs:schema>
+  </wsdl:types>
+  <wsdl:message name="In"><wsdl:part name="body" element="tns:CheckAll"/></wsdl:message>
+  <wsdl:message name="Out"><wsdl:part name="body" element="tns:CheckAllResponse"/></wsdl:message>
+  <wsdl:portType name="PT">
+    <wsdl:operation name="CheckAll">
+      <wsdl:input message="tns:In"/>
+      <wsdl:output message="tns:Out"/>
+    </wsdl:operation>
+  </wsdl:portType>
+  <wsdl:binding name="B" type="tns:PT">
+    <soap:binding style="document" transport="http://schemas.xmlsoap.org/soap/http"/>
+    <wsdl:operation name="CheckAll">
+      <soap:operation soapAction="urn:xsd20/CheckAll"/>
+      <wsdl:input><soap:body use="literal"/></wsdl:input>
+      <wsdl:output><soap:body use="literal"/></wsdl:output>
+    </wsdl:operation>
+  </wsdl:binding>
+  <wsdl:service name="Xsd20">
+    <wsdl:port name="P" binding="tns:B">
+      <soap:address location="http://localhost:8080/soap/xsd20"/>
+    </wsdl:port>
+  </wsdl:service>
+</wsdl:definitions>`;
+
+  const xsdContract = await Effect.runPromise(
+    load("file:///xsd20.wsdl").pipe(
+      Effect.provide(memoryLoader({ "file:///xsd20.wsdl": xsdWsdl })),
+    ),
+  );
+  const xsdGen = await Effect.runPromise(generate(xsdContract));
+
+  const temp = await mkdtemp(join(tmpdir(), "wsdl-xsd20-"));
+  try {
+    await writeFile(join(temp, "package.json"), JSON.stringify({ type: "module", private: true }));
+    await mkdir(join(temp, "node_modules"));
+    await symlink(resolve("node_modules/effect"), join(temp, "node_modules/effect"));
+    await symlink(resolve("."), join(temp, "node_modules/effect-wsdl"));
+    const srcDir = join(temp, "gen");
+    await writeOutput(srcDir, xsdGen);
+
+    await exec(
+      process.execPath,
+      [
+        resolve("node_modules/typescript/bin/tsc"),
+        "--strict",
+        "--noUncheckedIndexedAccess",
+        "--exactOptionalPropertyTypes",
+        "--skipLibCheck",
+        "--target",
+        "ES2022",
+        "--module",
+        "NodeNext",
+        "--moduleResolution",
+        "NodeNext",
+        "--outDir",
+        join(temp, "out"),
+        join(srcDir, "index.ts"),
+      ],
+      { cwd: temp },
+    );
+
+    const mod = await import(pathToFileURL(join(temp, "out/schemas.js")).href);
+    const CheckAllInput = mod.CheckAllInput as Schema.Codec<unknown>;
+
+    const valid = {
+      norm: "hello  world",
+      tok: "hello world",
+      lang: "en-US",
+      nmtok: "item.1:a",
+      nm: "ns:item",
+      nc: "item_1",
+      id: "id_1",
+      idref: "ref_1",
+      uri: "https://example.com/a%20b#frag",
+      nonPos: 0n,
+      neg: -1n,
+      nonNeg: 0n,
+      pos: 1n,
+      hex: new Uint8Array([0xde, 0xad]),
+      dur: "P1Y2M3DT4H5M6.5S",
+      gy: "2024Z",
+      gym: "2024-02",
+      gmd: "--02-29",
+      gd: "---31",
+      gm: "--12--",
+      sku: "AB-123",
+      fixedTag: "😀abc",
+      price: "123.45",
+      boundedBig: 42n,
+      boundedHex: new Uint8Array([0x0a, 0xff]),
+    };
+
+    expect(Schema.decodeUnknownSync(CheckAllInput)(valid)).toEqual(valid);
+
+    // Primitive rejections
+    expect(Schema.is(CheckAllInput)({ ...valid, norm: "bad\ttab" })).toBe(false);
+    expect(Schema.is(CheckAllInput)({ ...valid, tok: "  leading" })).toBe(false);
+    expect(Schema.is(CheckAllInput)({ ...valid, lang: "123" })).toBe(false);
+    expect(Schema.is(CheckAllInput)({ ...valid, nmtok: "has space" })).toBe(false);
+    expect(Schema.is(CheckAllInput)({ ...valid, nm: "1bad" })).toBe(false);
+    expect(Schema.is(CheckAllInput)({ ...valid, nc: "a:b" })).toBe(false);
+    expect(Schema.is(CheckAllInput)({ ...valid, id: "a:b" })).toBe(false);
+    expect(Schema.is(CheckAllInput)({ ...valid, idref: "1bad" })).toBe(false);
+    expect(Schema.is(CheckAllInput)({ ...valid, uri: "https://example.com/%ZZ" })).toBe(false);
+    expect(Schema.is(CheckAllInput)({ ...valid, nonPos: 1n })).toBe(false);
+    expect(Schema.is(CheckAllInput)({ ...valid, neg: 0n })).toBe(false);
+    expect(Schema.is(CheckAllInput)({ ...valid, nonNeg: -1n })).toBe(false);
+    expect(Schema.is(CheckAllInput)({ ...valid, pos: 0n })).toBe(false);
+    expect(Schema.is(CheckAllInput)({ ...valid, hex: "DEAD" })).toBe(false);
+    expect(Schema.is(CheckAllInput)({ ...valid, dur: "P" })).toBe(false);
+    expect(Schema.is(CheckAllInput)({ ...valid, gy: "0000" })).toBe(false);
+    expect(Schema.is(CheckAllInput)({ ...valid, gym: "2024-13" })).toBe(false);
+    expect(Schema.is(CheckAllInput)({ ...valid, gmd: "--02-30" })).toBe(false);
+    expect(Schema.is(CheckAllInput)({ ...valid, gd: "---32" })).toBe(false);
+    expect(Schema.is(CheckAllInput)({ ...valid, gm: "--13" })).toBe(false);
+
+    // Facet rejections
+    expect(Schema.is(CheckAllInput)({ ...valid, sku: "ab-123" })).toBe(false);
+    expect(Schema.is(CheckAllInput)({ ...valid, sku: "AB-123456" })).toBe(false);
+    expect(Schema.is(CheckAllInput)({ ...valid, sku: " AB-12" })).toBe(false);
+    expect(Schema.is(CheckAllInput)({ ...valid, fixedTag: "abc" })).toBe(false);
+    expect(Schema.is(CheckAllInput)({ ...valid, price: "0.00" })).toBe(false);
+    expect(Schema.is(CheckAllInput)({ ...valid, price: "1000.00" })).toBe(false);
+    expect(Schema.is(CheckAllInput)({ ...valid, price: "123.456" })).toBe(false);
+    expect(Schema.is(CheckAllInput)({ ...valid, price: "1234.56" })).toBe(false);
+    expect(Schema.is(CheckAllInput)({ ...valid, boundedBig: 0n })).toBe(false);
+    expect(Schema.is(CheckAllInput)({ ...valid, boundedBig: 101n })).toBe(false);
+    expect(Schema.is(CheckAllInput)({ ...valid, boundedHex: new Uint8Array([0x0a]) })).toBe(false);
+  } finally {
+    await rm(temp, { recursive: true, force: true });
+  }
+});

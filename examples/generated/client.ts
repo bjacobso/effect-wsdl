@@ -1,18 +1,18 @@
 import { Context, Effect, Layer } from "effect";
 import { HttpClient } from "effect/http";
-import { invoke, type ClientConfig, type OperationError } from "effect-wsdl/runtime";
+import { invoke, type ClientConfig, type InvokeOptions, type OperationError } from "effect-wsdl/runtime";
 import { types, operations } from "./metadata.js";
 import * as S from "./schemas.js";
 
 export interface OrdersClientShape {
-  readonly getOrder: (input: S.GetOrderInput) => Effect.Effect<S.GetOrderOutput, OperationError<S.GetOrderFault>>;
+  readonly getOrder: (input: S.GetOrderInput, options?: InvokeOptions) => Effect.Effect<S.GetOrderOutput, OperationError<S.GetOrderFault>>;
 }
 
 const make = (config: ClientConfig = {}): Effect.Effect<OrdersClientShape, never, HttpClient.HttpClient> =>
   Effect.gen(function* () {
     const http = yield* HttpClient.HttpClient;
     return {
-      getOrder: (input: S.GetOrderInput) => invoke(http, operations[0]!, types, "http://localhost:8080/soap/orders", config, input, S.GetOrderOutput, S.GetOrderFault),
+      getOrder: (input: S.GetOrderInput, options?: InvokeOptions) => invoke(http, operations[0]!, types, "http://localhost:8080/soap/orders", config, input, S.GetOrderOutput, S.GetOrderFault, options),
     };
   });
 
