@@ -2,7 +2,7 @@
 
 Generate typed TypeScript SOAP clients from WSDL, build clients at runtime, or expose a WSDL as a JSON HTTP API using [Effect](https://effect.website/).
 
-**Working alpha (`0.1.0-alpha.0`).** The generator, runtime client, and reflected `HttpApi` bridge are implemented for a limited subset. See the [compatibility report](./docs/CONFORMANCE.md) for unsupported features and known validation gaps.
+**Working alpha (`0.2.0-alpha.0`, Effect 4.2.0).** The generator, runtime client, and reflected `HttpApi` bridge cover WSDL 1.1 (SOAP 1.1 & 1.2) and a broad XSD 1.0 subset. See the [compatibility report](./docs/CONFORMANCE.md) for supported features, unsupported boundaries, and known validation gaps.
 
 ## Install
 
@@ -12,12 +12,14 @@ Requires Node.js 22+ and TypeScript 5.9.3+ for generated clients.
 pnpm add effect-wsdl@alpha effect
 ```
 
-Use the installed `effect-wsdl` CLI to inspect WSDLs and generate clients:
+Use the installed `effect-wsdl` CLI to inspect WSDLs, generate clients, or serve a JSON HTTP bridge:
 
 ```sh
 pnpm exec effect-wsdl inspect ./contracts/orders.wsdl --json
 pnpm exec effect-wsdl generate ./contracts/orders.wsdl --out ./src/generated
 pnpm exec effect-wsdl generate ./contracts/orders.wsdl --out ./src/generated --check
+pnpm exec effect-wsdl generate ./contracts/orders.wsdl --out ./src/generated --watch
+pnpm exec effect-wsdl serve ./contracts/orders.wsdl --port 3000
 ```
 
 ## Try it locally
@@ -47,7 +49,7 @@ import { OrdersClient } from "./generated/index.js"
 const program = Effect.gen(function* () {
   const orders = yield* OrdersClient.make({
     endpoint: "https://example.com/soap/orders",
-    timeoutMs: 10_000
+    timeout: "10 seconds"
   })
   return yield* orders.getOrder({ orderId: "order-123" })
 })
@@ -56,13 +58,13 @@ const runnable = program.pipe(Effect.provide(FetchHttpClient.layer))
 // Execute at your application boundary with Effect.runPromise(runnable).
 ```
 
-For dependency injection, use `OrdersClient.Tag` and `OrdersClient.layer(config)`. See [the executable example](./examples/demo.ts).
+For dependency injection, `OrdersClient` is an Effect `Context.Service` — yield it directly and provide `OrdersClient.layer(config)`. See [the executable example](./examples/demo.ts).
 
-Generated files include request/response schemas, fault-detail schemas, XML metadata, the client, and an ownership manifest. Operation schemas are named `Operation1Input`, `Operation1Output`, and `Operation1Fault` in contract order; the exported `names` mapping records original operation names and generated method names. Schemas share validation rules with XML encoding, including recursive types; they are Effect `Schema.declare` validators rather than structurally introspectable schema trees.
+Generated files include readable request/response/fault schemas (`GetOrderInput`, `GetOrderOutput`, `GetOrderFault`), structural Effect 4 schemas, XML metadata, the client service, JSDoc comments from WSDL/XSD `<documentation>`, and an ownership manifest. The exported `names` mapping records original operation names and generated method names.
 
-Errors distinguish input validation, transport, timeouts, HTTP status, response decoding, and SOAP faults. Handle a declared fault through `error._tag === "SoapFault"`, then narrow `error.detail._tag` to its WSDL fault name. Unmatched details use `UnknownFault`. Default timeout is 30 seconds and response limit is 10 MiB. Requests support Effect interruption and do not retry automatically.
+Errors distinguish input validation, transport, timeouts, HTTP status, response decoding, and SOAP 1.1/1.2 faults. Handle a declared fault through `error._tag === "SoapFault"`, then narrow `error.detail._tag` to its WSDL fault name. Unmatched details use `UnknownFault`. Default timeout is 30 seconds and response limit is 10 MiB. Requests support Effect interruption, per-call `InvokeOptions` (`endpoint`, `timeout`, `headers`, `soapHeaders`), and payload-safe metrics (`soapRequestsTotal`, `soapFaultsTotal`, `soapDurationMs`), and do not retry automatically.
 
-Pass authentication through `config.headers` or your injected `HttpClient`. SOAP protocol headers are reserved. The runtime disables platform HTTP tracing for these requests to avoid automatically capturing sensitive URLs and headers.
+Pass HTTP authentication through `config.headers` (static values, `Redacted.Redacted<string>`, or an `Effect`) or your injected `HttpClient`. Pass SOAP headers through `config.soapHeaders` or per-call `soapHeaders` using typed records, `typedSoapHeader`, `rawSoapHeader`, or `wsseUsernameToken` (WS-Security `UsernameToken` with `PasswordText` or `PasswordDigest`). SOAP protocol HTTP headers are reserved. The runtime disables platform HTTP tracing for these requests to avoid automatically capturing sensitive URLs and headers.
 
 ## Runtime client — no generated files
 
@@ -165,16 +167,17 @@ CLI exit codes: `0` success, `1` contract/I/O failure, `2` invalid usage, `3` st
 
 | Supported | Boundary |
 | --- | --- |
-| WSDL 1.1, SOAP 1.1 over HTTP | Document/literal request/response, one element-based body part |
+| WSDL 1.1, SOAP 1.1 & SOAP 1.2 over HTTP | Document/literal request-response and one-way operations, one element-based body part, typed & raw SOAP headers, WS-Security `UsernameToken` |
 | Wrapped and bare elements | Preserve schema value shape; no automatic wrapper flattening |
-| Declared and generic faults | Literal details, fault detection on 2xx and error statuses |
+| Declared and generic faults | SOAP 1.1 & 1.2 literal details, fault detection on 2xx and error statuses |
 | XSD imports/includes | Relative references, chameleon includes, cyclic document graphs |
-| Complex types | Element sequences, local attributes, recursive types, global element references |
-| Values | Optional/nil/empty distinctions, readonly arrays with occurrence bounds |
-| Primitives | Strings, booleans, bounded integers, bigint integers, decimal strings, float/double, date/time lexical strings, binary bytes |
-| Enumerations | String/numeric bases; decimals remain `string` with runtime validation |
+| Complex & simple-content types | `xs:sequence` (including nested), `xs:choice`, `xs:all`, `xs:simpleContent` (`$value`/`$attributes`), `xs:complexContent` extension/restriction, local & referenced attributes (`xs:attribute ref`), recursive types, global element references |
+| Values & defaults | Optional/nil/empty distinctions, readonly arrays with occurrence bounds, `default` and `fixed` element/attribute values |
+| Primitives (38 XSD 1.0 built-ins) | Strings (`string`, `normalizedString`, `token`, `language`, `NMTOKEN`, `Name`, `NCName`, `ID`, `IDREF`, `anyURI`), booleans, bounded integers, bigint integers (`integer`, `nonPositiveInteger`, `negativeInteger`, `nonNegativeInteger`, `positiveInteger`, `long`, `unsignedLong`), decimal strings, float/double, temporal lexical strings (`date`, `dateTime`, `time`, `duration`, `gYear`, `gYearMonth`, `gMonthDay`, `gDay`, `gMonth`), binary bytes (`base64Binary`, `hexBinary`) |
+| Facets & enumerations | Enumerations plus `length`, `minLength`, `maxLength`, `pattern`, `whiteSpace`, `minInclusive`, `maxInclusive`, `minExclusive`, `maxExclusive`, `totalDigits`, `fractionDigits` |
+| Documentation | WSDL & XSD `<documentation>` emitted as JSDoc and OpenAPI descriptions |
 
-Unsupported: SOAP 1.2, WSDL 2.0, RPC/encoded bindings, one-way operations, SOAP header bindings, WS-Security/Policy, attachments, SOAP server generation, choice/all, mixed content, inheritance, wildcards, identity constraints, defaults/fixed values, general restriction facets, attribute references, and unlisted XSD built-ins. Nillable types with required attributes and ambiguous element-property names are rejected. Nil values cannot carry attributes; `UnknownFault` is reserved. Only UTF-8 XML 1.0 is accepted.
+Unsupported: WSDL 2.0, RPC/encoded bindings, solicit-response/notification operations, SOAP `headerfault`, WS-Policy/WS-Addressing/MTOM/MIME attachments, SOAP server generation, `mixed` content, `xs:any`/`xs:anyAttribute` wildcards, `xs:unique`/`xs:key` identity constraints, `xs:list`/`xs:union`, `xsi:type` type substitution, `substitutionGroup`, `xs:anyType`/`xs:anySimpleType`/`xs:QName`/`xs:NOTATION`, and list-derived built-ins (`NMTOKENS`, `IDREFS`, `ENTITY`, `ENTITIES`). Nillable types with required attributes and ambiguous element-property names are rejected. Nil values cannot carry attributes; `UnknownFault` is reserved. Only UTF-8 XML 1.0 is accepted.
 
 See [SPEC.md](./SPEC.md), [PLAN.md](./PLAN.md), and [design decisions](./docs/DECISIONS.md).
 

@@ -42,14 +42,14 @@ function probe(
     ...(verify ? { verify, evidence: "Independent metadata or codec assertion" } : {}),
   };
 }
+function plain(value: unknown): unknown {
+  if (value instanceof Uint8Array) return value;
+  if (Array.isArray(value)) return value.map(plain);
+  if (value !== null && typeof value === "object")
+    return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, plain(v)]));
+  return value;
+}
 function roundtrip(value: unknown, xml: string): (c: Contract) => void {
-  const plain = (value: unknown): unknown => {
-    if (value instanceof Uint8Array) return value;
-    if (Array.isArray(value)) return value.map(plain);
-    if (value !== null && typeof value === "object")
-      return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, plain(v)]));
-    return value;
-  };
   return (c) => {
     const element = c.ports[0]!.operations[0]!.input;
     assert.deepEqual(plain(decodeElement(element, parseXml(xml), c.types)), value);
@@ -137,6 +137,12 @@ const c: Case[] = [
       .replace(output, "")
       .replace('<wsdl:output><soap:body use="literal"/></wsdl:output>', ""),
     `${wsdl}#_one-way`,
+    (c) => {
+      const op = c.ports[0]!.operations[0]!;
+      assert.equal(op.oneWay, true);
+      assert.equal(op.output, undefined);
+      order(c);
+    },
   ),
   probe(
     "wsdl.solicit-response",
@@ -231,6 +237,11 @@ const c: Case[] = [
       "http://schemas.xmlsoap.org/wsdl/soap12/",
     ),
     "https://www.w3.org/submissions/wsdl11soap12/",
+    (c) => {
+      assert.equal(c.ports[0]!.soapVersion, "1.2");
+      assert.equal(c.ports[0]!.operations[0]!.soapVersion, "1.2");
+      order(c);
+    },
   ),
 ];
 
@@ -332,44 +343,157 @@ const wsdl20 = probe(
 c.push({ ...wsdl20, area: "WSDL 2.0" });
 
 // Schema probes are well-formed XML; malformed replacements cannot masquerade as rejections.
-function schema(id: string, title: string, contents: string, reference = xsd): Case {
-  return probe(`xsd.${id}`, title, replace(base, field, contents), reference);
+function schema(
+  id: string,
+  title: string,
+  contents: string,
+  reference = xsd,
+  verify?: Case["verify"],
+): Case {
+  return probe(`xsd.${id}`, title, replace(base, field, contents), reference, verify);
 }
-for (const compositor of ["choice", "all"])
-  c.push(
-    probe(
-      `xsd.${compositor}`,
-      `xs:${compositor} compositor`,
-      base.replaceAll("xs:sequence", `xs:${compositor}`),
-      `${xsd}#element-${compositor}`,
-    ),
-  );
-for (const [id, contents] of [
-  ["wildcard", '<xs:any minOccurs="0" maxOccurs="unbounded" processContents="lax"/>'],
-  ["nested-sequence", `<xs:sequence>${field}</xs:sequence>`],
-  ["zero-occurs", '<xs:element name="orderId" type="xs:string" minOccurs="0" maxOccurs="0"/>'],
-  ["default", '<xs:element name="orderId" type="xs:string" default="A"/>'],
-  ["fixed", '<xs:element name="orderId" type="xs:string" fixed="A"/>'],
-  ["implicit-anyType", '<xs:element name="orderId"/>'],
+c.push(
+  probe(
+    "xsd.choice",
+    "xs:choice compositor",
+    base.replaceAll("xs:sequence", "xs:choice"),
+    `${xsd}#element-choice`,
+    (c) => {
+      const out = c.ports[0]!.operations[0]!.output!;
+      const validXml =
+        '<GetOrderResponse xmlns="urn:orders"><status>shipped</status></GetOrderResponse>';
+      assert.deepEqual(plain(decodeElement(out, parseXml(validXml), c.types)), {
+        status: "shipped",
+      });
+      assert.deepEqual(
+        plain(
+          decodeElement(out, parseXml(encodeElement(out, { status: "shipped" }, c.types)), c.types),
+        ),
+        { status: "shipped" },
+      );
+      assert.throws(() =>
+        decodeElement(
+          out,
+          parseXml(
+            '<GetOrderResponse xmlns="urn:orders"><orderId>1</orderId><status>shipped</status></GetOrderResponse>',
+          ),
+          c.types,
+        ),
+      );
+      assert.throws(() => encodeElement(out, { orderId: "1", status: "shipped" }, c.types));
+    },
+  ),
+  probe(
+    "xsd.all",
+    "xs:all compositor",
+    base.replaceAll("xs:sequence", "xs:all"),
+    `${xsd}#element-all`,
+    (c) => {
+      const out = c.ports[0]!.operations[0]!.output!;
+      const reordered =
+        '<GetOrderResponse xmlns="urn:orders"><total>9.99</total><status>pending</status><orderId>A1</orderId></GetOrderResponse>';
+      const expected = { orderId: "A1", status: "pending", total: "9.99" };
+      assert.deepEqual(plain(decodeElement(out, parseXml(reordered), c.types)), expected);
+      assert.deepEqual(
+        plain(decodeElement(out, parseXml(encodeElement(out, expected, c.types)), c.types)),
+        expected,
+      );
+      assert.throws(() =>
+        decodeElement(
+          out,
+          parseXml(
+            '<GetOrderResponse xmlns="urn:orders"><orderId>1</orderId><orderId>2</orderId><status>pending</status><total>1.0</total></GetOrderResponse>',
+          ),
+          c.types,
+        ),
+      );
+    },
+  ),
+);
+for (const [id, contents, verify] of [
+  ["wildcard", '<xs:any minOccurs="0" maxOccurs="unbounded" processContents="lax"/>', undefined],
+  ["nested-sequence", `<xs:sequence>${field}</xs:sequence>`, order],
+  [
+    "zero-occurs",
+    '<xs:element name="orderId" type="xs:string" minOccurs="0" maxOccurs="0"/>',
+    undefined,
+  ],
+  [
+    "default",
+    '<xs:element name="orderId" type="xs:string" default="A"/>',
+    (c: Contract) => {
+      const el = c.ports[0]!.operations[0]!.input;
+      assert.deepEqual(
+        plain(
+          decodeElement(
+            el,
+            parseXml('<GetOrder xmlns="urn:orders"><orderId/></GetOrder>'),
+            c.types,
+          ),
+        ),
+        { orderId: "A" },
+      );
+      roundtrip(
+        { orderId: "B" },
+        '<GetOrder xmlns="urn:orders"><orderId>B</orderId></GetOrder>',
+      )(c);
+    },
+  ],
+  [
+    "fixed",
+    '<xs:element name="orderId" type="xs:string" fixed="A"/>',
+    (c: Contract) => {
+      const el = c.ports[0]!.operations[0]!.input;
+      roundtrip(
+        { orderId: "A" },
+        '<GetOrder xmlns="urn:orders"><orderId>A</orderId></GetOrder>',
+      )(c);
+      assert.deepEqual(
+        plain(
+          decodeElement(
+            el,
+            parseXml('<GetOrder xmlns="urn:orders"><orderId/></GetOrder>'),
+            c.types,
+          ),
+        ),
+        { orderId: "A" },
+      );
+      assert.throws(() =>
+        decodeElement(
+          el,
+          parseXml('<GetOrder xmlns="urn:orders"><orderId>B</orderId></GetOrder>'),
+          c.types,
+        ),
+      );
+      assert.throws(() => encodeElement(el, { orderId: "B" }, c.types));
+    },
+  ],
+  ["implicit-anyType", '<xs:element name="orderId"/>', undefined],
 ] as const)
-  c.push(schema(id, id, contents));
-for (const [id, from, to] of [
-  ["mixed", "<xs:complexType>", '<xs:complexType mixed="true">'],
-  ["sequence-occurs", "<xs:sequence>", '<xs:sequence minOccurs="0" maxOccurs="2">'],
+  c.push(schema(id, id, contents, xsd, verify));
+for (const [id, from, to, verify] of [
+  ["mixed", "<xs:complexType>", '<xs:complexType mixed="true">', undefined],
+  ["sequence-occurs", "<xs:sequence>", '<xs:sequence minOccurs="0" maxOccurs="2">', undefined],
   [
     "attribute-ref",
     "</xs:sequence></xs:complexType>",
     '</xs:sequence><xs:attribute ref="tns:lang"/></xs:complexType>',
+    roundtrip(
+      { orderId: "A1", $attributes: { lang: "en" } },
+      '<GetOrder xmlns="urn:orders" xmlns:o="urn:orders" o:lang="en"><orderId>A1</orderId></GetOrder>',
+    ),
   ],
   [
     "anyAttribute",
     "</xs:sequence></xs:complexType>",
     '</xs:sequence><xs:anyAttribute processContents="lax"/></xs:complexType>',
+    undefined,
   ],
   [
     "unique",
     "</xs:complexType></xs:element>",
     '</xs:complexType><xs:unique name="OrderKey"><xs:selector xpath="tns:orderId"/><xs:field xpath="."/></xs:unique></xs:element>',
+    undefined,
   ],
 ] as const) {
   const document = replace(base, from, to);
@@ -384,21 +508,22 @@ for (const [id, from, to] of [
           )
         : document,
       xsd,
+      verify,
     ),
   );
 }
-for (const [facet, value] of [
-  ["length", "2"],
-  ["minLength", "1"],
-  ["maxLength", "9"],
-  ["pattern", "[A-Z]+"],
-  ["whiteSpace", "collapse"],
-  ["minInclusive", "0"],
-  ["maxInclusive", "9"],
-  ["minExclusive", "0"],
-  ["maxExclusive", "9"],
-  ["totalDigits", "2"],
-  ["fractionDigits", "1"],
+for (const [facet, value, valid, invalid] of [
+  ["length", "2", "AB", "ABC"],
+  ["minLength", "1", "A", ""],
+  ["maxLength", "9", "123456789", "1234567890"],
+  ["pattern", "[A-Z]+", "ABC", "abc"],
+  ["whiteSpace", "collapse", "a b", undefined],
+  ["minInclusive", "0", "0", "-0.1"],
+  ["maxInclusive", "9", "9", "9.1"],
+  ["minExclusive", "0", "0.1", "0"],
+  ["maxExclusive", "9", "8.9", "9"],
+  ["totalDigits", "2", "12", "123"],
+  ["fractionDigits", "1", "1.5", "1.55"],
 ] as const) {
   const numeric = [
     "minInclusive",
@@ -408,28 +533,66 @@ for (const [facet, value] of [
     "totalDigits",
     "fractionDigits",
   ].includes(facet);
+  const verify: Case["verify"] = (contract) => {
+    const el = contract.ports[0]!.operations[0]!.input;
+    if (facet === "whiteSpace") {
+      assert.deepEqual(
+        plain(
+          decodeElement(
+            el,
+            parseXml('<GetOrder xmlns="urn:orders"><orderId>  a&#x9;  b  </orderId></GetOrder>'),
+            contract.types,
+          ),
+        ),
+        { orderId: valid },
+      );
+      roundtrip(
+        { orderId: valid },
+        `<GetOrder xmlns="urn:orders"><orderId>${valid}</orderId></GetOrder>`,
+      )(contract);
+      return;
+    }
+    roundtrip(
+      { orderId: valid },
+      `<GetOrder xmlns="urn:orders"><orderId>${valid}</orderId></GetOrder>`,
+    )(contract);
+    assert.throws(() =>
+      decodeElement(
+        el,
+        parseXml(`<GetOrder xmlns="urn:orders"><orderId>${invalid}</orderId></GetOrder>`),
+        contract.types,
+      ),
+    );
+    assert.throws(() => encodeElement(el, { orderId: invalid }, contract.types));
+  };
   c.push(
     schema(
       `facet-${facet}`,
       `Restriction facet ${facet}`,
       `<xs:element name="orderId"><xs:simpleType><xs:restriction base="xs:${numeric ? "decimal" : "string"}"><xs:${facet} value="${value}"/></xs:restriction></xs:simpleType></xs:element>`,
       `${datatypes}#rf-${facet}`,
+      verify,
     ),
   );
 }
-for (const [id, definition] of [
-  ["list", '<xs:simpleType><xs:list itemType="xs:string"/></xs:simpleType>'],
-  ["union", '<xs:simpleType><xs:union memberTypes="xs:string xs:int"/></xs:simpleType>'],
+for (const [id, definition, verify] of [
+  ["list", '<xs:simpleType><xs:list itemType="xs:string"/></xs:simpleType>', undefined],
+  ["union", '<xs:simpleType><xs:union memberTypes="xs:string xs:int"/></xs:simpleType>', undefined],
   [
     "simple-content",
     '<xs:complexType><xs:simpleContent><xs:extension base="xs:string"><xs:attribute name="lang" type="xs:string"/></xs:extension></xs:simpleContent></xs:complexType>',
+    roundtrip(
+      { orderId: { $value: "A1", $attributes: { lang: "en" } } },
+      '<GetOrder xmlns="urn:orders"><orderId lang="en">A1</orderId></GetOrder>',
+    ),
   ],
   [
     "complex-extension",
     '<xs:complexType><xs:complexContent><xs:extension base="xs:anyType"><xs:sequence><xs:element name="value" type="xs:string"/></xs:sequence></xs:extension></xs:complexContent></xs:complexType>',
+    undefined,
   ],
 ] as const)
-  c.push(schema(id, id, `<xs:element name="orderId">${definition}</xs:element>`));
+  c.push(schema(id, id, `<xs:element name="orderId">${definition}</xs:element>`, xsd, verify));
 
 // Every XSD 1.0 built-in datatype is inventoried, not just those implemented.
 const builtins =
@@ -442,19 +605,39 @@ const samples: Record<string, readonly [unknown, string]> = {
   decimal: ["12.50", "12.50"],
   float: [1.5, "1.5"],
   double: [Infinity, "INF"],
+  duration: ["P1Y2M3DT4H5M6S", "P1Y2M3DT4H5M6S"],
   dateTime: ["2024-02-29T12:00:00Z", "2024-02-29T12:00:00Z"],
   time: ["12:00:00Z", "12:00:00Z"],
   date: ["2024-02-29", "2024-02-29"],
+  gYearMonth: ["2024-02Z", "2024-02Z"],
+  gYear: ["2024Z", "2024Z"],
+  gMonthDay: ["--02-29Z", "--02-29Z"],
+  gDay: ["---15Z", "---15Z"],
+  gMonth: ["--02Z", "--02Z"],
+  hexBinary: [new Uint8Array([0x41, 0xff]), "41FF"],
   base64Binary: [new Uint8Array([65]), "QQ=="],
+  anyURI: ["https://example.com/orders#1", "https://example.com/orders#1"],
+  normalizedString: ["a b", "a&#x9;b"],
+  token: ["a b", "  a  &#x9; b  "],
+  language: ["en-US", "en-US"],
+  NMTOKEN: ["order_1.2", "order_1.2"],
+  Name: ["tns:order_1", "tns:order_1"],
+  NCName: ["order_1", "order_1"],
+  ID: ["id_1", "id_1"],
+  IDREF: ["id_1", "id_1"],
   integer: [123456789012345678901n, "123456789012345678901"],
+  nonPositiveInteger: [-42n, "-42"],
+  negativeInteger: [-1n, "-1"],
   long: [-9223372036854775808n, "-9223372036854775808"],
-  unsignedLong: [18446744073709551615n, "18446744073709551615"],
   int: [2147483647, "2147483647"],
   short: [-32768, "-32768"],
   byte: [-128, "-128"],
+  nonNegativeInteger: [0n, "0"],
+  unsignedLong: [18446744073709551615n, "18446744073709551615"],
   unsignedInt: [4294967295, "4294967295"],
   unsignedShort: [65535, "65535"],
   unsignedByte: [255, "255"],
+  positiveInteger: [42n, "42"],
 };
 for (const name of builtins) {
   const sample = samples[name];

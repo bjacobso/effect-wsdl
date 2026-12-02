@@ -38,12 +38,14 @@ Every route expects `application/json`, rejects compressed bodies, and limits ne
 
 | SOAP/native value | JSON representation |
 | --- | --- |
-| `integer`, `long`, `unsignedLong` / `bigint` | Decimal integer string; no `+` or leading zeros |
+| `integer`, `nonPositiveInteger`, `negativeInteger`, `nonNegativeInteger`, `positiveInteger`, `long`, `unsignedLong` / `bigint` | Decimal integer string; no `+` or leading zeros |
 | `decimal` | Decimal string preserving precision and trailing zeros |
 | `base64Binary` / `Uint8Array` | Canonical base64 string |
+| `hexBinary` / `Uint8Array` | Hexadecimal string |
 | Finite float/double | JSON number |
 | Non-finite float/double | `"INF"`, `"-INF"`, `"NaN"` |
-| Date/time | Original XSD lexical string, including timezone presence |
+| Temporal (`date`, `dateTime`, `time`, `duration`, `gYear`, `gYearMonth`, `gMonthDay`, `gDay`, `gMonth`) | Original XSD lexical string, including timezone presence |
+| `xs:simpleContent` | `{ "$value": ..., "$attributes"?: ... }` |
 | Other supported primitives | JSON string, boolean, or bounded number |
 
 The bridge builds structural Effect schemas and OpenAPI references for recursion. It does not attempt to derive JSON schemas from native `Schema.declare` validators. Constraints that cannot be fully expressed in JSON Schema, such as decimal enumeration value equivalence, calendar validation, and bigint ranges, remain enforced at runtime. Declared SOAP fault details use the same JSON conversion as successful results.
@@ -66,7 +68,7 @@ SOAP fault JSON includes operation, code, message, and detail. Declared detail i
 
 ## Hosting and lifecycle
 
-`examples/serve-rest.ts` uses `HttpRouter.serve`, `HttpApiSwagger.layer`, and `NodeHttpServer.layer`. Run `pnpm rest <local.wsdl> [port]`; it binds to `127.0.0.1` and uses the service address from that WSDL. Requests require the upstream SOAP service to be available. Ctrl-C closes the Effect server scope. The package does not require a Node server dependency for consumers using a Web `Request`/`Response` host.
+`effect-wsdl serve <local.wsdl> --port 3000` (and `examples/serve-rest.ts`) uses `HttpRouter.serve`, `HttpApiSwagger.layer`, and `NodeHttpServer.layer`. Run `pnpm rest <local.wsdl> [port]` or `effect-wsdl serve <local.wsdl>`; it binds to `127.0.0.1` and uses the service address from that WSDL (overridable via `--endpoint`). Requests require the upstream SOAP service to be available. Ctrl-C closes the Effect server scope. The package does not require a Node server dependency for consumers using a Web `Request`/`Response` host.
 
 For those hosts, use the README's `HttpRouter.toWebHandler` example and call `dispose()` on shutdown. Request interruption propagates to the SOAP HTTP request. Add authentication, authorization, CORS, and rate limiting through your host/server middleware as appropriate for the operations you expose. Incoming HTTP headers, cookies, and credentials are not forwarded to SOAP; upstream configuration is provided by the application. Use an explicit operation list to expose a subset.
 

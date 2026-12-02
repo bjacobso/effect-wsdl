@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.2.0-alpha.0 — unreleased
+
+### Effect 4.2.0
+- Migrate the library, runtime, CLI, HttpApi bridge, and generated clients to Effect 4.2.0.
+- Emit Effect 4 `Context.Service` client services (`yield* OrdersClient`, `OrdersClient.layer`, `OrdersClient.make`) and structural Effect 4 schemas.
+
+### Wave 1 — Developer Experience & Runtime
+- Emit readable operation schema names (`GetOrderInput`, `GetOrderOutput`, `GetOrderFault`) alongside legacy aliases.
+- Add Effect-native runtime configuration (`timeout: Duration.Input`, `Redacted` and effectful `headers`), per-call `InvokeOptions`, rich error causes, and payload-safe observability (`soapRequestsTotal`, `soapFaultsTotal`, `soapDurationMs`, and tracing spans).
+- Add `effect-wsdl serve` CLI command, `generate --watch`, and source-excerpt CLI diagnostics with line/column pointers.
+
+### Wave 2 — Enterprise XSD 1.0, SOAP 1.2 & Conformance
+- Add SOAP 1.2 binding, `application/soap+xml` envelope/fault support, one-way operations, typed and raw SOAP headers (`soapHeaders`, `typedSoapHeader`, `rawSoapHeader`, `mustUnderstand`), and WS-Security `UsernameToken` helper (`wsseUsernameToken`).
+- Expand XSD 1.0 support to 38 built-in primitives, all 11 restriction facets (`length`, `minLength`, `maxLength`, `pattern`, `whiteSpace`, `minInclusive`, `maxInclusive`, `minExclusive`, `maxExclusive`, `totalDigits`, `fractionDigits`), `xs:choice`, `xs:all`, `xs:simpleContent`, `xs:complexContent` extension/restriction, nested `xs:sequence`, `xs:attribute ref`, `default`/`fixed` values, and WSDL/XSD `<documentation>` propagation to JSDoc and OpenAPI.
+- Graduate all 40 `accepted-unverified` conformance cases with behavioral verification and make upstream W3C topology checks schema-aware for `xs:all` element order and materialized `default` attributes (284 demonstrated, 0 accepted-unverified, 0 invalid-accepted, 2 remaining failures).
+
 ## 0.1.0-alpha.0 — 2026-12-02
 
 - Add an offline compatibility/gap catalog, adapted W3C databinding examples, Markdown/JSON reports, and CI drift checks; no full-conformance claim.

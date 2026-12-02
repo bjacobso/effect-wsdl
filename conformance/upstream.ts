@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
+import type { Contract, Element } from "../src/model/index.js";
 import { decodeElement, encodeElement } from "../src/runtime/codec.js";
 import { parseXml, type XmlNode, XSI } from "../src/xml.js";
 import type { Case } from "./model.js";
@@ -11,16 +12,43 @@ interface Manifest {
   cases: { id: string; source: string; instances: string[]; issues: string[] }[];
   files: { url: string; path: string; sha256: string }[];
 }
+interface ShapeNode {
+  readonly name: string;
+  readonly attributes: readonly string[];
+  readonly children: readonly ShapeNode[];
+}
 // Compare element/attribute topology independently of our native-value decoder.
 // Lexical numeric normalization and namespace prefix choices are intentionally excluded.
-function shape(n: XmlNode): unknown {
+// Schema-aware normalization allows only two spec-compliant differences:
+// 1. xs:all child elements may appear in any order (strict order is kept for sequence/choice).
+// 2. Attributes declaring XSD `default` legitimately materialize on decode and re-encode.
+function shape(n: XmlNode, element: Element | undefined, types: Contract["types"]): ShapeNode {
+  const type = element ? types[element.type] : undefined;
+  const isNil = n.attributes.some(
+    (a) => a.namespace === XSI && a.local === "nil" && (a.value === "true" || a.value === "1"),
+  );
+  const attrNames = new Set(
+    n.attributes
+      .filter((a) => a.namespace !== XSI || a.local === "nil")
+      .map((a) => `{${a.namespace}}${a.local}`),
+  );
+  if (!isNil && type && (type.kind === "complex" || type.kind === "simpleContent")) {
+    for (const a of type.attributes) {
+      if (a.default !== undefined) attrNames.add(`{${a.namespace}}${a.local}`);
+    }
+  }
+  const childDefs = type && type.kind === "complex" ? type.elements : undefined;
+  const children = n.children.map((c) => {
+    const childDef = childDefs?.find((e) => e.namespace === c.namespace && e.local === c.local);
+    return shape(c, childDef, types);
+  });
+  if (type && type.kind === "complex" && type.compositor === "all") {
+    children.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+  }
   return {
     name: `{${n.namespace}}${n.local}`,
-    attributes: n.attributes
-      .filter((a) => a.namespace !== XSI || a.local === "nil")
-      .map((a) => `{${a.namespace}}${a.local}`)
-      .sort(),
-    children: n.children.map(shape),
+    attributes: [...attrNames].sort(),
+    children,
   };
 }
 
@@ -63,8 +91,8 @@ export function upstreamCases(): readonly Case[] {
                         const native = decodeElement(op.input, xml, contract.types);
                         const encoded = parseXml(encodeElement(op.input, native, contract.types));
                         assert.deepEqual(
-                          shape(encoded),
-                          shape(xml),
+                          shape(encoded, op.input, contract.types),
+                          shape(xml, op.input, contract.types),
                           `XML topology changed: ${url}`,
                         );
                         assert.deepEqual(

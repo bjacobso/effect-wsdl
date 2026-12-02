@@ -1,14 +1,14 @@
 {
   "formatVersion": 1,
   "summary": {
-    "demonstrated": 241,
-    "accepted-unverified": 40,
+    "demonstrated": 284,
+    "accepted-unverified": 0,
     "unsupported": 124,
     "rejected-valid": 5,
     "invalid-rejected": 6,
     "invalid-accepted": 0,
     "invalid-blocked": 1,
-    "failed": 5,
+    "failed": 2,
     "untested": 27
   },
   "results": [
@@ -266,8 +266,8 @@
       "title": "One-way operation",
       "reference": "https://www.w3.org/TR/wsdl.html#_one-way",
       "validity": "valid",
-      "outcome": "accepted-unverified",
-      "evidence": "Contract acceptance/rejection only; no behavioral oracle",
+      "outcome": "demonstrated",
+      "evidence": "Independent metadata or codec assertion",
       "phases": {
         "load": {
           "status": "pass",
@@ -286,8 +286,8 @@
           "detail": ""
         },
         "behavior": {
-          "status": "not-run",
-          "detail": "No behavioral oracle for this case"
+          "status": "pass",
+          "detail": ""
         }
       }
     },
@@ -638,8 +638,8 @@
       "title": "SOAP 1.2 binding extension",
       "reference": "https://www.w3.org/submissions/wsdl11soap12/",
       "validity": "valid",
-      "outcome": "accepted-unverified",
-      "evidence": "Contract acceptance/rejection only; no behavioral oracle",
+      "outcome": "demonstrated",
+      "evidence": "Independent metadata or codec assertion",
       "phases": {
         "load": {
           "status": "pass",
@@ -658,8 +658,8 @@
           "detail": ""
         },
         "behavior": {
-          "status": "not-run",
-          "detail": "No behavioral oracle for this case"
+          "status": "pass",
+          "detail": ""
         }
       }
     },
@@ -917,8 +917,8 @@
       "title": "xs:choice compositor",
       "reference": "https://www.w3.org/TR/xmlschema-1/#element-choice",
       "validity": "valid",
-      "outcome": "accepted-unverified",
-      "evidence": "Contract acceptance/rejection only; no behavioral oracle",
+      "outcome": "demonstrated",
+      "evidence": "Independent metadata or codec assertion",
       "phases": {
         "load": {
           "status": "pass",
@@ -937,8 +937,8 @@
           "detail": ""
         },
         "behavior": {
-          "status": "not-run",
-          "detail": "No behavioral oracle for this case"
+          "status": "pass",
+          "detail": ""
         }
       }
     },
@@ -948,8 +948,8 @@
       "title": "xs:all compositor",
       "reference": "https://www.w3.org/TR/xmlschema-1/#element-all",
       "validity": "valid",
-      "outcome": "accepted-unverified",
-      "evidence": "Contract acceptance/rejection only; no behavioral oracle",
+      "outcome": "demonstrated",
+      "evidence": "Independent metadata or codec assertion",
       "phases": {
         "load": {
           "status": "pass",
@@ -968,8 +968,8 @@
           "detail": ""
         },
         "behavior": {
-          "status": "not-run",
-          "detail": "No behavioral oracle for this case"
+          "status": "pass",
+          "detail": ""
         }
       }
     },
@@ -1010,8 +1010,8 @@
       "title": "nested-sequence",
       "reference": "https://www.w3.org/TR/xmlschema-1/",
       "validity": "valid",
-      "outcome": "accepted-unverified",
-      "evidence": "Contract acceptance/rejection only; no behavioral oracle",
+      "outcome": "demonstrated",
+      "evidence": "Independent metadata or codec assertion",
       "phases": {
         "load": {
           "status": "pass",
@@ -1030,8 +1030,8 @@
           "detail": ""
         },
         "behavior": {
-          "status": "not-run",
-          "detail": "No behavioral oracle for this case"
+          "status": "pass",
+          "detail": ""
         }
       }
     },
@@ -1072,8 +1072,8 @@
       "title": "default",
       "reference": "https://www.w3.org/TR/xmlschema-1/",
       "validity": "valid",
-      "outcome": "accepted-unverified",
-      "evidence": "Contract acceptance/rejection only; no behavioral oracle",
+      "outcome": "demonstrated",
+      "evidence": "Independent metadata or codec assertion",
       "phases": {
         "load": {
           "status": "pass",
@@ -1092,8 +1092,8 @@
           "detail": ""
         },
         "behavior": {
-          "status": "not-run",
-          "detail": "No behavioral oracle for this case"
+          "status": "pass",
+          "detail": ""
         }
       }
     },
@@ -1103,8 +1103,8 @@
       "title": "fixed",
       "reference": "https://www.w3.org/TR/xmlschema-1/",
       "validity": "valid",
-      "outcome": "accepted-unverified",
-      "evidence": "Contract acceptance/rejection only; no behavioral oracle",
+      "outcome": "demonstrated",
+      "evidence": "Independent metadata or codec assertion",
       "phases": {
         "load": {
           "status": "pass",
@@ -1123,8 +1123,8 @@
           "detail": ""
         },
         "behavior": {
-          "status": "not-run",
-          "detail": "No behavioral oracle for this case"
+          "status": "pass",
+          "detail": ""
         }
       }
     },
@@ -1227,8 +1227,8 @@
       "title": "attribute-ref",
       "reference": "https://www.w3.org/TR/xmlschema-1/",
       "validity": "valid",
-      "outcome": "accepted-unverified",
-      "evidence": "Contract acceptance/rejection only; no behavioral oracle",
+      "outcome": "demonstrated",
+      "evidence": "Independent metadata or codec assertion",
       "phases": {
         "load": {
           "status": "pass",
@@ -1247,8 +1247,8 @@
           "detail": ""
         },
         "behavior": {
-          "status": "not-run",
-          "detail": "No behavioral oracle for this case"
+          "status": "pass",
+          "detail": ""
         }
       }
     },
@@ -1320,8 +1320,8 @@
       "title": "Restriction facet length",
       "reference": "https://www.w3.org/TR/xmlschema-2/#rf-length",
       "validity": "valid",
-      "outcome": "accepted-unverified",
-      "evidence": "Contract acceptance/rejection only; no behavioral oracle",
+      "outcome": "demonstrated",
+      "evidence": "Independent metadata or codec assertion",
       "phases": {
         "load": {
           "status": "pass",
@@ -1340,8 +1340,8 @@
           "detail": ""
         },
         "behavior": {
-          "status": "not-run",
-          "detail": "No behavioral oracle for this case"
+          "status": "pass",
+          "detail": ""
         }
       }
     },
@@ -1351,8 +1351,8 @@
       "title": "Restriction facet minLength",
       "reference": "https://www.w3.org/TR/xmlschema-2/#rf-minLength",
       "validity": "valid",
-      "outcome": "accepted-unverified",
-      "evidence": "Contract acceptance/rejection only; no behavioral oracle",
+      "outcome": "demonstrated",
+      "evidence": "Independent metadata or codec assertion",
       "phases": {
         "load": {
           "status": "pass",
@@ -1371,8 +1371,8 @@
           "detail": ""
         },
         "behavior": {
-          "status": "not-run",
-          "detail": "No behavioral oracle for this case"
+          "status": "pass",
+          "detail": ""
         }
       }
     },
@@ -1382,8 +1382,8 @@
       "title": "Restriction facet maxLength",
       "reference": "https://www.w3.org/TR/xmlschema-2/#rf-maxLength",
       "validity": "valid",
-      "outcome": "accepted-unverified",
-      "evidence": "Contract acceptance/rejection only; no behavioral oracle",
+      "outcome": "demonstrated",
+      "evidence": "Independent metadata or codec assertion",
       "phases": {
         "load": {
           "status": "pass",
@@ -1402,8 +1402,8 @@
           "detail": ""
         },
         "behavior": {
-          "status": "not-run",
-          "detail": "No behavioral oracle for this case"
+          "status": "pass",
+          "detail": ""
         }
       }
     },
@@ -1413,8 +1413,8 @@
       "title": "Restriction facet pattern",
       "reference": "https://www.w3.org/TR/xmlschema-2/#rf-pattern",
       "validity": "valid",
-      "outcome": "accepted-unverified",
-      "evidence": "Contract acceptance/rejection only; no behavioral oracle",
+      "outcome": "demonstrated",
+      "evidence": "Independent metadata or codec assertion",
       "phases": {
         "load": {
           "status": "pass",
@@ -1433,8 +1433,8 @@
           "detail": ""
         },
         "behavior": {
-          "status": "not-run",
-          "detail": "No behavioral oracle for this case"
+          "status": "pass",
+          "detail": ""
         }
       }
     },
@@ -1444,8 +1444,8 @@
       "title": "Restriction facet whiteSpace",
       "reference": "https://www.w3.org/TR/xmlschema-2/#rf-whiteSpace",
       "validity": "valid",
-      "outcome": "accepted-unverified",
-      "evidence": "Contract acceptance/rejection only; no behavioral oracle",
+      "outcome": "demonstrated",
+      "evidence": "Independent metadata or codec assertion",
       "phases": {
         "load": {
           "status": "pass",
@@ -1464,8 +1464,8 @@
           "detail": ""
         },
         "behavior": {
-          "status": "not-run",
-          "detail": "No behavioral oracle for this case"
+          "status": "pass",
+          "detail": ""
         }
       }
     },
@@ -1475,8 +1475,8 @@
       "title": "Restriction facet minInclusive",
       "reference": "https://www.w3.org/TR/xmlschema-2/#rf-minInclusive",
       "validity": "valid",
-      "outcome": "accepted-unverified",
-      "evidence": "Contract acceptance/rejection only; no behavioral oracle",
+      "outcome": "demonstrated",
+      "evidence": "Independent metadata or codec assertion",
       "phases": {
         "load": {
           "status": "pass",
@@ -1495,8 +1495,8 @@
           "detail": ""
         },
         "behavior": {
-          "status": "not-run",
-          "detail": "No behavioral oracle for this case"
+          "status": "pass",
+          "detail": ""
         }
       }
     },
@@ -1506,8 +1506,8 @@
       "title": "Restriction facet maxInclusive",
       "reference": "https://www.w3.org/TR/xmlschema-2/#rf-maxInclusive",
       "validity": "valid",
-      "outcome": "accepted-unverified",
-      "evidence": "Contract acceptance/rejection only; no behavioral oracle",
+      "outcome": "demonstrated",
+      "evidence": "Independent metadata or codec assertion",
       "phases": {
         "load": {
           "status": "pass",
@@ -1526,8 +1526,8 @@
           "detail": ""
         },
         "behavior": {
-          "status": "not-run",
-          "detail": "No behavioral oracle for this case"
+          "status": "pass",
+          "detail": ""
         }
       }
     },
@@ -1537,8 +1537,8 @@
       "title": "Restriction facet minExclusive",
       "reference": "https://www.w3.org/TR/xmlschema-2/#rf-minExclusive",
       "validity": "valid",
-      "outcome": "accepted-unverified",
-      "evidence": "Contract acceptance/rejection only; no behavioral oracle",
+      "outcome": "demonstrated",
+      "evidence": "Independent metadata or codec assertion",
       "phases": {
         "load": {
           "status": "pass",
@@ -1557,8 +1557,8 @@
           "detail": ""
         },
         "behavior": {
-          "status": "not-run",
-          "detail": "No behavioral oracle for this case"
+          "status": "pass",
+          "detail": ""
         }
       }
     },
@@ -1568,8 +1568,8 @@
       "title": "Restriction facet maxExclusive",
       "reference": "https://www.w3.org/TR/xmlschema-2/#rf-maxExclusive",
       "validity": "valid",
-      "outcome": "accepted-unverified",
-      "evidence": "Contract acceptance/rejection only; no behavioral oracle",
+      "outcome": "demonstrated",
+      "evidence": "Independent metadata or codec assertion",
       "phases": {
         "load": {
           "status": "pass",
@@ -1588,8 +1588,8 @@
           "detail": ""
         },
         "behavior": {
-          "status": "not-run",
-          "detail": "No behavioral oracle for this case"
+          "status": "pass",
+          "detail": ""
         }
       }
     },
@@ -1599,8 +1599,8 @@
       "title": "Restriction facet totalDigits",
       "reference": "https://www.w3.org/TR/xmlschema-2/#rf-totalDigits",
       "validity": "valid",
-      "outcome": "accepted-unverified",
-      "evidence": "Contract acceptance/rejection only; no behavioral oracle",
+      "outcome": "demonstrated",
+      "evidence": "Independent metadata or codec assertion",
       "phases": {
         "load": {
           "status": "pass",
@@ -1619,8 +1619,8 @@
           "detail": ""
         },
         "behavior": {
-          "status": "not-run",
-          "detail": "No behavioral oracle for this case"
+          "status": "pass",
+          "detail": ""
         }
       }
     },
@@ -1630,8 +1630,8 @@
       "title": "Restriction facet fractionDigits",
       "reference": "https://www.w3.org/TR/xmlschema-2/#rf-fractionDigits",
       "validity": "valid",
-      "outcome": "accepted-unverified",
-      "evidence": "Contract acceptance/rejection only; no behavioral oracle",
+      "outcome": "demonstrated",
+      "evidence": "Independent metadata or codec assertion",
       "phases": {
         "load": {
           "status": "pass",
@@ -1650,8 +1650,8 @@
           "detail": ""
         },
         "behavior": {
-          "status": "not-run",
-          "detail": "No behavioral oracle for this case"
+          "status": "pass",
+          "detail": ""
         }
       }
     },
@@ -1723,8 +1723,8 @@
       "title": "simple-content",
       "reference": "https://www.w3.org/TR/xmlschema-1/",
       "validity": "valid",
-      "outcome": "accepted-unverified",
-      "evidence": "Contract acceptance/rejection only; no behavioral oracle",
+      "outcome": "demonstrated",
+      "evidence": "Independent metadata or codec assertion",
       "phases": {
         "load": {
           "status": "pass",
@@ -1743,8 +1743,8 @@
           "detail": ""
         },
         "behavior": {
-          "status": "not-run",
-          "detail": "No behavioral oracle for this case"
+          "status": "pass",
+          "detail": ""
         }
       }
     },
@@ -2002,8 +2002,8 @@
       "title": "xs:duration",
       "reference": "https://www.w3.org/TR/xmlschema-2/#duration",
       "validity": "valid",
-      "outcome": "accepted-unverified",
-      "evidence": "Contract acceptance/rejection only; no behavioral oracle",
+      "outcome": "demonstrated",
+      "evidence": "Independent metadata or codec assertion",
       "phases": {
         "load": {
           "status": "pass",
@@ -2022,8 +2022,8 @@
           "detail": ""
         },
         "behavior": {
-          "status": "not-run",
-          "detail": "No behavioral oracle for this case"
+          "status": "pass",
+          "detail": ""
         }
       }
     },
@@ -2126,8 +2126,8 @@
       "title": "xs:gYearMonth",
       "reference": "https://www.w3.org/TR/xmlschema-2/#gYearMonth",
       "validity": "valid",
-      "outcome": "accepted-unverified",
-      "evidence": "Contract acceptance/rejection only; no behavioral oracle",
+      "outcome": "demonstrated",
+      "evidence": "Independent metadata or codec assertion",
       "phases": {
         "load": {
           "status": "pass",
@@ -2146,8 +2146,8 @@
           "detail": ""
         },
         "behavior": {
-          "status": "not-run",
-          "detail": "No behavioral oracle for this case"
+          "status": "pass",
+          "detail": ""
         }
       }
     },
@@ -2157,8 +2157,8 @@
       "title": "xs:gYear",
       "reference": "https://www.w3.org/TR/xmlschema-2/#gYear",
       "validity": "valid",
-      "outcome": "accepted-unverified",
-      "evidence": "Contract acceptance/rejection only; no behavioral oracle",
+      "outcome": "demonstrated",
+      "evidence": "Independent metadata or codec assertion",
       "phases": {
         "load": {
           "status": "pass",
@@ -2177,8 +2177,8 @@
           "detail": ""
         },
         "behavior": {
-          "status": "not-run",
-          "detail": "No behavioral oracle for this case"
+          "status": "pass",
+          "detail": ""
         }
       }
     },
@@ -2188,8 +2188,8 @@
       "title": "xs:gMonthDay",
       "reference": "https://www.w3.org/TR/xmlschema-2/#gMonthDay",
       "validity": "valid",
-      "outcome": "accepted-unverified",
-      "evidence": "Contract acceptance/rejection only; no behavioral oracle",
+      "outcome": "demonstrated",
+      "evidence": "Independent metadata or codec assertion",
       "phases": {
         "load": {
           "status": "pass",
@@ -2208,8 +2208,8 @@
           "detail": ""
         },
         "behavior": {
-          "status": "not-run",
-          "detail": "No behavioral oracle for this case"
+          "status": "pass",
+          "detail": ""
         }
       }
     },
@@ -2219,8 +2219,8 @@
       "title": "xs:gDay",
       "reference": "https://www.w3.org/TR/xmlschema-2/#gDay",
       "validity": "valid",
-      "outcome": "accepted-unverified",
-      "evidence": "Contract acceptance/rejection only; no behavioral oracle",
+      "outcome": "demonstrated",
+      "evidence": "Independent metadata or codec assertion",
       "phases": {
         "load": {
           "status": "pass",
@@ -2239,8 +2239,8 @@
           "detail": ""
         },
         "behavior": {
-          "status": "not-run",
-          "detail": "No behavioral oracle for this case"
+          "status": "pass",
+          "detail": ""
         }
       }
     },
@@ -2250,8 +2250,8 @@
       "title": "xs:gMonth",
       "reference": "https://www.w3.org/TR/xmlschema-2/#gMonth",
       "validity": "valid",
-      "outcome": "accepted-unverified",
-      "evidence": "Contract acceptance/rejection only; no behavioral oracle",
+      "outcome": "demonstrated",
+      "evidence": "Independent metadata or codec assertion",
       "phases": {
         "load": {
           "status": "pass",
@@ -2270,8 +2270,8 @@
           "detail": ""
         },
         "behavior": {
-          "status": "not-run",
-          "detail": "No behavioral oracle for this case"
+          "status": "pass",
+          "detail": ""
         }
       }
     },
@@ -2281,8 +2281,8 @@
       "title": "xs:hexBinary",
       "reference": "https://www.w3.org/TR/xmlschema-2/#hexBinary",
       "validity": "valid",
-      "outcome": "accepted-unverified",
-      "evidence": "Contract acceptance/rejection only; no behavioral oracle",
+      "outcome": "demonstrated",
+      "evidence": "Independent metadata or codec assertion",
       "phases": {
         "load": {
           "status": "pass",
@@ -2301,8 +2301,8 @@
           "detail": ""
         },
         "behavior": {
-          "status": "not-run",
-          "detail": "No behavioral oracle for this case"
+          "status": "pass",
+          "detail": ""
         }
       }
     },
@@ -2343,8 +2343,8 @@
       "title": "xs:anyURI",
       "reference": "https://www.w3.org/TR/xmlschema-2/#anyURI",
       "validity": "valid",
-      "outcome": "accepted-unverified",
-      "evidence": "Contract acceptance/rejection only; no behavioral oracle",
+      "outcome": "demonstrated",
+      "evidence": "Independent metadata or codec assertion",
       "phases": {
         "load": {
           "status": "pass",
@@ -2363,8 +2363,8 @@
           "detail": ""
         },
         "behavior": {
-          "status": "not-run",
-          "detail": "No behavioral oracle for this case"
+          "status": "pass",
+          "detail": ""
         }
       }
     },
@@ -2436,8 +2436,8 @@
       "title": "xs:normalizedString",
       "reference": "https://www.w3.org/TR/xmlschema-2/#normalizedString",
       "validity": "valid",
-      "outcome": "accepted-unverified",
-      "evidence": "Contract acceptance/rejection only; no behavioral oracle",
+      "outcome": "demonstrated",
+      "evidence": "Independent metadata or codec assertion",
       "phases": {
         "load": {
           "status": "pass",
@@ -2456,8 +2456,8 @@
           "detail": ""
         },
         "behavior": {
-          "status": "not-run",
-          "detail": "No behavioral oracle for this case"
+          "status": "pass",
+          "detail": ""
         }
       }
     },
@@ -2467,8 +2467,8 @@
       "title": "xs:token",
       "reference": "https://www.w3.org/TR/xmlschema-2/#token",
       "validity": "valid",
-      "outcome": "accepted-unverified",
-      "evidence": "Contract acceptance/rejection only; no behavioral oracle",
+      "outcome": "demonstrated",
+      "evidence": "Independent metadata or codec assertion",
       "phases": {
         "load": {
           "status": "pass",
@@ -2487,8 +2487,8 @@
           "detail": ""
         },
         "behavior": {
-          "status": "not-run",
-          "detail": "No behavioral oracle for this case"
+          "status": "pass",
+          "detail": ""
         }
       }
     },
@@ -2498,8 +2498,8 @@
       "title": "xs:language",
       "reference": "https://www.w3.org/TR/xmlschema-2/#language",
       "validity": "valid",
-      "outcome": "accepted-unverified",
-      "evidence": "Contract acceptance/rejection only; no behavioral oracle",
+      "outcome": "demonstrated",
+      "evidence": "Independent metadata or codec assertion",
       "phases": {
         "load": {
           "status": "pass",
@@ -2518,8 +2518,8 @@
           "detail": ""
         },
         "behavior": {
-          "status": "not-run",
-          "detail": "No behavioral oracle for this case"
+          "status": "pass",
+          "detail": ""
         }
       }
     },
@@ -2529,8 +2529,8 @@
       "title": "xs:NMTOKEN",
       "reference": "https://www.w3.org/TR/xmlschema-2/#NMTOKEN",
       "validity": "valid",
-      "outcome": "accepted-unverified",
-      "evidence": "Contract acceptance/rejection only; no behavioral oracle",
+      "outcome": "demonstrated",
+      "evidence": "Independent metadata or codec assertion",
       "phases": {
         "load": {
           "status": "pass",
@@ -2549,8 +2549,8 @@
           "detail": ""
         },
         "behavior": {
-          "status": "not-run",
-          "detail": "No behavioral oracle for this case"
+          "status": "pass",
+          "detail": ""
         }
       }
     },
@@ -2591,8 +2591,8 @@
       "title": "xs:Name",
       "reference": "https://www.w3.org/TR/xmlschema-2/#Name",
       "validity": "valid",
-      "outcome": "accepted-unverified",
-      "evidence": "Contract acceptance/rejection only; no behavioral oracle",
+      "outcome": "demonstrated",
+      "evidence": "Independent metadata or codec assertion",
       "phases": {
         "load": {
           "status": "pass",
@@ -2611,8 +2611,8 @@
           "detail": ""
         },
         "behavior": {
-          "status": "not-run",
-          "detail": "No behavioral oracle for this case"
+          "status": "pass",
+          "detail": ""
         }
       }
     },
@@ -2622,8 +2622,8 @@
       "title": "xs:NCName",
       "reference": "https://www.w3.org/TR/xmlschema-2/#NCName",
       "validity": "valid",
-      "outcome": "accepted-unverified",
-      "evidence": "Contract acceptance/rejection only; no behavioral oracle",
+      "outcome": "demonstrated",
+      "evidence": "Independent metadata or codec assertion",
       "phases": {
         "load": {
           "status": "pass",
@@ -2642,8 +2642,8 @@
           "detail": ""
         },
         "behavior": {
-          "status": "not-run",
-          "detail": "No behavioral oracle for this case"
+          "status": "pass",
+          "detail": ""
         }
       }
     },
@@ -2653,8 +2653,8 @@
       "title": "xs:ID",
       "reference": "https://www.w3.org/TR/xmlschema-2/#ID",
       "validity": "valid",
-      "outcome": "accepted-unverified",
-      "evidence": "Contract acceptance/rejection only; no behavioral oracle",
+      "outcome": "demonstrated",
+      "evidence": "Independent metadata or codec assertion",
       "phases": {
         "load": {
           "status": "pass",
@@ -2673,8 +2673,8 @@
           "detail": ""
         },
         "behavior": {
-          "status": "not-run",
-          "detail": "No behavioral oracle for this case"
+          "status": "pass",
+          "detail": ""
         }
       }
     },
@@ -2684,8 +2684,8 @@
       "title": "xs:IDREF",
       "reference": "https://www.w3.org/TR/xmlschema-2/#IDREF",
       "validity": "valid",
-      "outcome": "accepted-unverified",
-      "evidence": "Contract acceptance/rejection only; no behavioral oracle",
+      "outcome": "demonstrated",
+      "evidence": "Independent metadata or codec assertion",
       "phases": {
         "load": {
           "status": "pass",
@@ -2704,8 +2704,8 @@
           "detail": ""
         },
         "behavior": {
-          "status": "not-run",
-          "detail": "No behavioral oracle for this case"
+          "status": "pass",
+          "detail": ""
         }
       }
     },
@@ -2839,8 +2839,8 @@
       "title": "xs:nonPositiveInteger",
       "reference": "https://www.w3.org/TR/xmlschema-2/#nonPositiveInteger",
       "validity": "valid",
-      "outcome": "accepted-unverified",
-      "evidence": "Contract acceptance/rejection only; no behavioral oracle",
+      "outcome": "demonstrated",
+      "evidence": "Independent metadata or codec assertion",
       "phases": {
         "load": {
           "status": "pass",
@@ -2859,8 +2859,8 @@
           "detail": ""
         },
         "behavior": {
-          "status": "not-run",
-          "detail": "No behavioral oracle for this case"
+          "status": "pass",
+          "detail": ""
         }
       }
     },
@@ -2870,8 +2870,8 @@
       "title": "xs:negativeInteger",
       "reference": "https://www.w3.org/TR/xmlschema-2/#negativeInteger",
       "validity": "valid",
-      "outcome": "accepted-unverified",
-      "evidence": "Contract acceptance/rejection only; no behavioral oracle",
+      "outcome": "demonstrated",
+      "evidence": "Independent metadata or codec assertion",
       "phases": {
         "load": {
           "status": "pass",
@@ -2890,8 +2890,8 @@
           "detail": ""
         },
         "behavior": {
-          "status": "not-run",
-          "detail": "No behavioral oracle for this case"
+          "status": "pass",
+          "detail": ""
         }
       }
     },
@@ -3025,8 +3025,8 @@
       "title": "xs:nonNegativeInteger",
       "reference": "https://www.w3.org/TR/xmlschema-2/#nonNegativeInteger",
       "validity": "valid",
-      "outcome": "accepted-unverified",
-      "evidence": "Contract acceptance/rejection only; no behavioral oracle",
+      "outcome": "demonstrated",
+      "evidence": "Independent metadata or codec assertion",
       "phases": {
         "load": {
           "status": "pass",
@@ -3045,8 +3045,8 @@
           "detail": ""
         },
         "behavior": {
-          "status": "not-run",
-          "detail": "No behavioral oracle for this case"
+          "status": "pass",
+          "detail": ""
         }
       }
     },
@@ -3180,8 +3180,8 @@
       "title": "xs:positiveInteger",
       "reference": "https://www.w3.org/TR/xmlschema-2/#positiveInteger",
       "validity": "valid",
-      "outcome": "accepted-unverified",
-      "evidence": "Contract acceptance/rejection only; no behavioral oracle",
+      "outcome": "demonstrated",
+      "evidence": "Independent metadata or codec assertion",
       "phases": {
         "load": {
           "status": "pass",
@@ -3200,8 +3200,8 @@
           "detail": ""
         },
         "behavior": {
-          "status": "not-run",
-          "detail": "No behavioral oracle for this case"
+          "status": "pass",
+          "detail": ""
         }
       }
     },
@@ -7644,7 +7644,7 @@
       "title": "ComplexTypeAll",
       "reference": "https://www.w3.org/2002/ws/databinding/examples/6/09/ComplexTypeAll/",
       "validity": "valid",
-      "outcome": "failed",
+      "outcome": "demonstrated",
       "evidence": "2 upstream valid instance(s): decode/encode consistency and XML topology; no independent native-value oracle",
       "phases": {
         "load": {
@@ -7664,8 +7664,8 @@
           "detail": ""
         },
         "behavior": {
-          "status": "failed",
-          "detail": "XML topology changed: https://www.w3.org/2002/ws/databinding/examples/6/09/ComplexTypeAll/ComplexTypeAll01.xml\n+ actual - expected\n... Skipped lines\n\n  {\n    attributes: [\n      '{}id',\n      '{}inStock'\n    ],\n...\n        children: [],\n+       name: '{http://www.w3.org/2002/ws/databinding/examples/6/09/}shade'\n-       name: '{http://www.w3.org/2002/ws/databinding/examples/6/09/}length'\n      },\n      {\n        attributes: [],\n        children: [],\n+       name: '{http://www.w3.org/2002/ws/databinding/examples/6/09/}length'\n-       name: '{http://www.w3.org/2002/ws/databinding/examples/6/09/}shade'\n      }\n    ],\n    name: '{http://www.w3.org/2002/ws/databinding/examples/6/09/}complexTypeAll'\n  }\n"
+          "status": "pass",
+          "detail": ""
         }
       }
     },
@@ -8047,7 +8047,7 @@
       "title": "AttributeDefault",
       "reference": "https://www.w3.org/2002/ws/databinding/examples/6/09/AttributeDefault/",
       "validity": "valid",
-      "outcome": "failed",
+      "outcome": "demonstrated",
       "evidence": "4 upstream valid instance(s): decode/encode consistency and XML topology; no independent native-value oracle",
       "phases": {
         "load": {
@@ -8067,8 +8067,8 @@
           "detail": ""
         },
         "behavior": {
-          "status": "failed",
-          "detail": "XML topology changed: https://www.w3.org/2002/ws/databinding/examples/6/09/AttributeDefault/AttributeDefault01.xml\n+ actual - expected\n\n  {\n+   attributes: [\n+     '{}defaultedValue'\n+   ],\n-   attributes: [],\n    children: [],\n    name: '{http://www.w3.org/2002/ws/databinding/examples/6/09/}attributeDefault'\n  }\n"
+          "status": "pass",
+          "detail": ""
         }
       }
     },
@@ -8450,7 +8450,7 @@
       "title": "GlobalElementAll",
       "reference": "https://www.w3.org/2002/ws/databinding/examples/6/09/GlobalElementAll/",
       "validity": "valid",
-      "outcome": "failed",
+      "outcome": "demonstrated",
       "evidence": "2 upstream valid instance(s): decode/encode consistency and XML topology; no independent native-value oracle",
       "phases": {
         "load": {
@@ -8470,8 +8470,8 @@
           "detail": ""
         },
         "behavior": {
-          "status": "failed",
-          "detail": "XML topology changed: https://www.w3.org/2002/ws/databinding/examples/6/09/GlobalElementAll/GlobalElementAll02.xml\n+ actual - expected\n\n  {\n    attributes: [],\n    children: [\n      {\n        attributes: [],\n        children: [],\n+       name: '{http://www.w3.org/2002/ws/databinding/examples/6/09/}globalElementAllA'\n-       name: '{http://www.w3.org/2002/ws/databinding/examples/6/09/}globalElementAllB'\n      },\n      {\n        attributes: [],\n        children: [],\n+       name: '{http://www.w3.org/2002/ws/databinding/examples/6/09/}globalElementAllB'\n-       name: '{http://www.w3.org/2002/ws/databinding/examples/6/09/}globalElementAllA'\n      }\n    ],\n    name: '{http://www.w3.org/2002/ws/databinding/examples/6/09/}globalElementAll'\n  }\n"
+          "status": "pass",
+          "detail": ""
         }
       }
     },
