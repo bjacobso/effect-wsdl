@@ -37,7 +37,7 @@ interface Output {
   readonly status: "pending" | "shipped";
   readonly total: string;
 }
-const output = schemaFor<Output>(op.output, contract.types);
+const output = schemaFor<Output>(op.output!, contract.types);
 const fault = Schema.Struct({
   _tag: Schema.Literal("OrderNotFound"),
   value: schemaFor<{ readonly orderId: string }>(op.faults[0]!.element, contract.types),

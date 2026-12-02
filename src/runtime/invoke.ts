@@ -313,6 +313,8 @@ export function invoke<A, B, D>(
             });
           }
           if (nonSuccess) throw httpStatusError();
+          if (!operation.output)
+            throw new Error(`One-way operation ${operation.name} not yet implemented`);
           return Schema.decodeUnknownSync(outputSchema)(
             decodeElement(operation.output, payload, types),
           );

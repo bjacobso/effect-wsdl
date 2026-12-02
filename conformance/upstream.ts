@@ -72,6 +72,7 @@ export function upstreamCases(): readonly Case[] {
                           native,
                           `Roundtrip changed: ${url}`,
                         );
+                        assert.ok(op.output, `Missing output element: ${url}`);
                         assert.deepEqual(
                           decodeElement(op.output, xml, contract.types),
                           native,

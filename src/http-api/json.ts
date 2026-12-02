@@ -97,6 +97,7 @@ export function jsonReflection(types: Types) {
       }
       return strictStruct(fields);
     }
+    if (type.kind === "simpleContent") throw new Error("simpleContent not yet implemented");
     let base: Schema.Codec<unknown>;
     const p = type.primitive;
     const facets = type.facets;
@@ -211,6 +212,7 @@ export function jsonReflection(types: Types) {
     const type = get(e.type);
     if (type.kind === "primitive")
       return direction === "from" ? fromScalar(type, value) : toScalar(type, value);
+    if (type.kind === "simpleContent") throw new Error("simpleContent not yet implemented");
     if (value === null || typeof value !== "object" || Array.isArray(value))
       throw new Error("Expected object");
     const record = value as Record<string, unknown>;

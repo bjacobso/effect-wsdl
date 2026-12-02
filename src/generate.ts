@@ -434,10 +434,14 @@ export function generate(
           for (const e of t.elements) visit(e.type);
           for (const a of t.attributes) visit(a.type);
         }
+        if (t.kind === "simpleContent") {
+          visit(t.base);
+          for (const a of t.attributes) visit(a.type);
+        }
       };
       for (const op of port.operations) {
         visit(op.input.type);
-        visit(op.output.type);
+        if (op.output) visit(op.output.type);
         for (const f of op.faults) visit(f.element.type);
       }
       const types = Object.fromEntries(
@@ -523,6 +527,7 @@ export function generate(
             return "number";
           return "string";
         }
+        if (t.kind === "simpleContent") throw new Error("simpleContent not yet implemented");
         const fields = t.elements.map((e) => {
           const repeated = e.max === "unbounded" || e.max > 1;
           return `readonly ${typePropKey(e.local)}${e.min === 0 && !repeated ? "?" : ""}: ${repeated ? `ReadonlyArray<${elementType(e)}>` : elementType(e)};`;
@@ -860,6 +865,7 @@ export function generate(
         const t = types[id]!;
         const name = typeNames.get(id)!;
         const tsType = typeExpression(t);
+        if (t.kind === "simpleContent") throw new Error("simpleContent not yet implemented");
         const schemaExpr = t.kind === "primitive" ? primitiveSchemaExpr(t) : complexSchemaExpr(t);
         typeDecls.push(`export type ${name} = ${tsType};`);
         if (recursive.has(id)) {
@@ -873,6 +879,7 @@ export function generate(
 
       const opDecls: string[] = [];
       for (const { op, inputName, outputName, faultName, faults } of operations) {
+        if (!op.output) throw new Error(`One-way operation ${op.name} not yet implemented`);
         opDecls.push(
           `export type ${inputName} = ${elementType(op.input)};\n` +
             `export const ${inputName} = ${elementSchemaExpr(op.input)};\n` +

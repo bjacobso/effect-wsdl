@@ -70,10 +70,16 @@ export interface Element extends Name {
   readonly min: number;
   readonly max: number | "unbounded";
   readonly nillable: boolean;
+  readonly default?: string;
+  readonly fixed?: string;
+  readonly documentation?: string;
 }
 export interface Attribute extends Name {
   readonly type: string;
   readonly required: boolean;
+  readonly default?: string;
+  readonly fixed?: string;
+  readonly documentation?: string;
 }
 export type Type =
   | {
@@ -81,18 +87,37 @@ export type Type =
       readonly primitive: Primitive;
       readonly enumeration?: readonly string[];
       readonly facets?: Facets;
+      readonly documentation?: string;
     }
   | {
       readonly kind: "complex";
       readonly elements: readonly Element[];
       readonly attributes: readonly Attribute[];
+      readonly compositor?: "sequence" | "choice" | "all";
+      readonly documentation?: string;
+    }
+  | {
+      readonly kind: "simpleContent";
+      readonly base: string;
+      readonly attributes: readonly Attribute[];
+      readonly documentation?: string;
     };
+export interface SoapHeader {
+  readonly name: string;
+  readonly element: Element;
+  readonly mustUnderstand?: boolean;
+}
 export interface Operation {
   readonly name: string;
   readonly action: string;
   readonly input: Element;
-  readonly output: Element;
+  readonly output?: Element;
   readonly faults: readonly { readonly name: string; readonly element: Element }[];
+  readonly soapVersion?: "1.1" | "1.2";
+  readonly oneWay?: boolean;
+  readonly inputHeaders?: readonly SoapHeader[];
+  readonly outputHeaders?: readonly SoapHeader[];
+  readonly documentation?: string;
 }
 export interface Port {
   readonly service: string;
@@ -100,6 +125,8 @@ export interface Port {
   readonly endpoint: string;
   readonly operations: readonly Operation[];
   readonly diagnostics: readonly Diagnostic[];
+  readonly soapVersion?: "1.1" | "1.2";
+  readonly documentation?: string;
 }
 export interface Contract {
   readonly ports: readonly Port[];

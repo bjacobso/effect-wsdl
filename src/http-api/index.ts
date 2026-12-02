@@ -136,6 +136,7 @@ export function makeHttpApi(
         );
         // The router decodes incoming URL segments before matching; registration
         // uses the original Unicode name while the public route map is URL-encoded.
+        if (!op.output) throw new Error(`One-way operation ${op.name} not yet implemented`);
         const endpoint = HttpApiEndpoint.post(
           route.endpoint,
           `/${prefix ? `${prefix.slice(1)}/` : ""}${name}`,
@@ -244,7 +245,11 @@ export function makeHttpApi(
                 }),
               );
               return yield* Effect.try({
-                try: () => json.toJson(op.output, output),
+                try: () => {
+                  if (!op.output)
+                    throw new Error(`One-way operation ${op.name} not yet implemented`);
+                  return json.toJson(op.output, output);
+                },
                 catch: () => ({
                   _tag: "WsdlUpstreamError" as const,
                   operation: op.name,

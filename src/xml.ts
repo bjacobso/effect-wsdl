@@ -4,7 +4,9 @@ import type { Location, Name } from "./model/index.js";
 export const XSD = "http://www.w3.org/2001/XMLSchema";
 export const WSDL = "http://schemas.xmlsoap.org/wsdl/";
 export const SOAP = "http://schemas.xmlsoap.org/wsdl/soap/";
+export const SOAP12 = "http://schemas.xmlsoap.org/wsdl/soap12/";
 export const ENV = "http://schemas.xmlsoap.org/soap/envelope/";
+export const ENV12 = "http://www.w3.org/2003/05/soap-envelope";
 export const XSI = "http://www.w3.org/2001/XMLSchema-instance";
 export interface XmlNode extends Name {
   readonly attributes: readonly (Name & { readonly value: string })[];

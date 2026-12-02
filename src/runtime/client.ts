@@ -42,7 +42,10 @@ export function reflectOperations(
     if (!type) throw new Error(`Missing type ${id}`);
     if (type.kind === "primitive")
       for (const value of type.enumeration ?? []) parsePrimitive(type.primitive, value);
-    else {
+    else if (type.kind === "simpleContent") {
+      validate(type.base);
+      for (const a of type.attributes) validate(a.type);
+    } else {
       for (const e of type.elements) validate(e.type);
       for (const a of type.attributes) validate(a.type);
     }
@@ -50,6 +53,8 @@ export function reflectOperations(
   const operations = new Map<string, RuntimeOperation>();
   for (const definition of port.operations) {
     if (operations.has(definition.name)) throw new Error(`Duplicate operation ${definition.name}`);
+    if (!definition.output)
+      throw new Error(`One-way operation ${definition.name} not yet implemented`);
     validate(definition.input.type);
     validate(definition.output.type);
     for (const f of definition.faults) validate(f.element.type);

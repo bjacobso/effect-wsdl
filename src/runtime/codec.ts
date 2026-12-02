@@ -491,6 +491,7 @@ export function encodeElement(element: Element, value: unknown, types: Types, de
   const type = typeAt(types, element.type);
   if (type.kind === "primitive")
     return `${start}>${escapeXml(formatPrimitive(type, value))}</${name}>`;
+  if (type.kind === "simpleContent") return fail("simpleContent not yet implemented");
   const record = object(value);
   known(record, [
     ...type.elements.map((e) => e.local),
@@ -557,6 +558,7 @@ export function decodeElement(element: Element, node: XmlNode, types: Types, dep
     if (node.children.length) fail("Unexpected element in primitive value");
     return decodePrimitive(type, node.text);
   }
+  if (type.kind === "simpleContent") return fail("simpleContent not yet implemented");
   if (node.text.trim()) fail("Unexpected mixed content");
   const value: Record<string, unknown> = Object.create(null);
   if (type.attributes.length) {

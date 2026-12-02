@@ -607,7 +607,7 @@ export function compile(
         };
         for (const operation of operations) {
           checkElement(operation.input);
-          checkElement(operation.output);
+          if (operation.output) checkElement(operation.output);
           for (const fault of operation.faults) checkElement(fault.element);
         }
       } catch (e) {
