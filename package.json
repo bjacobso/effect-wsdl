@@ -1,6 +1,6 @@
 {
   "name": "effect-wsdl",
-  "version": "0.1.0-alpha.0",
+  "version": "0.1.0",
   "description": "Effect-native WSDL to TypeScript generator and SOAP client runtime",
   "type": "module",
   "license": "MIT",
