@@ -56,6 +56,7 @@ import { Effect, Layer, Result } from "effect";
 import { FetchHttpClient, HttpRouter, HttpServer } from "effect/http";
 import { load, memoryLoader, makeClient } from "effect-wsdl";
 import { makeHttpApi } from "effect-wsdl/http-api";
+import { makeSoapServer, SoapServerFault } from "effect-wsdl/server";
 import { OrdersClient, GetOrderInput } from "./generated/index.js";
 import { Schema } from "effect";
 const contract = await Effect.runPromise(load("file:///orders.wsdl").pipe(Effect.provide(memoryLoader({ "file:///orders.wsdl": ${JSON.stringify(await readFile(fixture, "utf8"))} }))));
@@ -104,6 +105,26 @@ try {
     assert.equal(response.status, 200);
     assert.deepEqual(await response.json(), { orderId: "123", status: "shipped", total: "1.00" });
   } finally { await web.dispose(); }
+  const soapServer = await Effect.runPromise(makeSoapServer(contract, {
+    GetOrder: (input: { orderId: string }) =>
+      input.orderId === "missing"
+        ? Effect.fail(new SoapServerFault({ fault: "OrderNotFound", detail: { orderId: input.orderId }, message: "Missing" }))
+        : Effect.succeed({ orderId: input.orderId, status: "shipped", total: "2.50" }),
+  }));
+  const inMemoryResult = await Effect.runPromise(Effect.gen(function* () {
+    const client = yield* OrdersClient.make({ endpoint: "http://in-memory.test/soap" });
+    const ok = yield* client.getOrder({ orderId: "456" });
+    const fault = yield* client.getOrder({ orderId: "missing" }).pipe(Effect.result);
+    return { ok, fault };
+  }).pipe(Effect.provide(soapServer.toHttpClientLayer())));
+  assert.equal(inMemoryResult.ok.total, "2.50");
+  assert.ok(Result.isFailure(inMemoryResult.fault));
+  if (Result.isFailure(inMemoryResult.fault) && inMemoryResult.fault.failure._tag === "SoapFault") {
+    assert.equal(inMemoryResult.fault.failure.detail._tag, "OrderNotFound");
+    if (inMemoryResult.fault.failure.detail._tag === "OrderNotFound") {
+      assert.equal(inMemoryResult.fault.failure.detail.value.orderId, "missing");
+    }
+  } else throw new Error("Expected declared fault from SoapServer");
 } finally { server.closeAllConnections(); await new Promise<void>(resolve => server.close(() => resolve())); }
 console.log("consumer passed");
 `,
@@ -134,6 +155,10 @@ console.log("consumer passed");
       "utf8",
     );
     expect(runtime).not.toMatch(/node:fs|loader|generate\.js/);
+    const installedPkg = JSON.parse(
+      await readFile(join(temp, "node_modules/effect-wsdl/package.json"), "utf8"),
+    ) as { dependencies?: Record<string, string> };
+    expect(Object.keys(installedPkg.dependencies ?? {})).toEqual([]);
     await expect(run("inspect", "missing.wsdl")).rejects.toMatchObject({ code: 1 });
   } finally {
     await rm(temp, { recursive: true, force: true });

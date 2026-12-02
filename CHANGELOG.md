@@ -16,6 +16,10 @@
 - Expand XSD 1.0 support to 38 built-in primitives, all 11 restriction facets (`length`, `minLength`, `maxLength`, `pattern`, `whiteSpace`, `minInclusive`, `maxInclusive`, `minExclusive`, `maxExclusive`, `totalDigits`, `fractionDigits`), `xs:choice`, `xs:all`, `xs:simpleContent`, `xs:complexContent` extension/restriction, nested `xs:sequence`, `xs:attribute ref`, `default`/`fixed` values, and WSDL/XSD `<documentation>` propagation to JSDoc and OpenAPI.
 - Graduate all 40 `accepted-unverified` conformance cases with behavioral verification and make upstream W3C topology checks schema-aware for `xs:all` element order and materialized `default` attributes (284 demonstrated, 0 accepted-unverified, 0 invalid-accepted, 2 remaining failures).
 
+### Wave 3 — Portable SOAP Server & Zero Runtime Dependencies
+- Add `effect-wsdl/server` subpath export (`makeSoapServer`, `SoapServerFault`, `soapResponse`, `handleWebRequest`, `httpApp`, and in-memory `toHttpClientLayer()`) for portable SOAP 1.1 & 1.2 servers and zero-network client testing.
+- Remove all runtime dependencies by replacing `saxes` with an owned XML 1.0 + Namespaces 1.0 parser (`effect` is the only peer dependency).
+
 ## 0.1.0-alpha.0 — 2026-12-02
 
 - Add an offline compatibility/gap catalog, adapted W3C databinding examples, Markdown/JSON reports, and CI drift checks; no full-conformance claim.

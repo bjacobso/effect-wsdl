@@ -2,7 +2,7 @@
 
 Generate typed TypeScript SOAP clients from WSDL, build clients at runtime, or expose a WSDL as a JSON HTTP API using [Effect](https://effect.website/).
 
-**Working alpha (`0.2.0-alpha.0`, Effect 4.2.0).** The generator, runtime client, and reflected `HttpApi` bridge cover WSDL 1.1 (SOAP 1.1 & 1.2) and a broad XSD 1.0 subset. See the [compatibility report](./docs/CONFORMANCE.md) for supported features, unsupported boundaries, and known validation gaps.
+**Working alpha (`0.2.0-alpha.0`, Effect 4.2.0).** The generator, runtime client, portable SOAP server, and reflected `HttpApi` bridge cover WSDL 1.1 (SOAP 1.1 & 1.2) and a broad XSD 1.0 subset with zero runtime dependencies (an owned XML 1.0 parser replaces `saxes`; `effect` is the only peer dependency). See the [compatibility report](./docs/CONFORMANCE.md) for supported features, unsupported boundaries, and known validation gaps.
 
 ## Install
 
@@ -126,6 +126,42 @@ const { handler, dispose } = HttpRouter.toWebHandler(
 Each selected operation becomes a JSON `POST` route. WSDL provides no reliable resource/method semantics for inferring GET, PATCH, or DELETE. Bodies preserve the existing schema shape. Reflected OpenAPI schemas describe recursive objects, enums, arrays, and attributes. Large integers use JSON strings, binary values use base64, and non-finite numbers use `"INF"`, `"-INF"`, or `"NaN"`. Decimal strings retain precision.
 
 See [REST mapping and integration](./docs/REST.md) for errors, limits, hosting, and lifecycle. The [Node server example](./examples/serve-rest.ts) uses `@effect/platform-node` as a host dependency; the bridge itself uses only the `effect` peer dependency.
+
+## Portable SOAP server
+
+Serve a WSDL contract in-process or over HTTP with `effect-wsdl/server`:
+
+```ts
+import { Effect } from "effect"
+import { makeSoapServer, SoapServerFault } from "effect-wsdl/server"
+import { OrdersClient } from "./generated/index.js"
+
+// contract is the result of load(...).
+const server = await Effect.runPromise(
+  makeSoapServer(contract, {
+    GetOrder: (input: { orderId: string }) =>
+      input.orderId === "missing"
+        ? Effect.fail(
+            new SoapServerFault({
+              fault: "OrderNotFound",
+              detail: { orderId: input.orderId },
+              message: "Order not found"
+            })
+          )
+        : Effect.succeed({ orderId: input.orderId, status: "shipped", total: "19.99" })
+  })
+)
+
+// Test generated or runtime clients in memory with no sockets:
+const order = await Effect.runPromise(
+  Effect.gen(function* () {
+    const client = yield* OrdersClient.make({ endpoint: "http://in-memory.test/soap" })
+    return yield* client.getOrder({ orderId: "order-123" })
+  }).pipe(Effect.provide(server.toHttpClientLayer()))
+)
+```
+
+`makeSoapServer` supports SOAP 1.1 and 1.2, input/output SOAP headers, `mustUnderstand` enforcement, one-way operations, and declared faults via `SoapServerFault`. Mount `server.handleWebRequest` or `server.httpApp` in any Web Fetch or Effect HTTP host, or call `server.toHttpClientLayer()` to test clients in memory.
 
 ## Library API
 

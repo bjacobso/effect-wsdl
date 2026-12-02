@@ -50,6 +50,10 @@
     "./http-api": {
       "types": "./dist/http-api/index.d.ts",
       "import": "./dist/http-api/index.js"
+    },
+    "./server": {
+      "types": "./dist/server/index.d.ts",
+      "import": "./dist/server/index.js"
     }
   },
   "bin": {
