@@ -7,10 +7,6 @@ settings:
 importers:
 
   .:
-    dependencies:
-      saxes:
-        specifier: 6.0.0
-        version: 6.0.0
     devDependencies:
       '@biomejs/biome':
         specifier: 2.5.14
@@ -421,10 +417,6 @@ packages:
     engines: {node: ^20.19.0 || >=22.12.0}
     hasBin: true
 
-  saxes@6.0.0:
-    resolution: {integrity: sha512-xAg7SOnEhrm5zI3puOOKyy1OMcMlIJZYNJY7xLBwSze0UjhPLnWfj2GF2EpT0jmzaJKIWKHLsaSSajf35bcYnA==}
-    engines: {node: '>=v12.22.7'}
-
   siginfo@2.0.0:
     resolution: {integrity: sha512-ybx0WO1/8bSBLEWXZvEd7gMW3Sn3JFlW3TvX1nREbDLRNQNaeNN8WK0meBwPdAaOI7TtRRRJn/Es1zhrrCHu7g==}
 
@@ -562,9 +554,6 @@ packages:
         optional: true
       utf-8-validate:
         optional: true
-
-  xmlchars@2.2.0:
-    resolution: {integrity: sha512-JZnDKK8B0RCDw84FNdDAIpZK+JuJw+s7Lz8nksI7SIuU3UXJJslUthsi+uWBUYOwPFwW7W7PRLRfUKpxjtjFCw==}
 
 snapshots:
 
@@ -854,10 +843,6 @@ snapshots:
       '@rolldown/binding-win32-arm64-msvc': 1.2.9
       '@rolldown/binding-win32-x64-msvc': 1.2.9
 
-  saxes@6.0.0:
-    dependencies:
-      xmlchars: 2.2.0
-
   siginfo@2.0.0: {}
 
   source-map-js@1.2.1: {}
@@ -919,5 +904,3 @@ snapshots:
       stackback: 0.0.2
 
   ws@8.23.1: {}
-
-  xmlchars@2.2.0: {}

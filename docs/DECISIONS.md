@@ -2,9 +2,9 @@
 
 ## XML parser
 
-Use `saxes@6.0.0` behind `src/xml.ts`. Its namespace-aware events preserve child order and expose positions. Reject DTD events and non-UTF-8/XML-1.0 declarations, and enforce depth during parsing. Source and response adapters bound bytes before constructing trees.
+`src/xml.ts` implements an owned, zero-dependency XML 1.0 + Namespaces 1.0 parser so `effect-wsdl` has zero runtime dependencies beyond its Effect peer dependency. The iterative parser preserves child order, tracks 1-based line and column locations, enforces `maxDepth` without JS call-stack recursion, normalizes CR/CRLF line endings, validates XML 1.0 character ranges and names, and maintains a full Namespaces 1.0 scope stack (including built-in `xml`/`xmlns` rules, default namespace reset, and expanded-name attribute uniqueness).
 
-The [upstream repository](https://github.com/lddubeau/saxes) is archived. This is an explicit maintenance risk: the dependency is pinned and isolated, and parser regression tests must pass before replacement. Permissive XML-to-object conversion complicates namespace identity and ordered sequences. This adapter is a well-formedness parser, not a general XSD validator.
+DTDs (`<!DOCTYPE`), entity declarations (`<!ENTITY`), custom entity references, non-XML-1.0 declarations, and non-UTF-8 encodings are rejected unconditionally. Source and response adapters bound bytes before constructing trees. Permissive XML-to-object conversion complicates namespace identity and ordered sequences. This parser is a strict well-formedness and namespace parser, not a general XSD validator.
 
 ## Effect and schemas
 
