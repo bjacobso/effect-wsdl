@@ -99,8 +99,12 @@ describe("XML and contracts", () => {
     ['style="document"', 'style="rpc"', "document style"],
     ['use="literal"', 'use="encoded"', "literal"],
     ["<xs:sequence>", "<xs:choice>", "Malformed"],
-    ['type="xs:string"', 'type="xs:anyURI"', "datatype"],
-    ['<xs:enumeration value="pending"/>', '<xs:pattern value=".*"/>', "pattern"],
+    ['type="xs:string"', 'type="xs:QName"', "datatype"],
+    [
+      '<xs:restriction base="xs:string"><xs:enumeration value="pending"/><xs:enumeration value="shipped"/></xs:restriction>',
+      '<xs:list itemType="xs:string"/>',
+      "list",
+    ],
     [
       '<soap:body use="literal"/>',
       '<soap:header message="tns:GetOrderInput" part="body" use="literal"/><soap:body use="literal"/>',
@@ -180,6 +184,34 @@ describe("XML and contracts", () => {
     ).rejects.toThrow("Unbound");
     const c = await contract(wsdl.replace('type="xs:string"', 'type="tns:Missing"'));
     expect(c.ports[0]?.diagnostics[0]?.code).toBe("ResolutionError");
+  });
+  it("rejects missing part names and missing soapAction attributes", async () => {
+    const noPartName = await contract(
+      wsdl.replace('name="body" element="tns:GetOrder"', 'element="tns:GetOrder"'),
+    );
+    expect(noPartName.ports[0]?.diagnostics[0]?.code).toBe("ResolutionError");
+    const noSoapAction = await contract(wsdl.replace(' soapAction="urn:orders/GetOrder"', ""));
+    expect(noSoapAction.ports[0]?.diagnostics[0]?.code).toBe("ResolutionError");
+  });
+  it("resolves XSD restriction facets and ignores xsi:noNamespaceSchemaLocation", async () => {
+    const faceted = wsdl.replace(
+      '<xs:element name="orderId" type="xs:string"/>',
+      '<xs:element name="orderId"><xs:simpleType><xs:restriction base="xs:token"><xs:minLength value="2"/><xs:maxLength value="8"/><xs:pattern value="[A-Z0-9]+"/></xs:restriction></xs:simpleType></xs:element>',
+    );
+    const c = await contract(faceted);
+    expect(c.ports[0]?.diagnostics).toEqual([]);
+    const inputEl = c.ports[0]!.operations[0]!.input;
+    expect(
+      decodeElement(
+        inputEl,
+        parseXml(
+          '<GetOrder xmlns="urn:orders" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="orders.xsd"><orderId>  ORD1  </orderId></GetOrder>',
+        ),
+        c.types,
+      ),
+    ).toEqual({ orderId: "ORD1" });
+    expect(() => encodeElement(inputEl, { orderId: "a" }, c.types)).toThrow("minLength");
+    expect(() => encodeElement(inputEl, { orderId: "bad-id" }, c.types)).toThrow("pattern");
   });
   it("blocks entity declarations and malformed XML and enforces depth", () => {
     for (const xml of [

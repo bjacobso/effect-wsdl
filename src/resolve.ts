@@ -4,15 +4,26 @@ import {
   type Contract,
   type Element,
   expanded,
+  type Facets,
   type Operation,
   type Port,
   type Primitive,
   type Type,
 } from "./model/index.js";
+import { lexicalPrimitives, parsePrimitive } from "./runtime/codec.js";
 import { attr, children, qname, SOAP, WSDL, type XmlNode, XSD } from "./xml.js";
 
 const primitives = new Set<string>([
   "string",
+  "normalizedString",
+  "token",
+  "language",
+  "NMTOKEN",
+  "Name",
+  "NCName",
+  "ID",
+  "IDREF",
+  "anyURI",
   "boolean",
   "byte",
   "short",
@@ -21,6 +32,10 @@ const primitives = new Set<string>([
   "unsignedShort",
   "unsignedInt",
   "integer",
+  "nonPositiveInteger",
+  "negativeInteger",
+  "nonNegativeInteger",
+  "positiveInteger",
   "long",
   "unsignedLong",
   "decimal",
@@ -29,8 +44,22 @@ const primitives = new Set<string>([
   "date",
   "dateTime",
   "time",
+  "duration",
+  "gYear",
+  "gYearMonth",
+  "gMonthDay",
+  "gDay",
+  "gMonth",
   "base64Binary",
+  "hexBinary",
 ]);
+const whiteSpaceRank: Readonly<Record<"preserve" | "replace" | "collapse", number>> = {
+  preserve: 0,
+  replace: 1,
+  collapse: 2,
+};
+const defaultWhiteSpace = (p: Primitive): "preserve" | "replace" | "collapse" =>
+  p === "string" ? "preserve" : p === "normalizedString" ? "replace" : "collapse";
 const unsupported = (node: XmlNode, message: string): never => {
   throw new UnsupportedFeatureError({ message, location: node.location });
 };
@@ -225,7 +254,21 @@ export function compile(
     if (node.local === "simpleType") {
       allowed(node, XSD, ["annotation", "restriction"]);
       const restriction = one(node, XSD, "restriction");
-      allowed(restriction, XSD, ["annotation", "enumeration"]);
+      allowed(restriction, XSD, [
+        "annotation",
+        "enumeration",
+        "length",
+        "minLength",
+        "maxLength",
+        "pattern",
+        "whiteSpace",
+        "minInclusive",
+        "maxInclusive",
+        "minExclusive",
+        "maxExclusive",
+        "totalDigits",
+        "fractionDigits",
+      ]);
       const base = ensureType(
         refId(restriction, required(restriction, "base"), schema),
         restriction,
@@ -233,32 +276,149 @@ export function compile(
       const t = types[base];
       if (t?.kind !== "primitive")
         return unsupported(node, "Restriction requires a nonrecursive primitive base");
-      const enumeration = children(restriction, XSD, "enumeration").map((n) =>
-        required(n, "value"),
-      );
-      if (!enumeration.length)
-        return unsupported(node, "Only enumeration restrictions are supported");
-      if (
-        ![
-          "string",
-          "byte",
-          "short",
-          "int",
-          "unsignedByte",
-          "unsignedShort",
-          "unsignedInt",
-          "integer",
-          "long",
-          "unsignedLong",
-          "decimal",
-          "float",
-          "double",
-        ].includes(t.primitive)
-      )
-        return unsupported(node, "Enumeration requires a string or numeric base");
-      if (t.enumeration && enumeration.some((v) => !t.enumeration?.includes(v)))
+      const rawEnum = children(restriction, XSD, "enumeration").map((n) => required(n, "value"));
+      if (rawEnum.length && t.enumeration && rawEnum.some((v) => !t.enumeration?.includes(v)))
         return invalid(node, "Enumeration widens its base restriction");
-      return { kind: "primitive", primitive: t.primitive, enumeration };
+      const enumeration = rawEnum.length ? rawEnum : t.enumeration;
+      const singleFacet = (name: string): XmlNode | undefined => {
+        const matches = children(restriction, XSD, name);
+        if (matches.length > 1) invalid(matches[1]!, `Duplicate ${name} facet`);
+        return matches[0];
+      };
+      const nonNegInt = (n: XmlNode, name: string, min = 0): number => {
+        const raw = required(n, "value");
+        if (!/^\d+$/.test(raw) || !Number.isSafeInteger(Number(raw)) || Number(raw) < min)
+          invalid(n, `Invalid ${name} facet`);
+        return Number(raw);
+      };
+      const baseFacets = t.facets;
+      const next: {
+        length?: number;
+        minLength?: number;
+        maxLength?: number;
+        pattern?: readonly string[];
+        whiteSpace?: "preserve" | "replace" | "collapse";
+        minInclusive?: string;
+        maxInclusive?: string;
+        minExclusive?: string;
+        maxExclusive?: string;
+        totalDigits?: number;
+        fractionDigits?: number;
+      } = { ...(baseFacets ?? {}) };
+      const lengthNode = singleFacet("length");
+      if (lengthNode) {
+        const v = nonNegInt(lengthNode, "length");
+        if (next.length !== undefined && next.length !== v)
+          invalid(lengthNode, "length facet conflicts with base restriction");
+        next.length = v;
+      }
+      const minLengthNode = singleFacet("minLength");
+      if (minLengthNode) {
+        const v = nonNegInt(minLengthNode, "minLength");
+        if (next.minLength !== undefined && v < next.minLength)
+          invalid(minLengthNode, "minLength widens base restriction");
+        next.minLength = v;
+      }
+      const maxLengthNode = singleFacet("maxLength");
+      if (maxLengthNode) {
+        const v = nonNegInt(maxLengthNode, "maxLength");
+        if (next.maxLength !== undefined && v > next.maxLength)
+          invalid(maxLengthNode, "maxLength widens base restriction");
+        next.maxLength = v;
+      }
+      if (
+        next.minLength !== undefined &&
+        next.maxLength !== undefined &&
+        next.minLength > next.maxLength
+      )
+        invalid(node, "minLength exceeds maxLength");
+      const totalDigitsNode = singleFacet("totalDigits");
+      if (totalDigitsNode) {
+        const v = nonNegInt(totalDigitsNode, "totalDigits", 1);
+        if (next.totalDigits !== undefined && v > next.totalDigits)
+          invalid(totalDigitsNode, "totalDigits widens base restriction");
+        next.totalDigits = v;
+      }
+      const fractionDigitsNode = singleFacet("fractionDigits");
+      if (fractionDigitsNode) {
+        const v = nonNegInt(fractionDigitsNode, "fractionDigits", 0);
+        if (next.fractionDigits !== undefined && v > next.fractionDigits)
+          invalid(fractionDigitsNode, "fractionDigits widens base restriction");
+        next.fractionDigits = v;
+      }
+      const wsNode = singleFacet("whiteSpace");
+      if (wsNode) {
+        const raw = required(wsNode, "value");
+        if (raw !== "preserve" && raw !== "replace" && raw !== "collapse")
+          return invalid(wsNode, "Invalid whiteSpace facet");
+        const baseWs = baseFacets?.whiteSpace ?? defaultWhiteSpace(t.primitive);
+        if (whiteSpaceRank[raw] < whiteSpaceRank[baseWs])
+          return invalid(wsNode, "whiteSpace widens base restriction");
+        next.whiteSpace = raw;
+      }
+      const patternNodes = children(restriction, XSD, "pattern");
+      if (patternNodes.length) {
+        if (!lexicalPrimitives.has(t.primitive))
+          return unsupported(
+            patternNodes[0]!,
+            "Pattern facet is only supported on lexical-preserving datatypes",
+          );
+        const parts = patternNodes.map((n) => {
+          const p = required(n, "value");
+          try {
+            new RegExp(`^(?:${p})$`);
+          } catch {
+            invalid(n, "Invalid pattern facet");
+          }
+          return p;
+        });
+        const combined = parts.length === 1 ? parts[0]! : parts.map((p) => `(?:${p})`).join("|");
+        next.pattern = [...(baseFacets?.pattern ?? []), combined];
+      }
+      const boundNode = (
+        name: "minInclusive" | "maxInclusive" | "minExclusive" | "maxExclusive",
+      ): string | undefined => {
+        const n = singleFacet(name);
+        if (!n) return undefined;
+        const v = required(n, "value");
+        try {
+          parsePrimitive(t.primitive, v);
+        } catch {
+          invalid(n, `Invalid ${name} facet value`);
+        }
+        return v;
+      };
+      const minInc = boundNode("minInclusive");
+      const minExc = boundNode("minExclusive");
+      const maxInc = boundNode("maxInclusive");
+      const maxExc = boundNode("maxExclusive");
+      if (minInc !== undefined && minExc !== undefined)
+        invalid(node, "Cannot specify both minInclusive and minExclusive");
+      if (maxInc !== undefined && maxExc !== undefined)
+        invalid(node, "Cannot specify both maxInclusive and maxExclusive");
+      if (minInc !== undefined) {
+        next.minInclusive = minInc;
+        delete next.minExclusive;
+      }
+      if (minExc !== undefined) {
+        next.minExclusive = minExc;
+        delete next.minInclusive;
+      }
+      if (maxInc !== undefined) {
+        next.maxInclusive = maxInc;
+        delete next.maxExclusive;
+      }
+      if (maxExc !== undefined) {
+        next.maxExclusive = maxExc;
+        delete next.maxInclusive;
+      }
+      const facets: Facets | undefined = Object.keys(next).length ? next : undefined;
+      return {
+        kind: "primitive",
+        primitive: t.primitive,
+        ...(enumeration ? { enumeration } : {}),
+        ...(facets ? { facets } : {}),
+      };
     }
     allowed(node, XSD, ["annotation", "sequence", "attribute"]);
     rejectAttributes(node, ["abstract", "block", "final"]);
@@ -309,6 +469,7 @@ export function compile(
   const messageElement = (message: XmlNode, body?: XmlNode): Element => {
     allowed(message, WSDL, ["documentation", "part"]);
     const parts = children(message, WSDL, "part");
+    for (const part of parts) required(part, "name");
     const selected = attr(body ?? message, "parts")
       ?.trim()
       .split(/\s+/);
@@ -420,7 +581,7 @@ export function compile(
             unsupported(op, "Fault detail names must be unambiguous");
           operations.push({
             name,
-            action: attr(wireOp, "soapAction") ?? "",
+            action: required(wireOp, "soapAction"),
             input: bodyElement("input"),
             output: bodyElement("output"),
             faults,

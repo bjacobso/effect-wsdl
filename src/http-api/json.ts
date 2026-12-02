@@ -1,11 +1,15 @@
 import { Schema } from "effect";
-import type { Element, Type } from "../model/index.js";
+import type { Element, Primitive, Type } from "../model/index.js";
 import {
+  bigintPrimitives,
+  binaryPrimitives,
   encodeElement,
   formatPrimitive,
   integerRanges,
   parsePrimitive,
+  stringPrimitives,
   type Types,
+  temporalPrimitives,
 } from "../runtime/codec.js";
 
 type Scalar = Extract<Type, { kind: "primitive" }>;
@@ -13,10 +17,16 @@ type Scalar = Extract<Type, { kind: "primitive" }>;
 // Rebuild the same AST with unknown static types, retaining all runtime validators.
 const dynamic = (schema: Schema.Top): Schema.Codec<unknown> =>
   Schema.make<Schema.Codec<unknown>>(schema.ast);
-const big = new Set(["integer", "long", "unsignedLong"]);
-const float = new Set(["float", "double"]);
+const float = new Set<Primitive>(["float", "double"]);
+const bigPattern = (p: Primitive): RegExp => {
+  if (p === "positiveInteger") return /^[1-9]\d*$/;
+  if (p === "nonNegativeInteger" || p === "unsignedLong") return /^(?:0|[1-9]\d*)$/;
+  if (p === "negativeInteger") return /^-[1-9]\d*$/;
+  if (p === "nonPositiveInteger") return /^(?:0|-[1-9]\d*)$/;
+  return /^-?(?:0|[1-9]\d*)$/;
+};
 function fromScalar(type: Scalar, value: unknown): unknown {
-  if (big.has(type.primitive) || type.primitive === "base64Binary") {
+  if (bigintPrimitives.has(type.primitive) || binaryPrimitives.has(type.primitive)) {
     if (typeof value !== "string") throw new Error("Expected JSON string");
     return parsePrimitive(type.primitive, value);
   }
@@ -29,8 +39,8 @@ function fromScalar(type: Scalar, value: unknown): unknown {
 }
 function toScalar(type: Scalar, value: unknown): unknown {
   const text = formatPrimitive(type, value);
-  return big.has(type.primitive) ||
-    type.primitive === "base64Binary" ||
+  return bigintPrimitives.has(type.primitive) ||
+    binaryPrimitives.has(type.primitive) ||
     (float.has(type.primitive) && typeof value === "number" && !Number.isFinite(value))
     ? text
     : value;
@@ -89,10 +99,31 @@ export function jsonReflection(types: Types) {
     }
     let base: Schema.Codec<unknown>;
     const p = type.primitive;
+    const facets = type.facets;
+    const applyNumberFacets = (schema: Schema.Schema<number>): Schema.Schema<number> => {
+      let s = schema;
+      if (facets?.minInclusive !== undefined) {
+        const v = Number(facets.minInclusive);
+        if (Number.isFinite(v)) s = s.check(Schema.isGreaterThanOrEqualTo(v));
+      }
+      if (facets?.maxInclusive !== undefined) {
+        const v = Number(facets.maxInclusive);
+        if (Number.isFinite(v)) s = s.check(Schema.isLessThanOrEqualTo(v));
+      }
+      if (facets?.minExclusive !== undefined) {
+        const v = Number(facets.minExclusive);
+        if (Number.isFinite(v)) s = s.check(Schema.isGreaterThan(v));
+      }
+      if (facets?.maxExclusive !== undefined) {
+        const v = Number(facets.maxExclusive);
+        if (Number.isFinite(v)) s = s.check(Schema.isLessThan(v));
+      }
+      return s;
+    };
     if (p === "boolean") base = dynamic(Schema.Boolean);
-    else if (big.has(p))
+    else if (bigintPrimitives.has(p))
       base = dynamic(
-        Schema.String.check(Schema.isPattern(/^-?(?:0|[1-9]\d*)$/)).annotate({
+        Schema.String.check(Schema.isPattern(bigPattern(p))).annotate({
           description: "Integer encoded as a decimal string to preserve precision",
         }),
       );
@@ -102,29 +133,42 @@ export function jsonReflection(types: Types) {
           Schema.isPattern(/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/),
         ).annotate({ format: "byte" }),
       );
+    else if (p === "hexBinary")
+      base = dynamic(
+        Schema.String.check(Schema.isPattern(/^(?:[0-9a-fA-F]{2})*$/)).annotate({
+          format: "hex",
+        }),
+      );
     else if (float.has(p))
       base = dynamic(
         Schema.Union([
-          Schema.Number.check(Schema.isFinite()),
+          applyNumberFacets(Schema.Number.check(Schema.isFinite())),
           Schema.Literals(["INF", "-INF", "NaN"]),
         ]),
       );
-    else if (["string", "decimal", "date", "dateTime", "time"].includes(p)) {
-      base = dynamic(
+    else if (stringPrimitives.has(p) || temporalPrimitives.has(p) || p === "decimal") {
+      let s: Schema.Schema<string> =
         p === "decimal"
           ? Schema.String.check(Schema.isPattern(/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/))
-          : Schema.String,
-      );
+          : Schema.String;
+      if (stringPrimitives.has(p)) {
+        if (facets?.length !== undefined)
+          s = s.check(Schema.isMinLength(facets.length), Schema.isMaxLength(facets.length));
+        if (facets?.minLength !== undefined) s = s.check(Schema.isMinLength(facets.minLength));
+        if (facets?.maxLength !== undefined) s = s.check(Schema.isMaxLength(facets.maxLength));
+      }
+      if (facets?.pattern?.length === 1)
+        s = s.check(Schema.isPattern(new RegExp(`^(?:${facets.pattern[0]})$`)));
+      base = dynamic(s);
     } else {
       const bounds = integerRanges[p];
-      base = dynamic(
-        bounds
-          ? Schema.Number.check(
-              Schema.isInt(),
-              Schema.isBetween({ minimum: Number(bounds[0]), maximum: Number(bounds[1]) }),
-            )
-          : Schema.Number.check(Schema.isInt()),
-      );
+      const num = bounds
+        ? Schema.Number.check(
+            Schema.isInt(),
+            Schema.isBetween({ minimum: Number(bounds[0]), maximum: Number(bounds[1]) }),
+          )
+        : Schema.Number.check(Schema.isInt());
+      base = dynamic(applyNumberFacets(num));
     }
     if (type.enumeration && p !== "decimal") {
       const values = type.enumeration.map((v) => toScalar(type, parsePrimitive(p, v)));

@@ -8,14 +8,14 @@ Catalog: **449 cases**. All execution is offline; no upstream SOAP endpoint is c
 
 | Outcome | Count |
 | --- | ---: |
-| demonstrated | 143 |
-| accepted-unverified | 0 |
-| unsupported | 263 |
+| demonstrated | 217 |
+| accepted-unverified | 31 |
+| unsupported | 159 |
 | rejected-valid | 6 |
-| invalid-rejected | 4 |
-| invalid-accepted | 2 |
+| invalid-rejected | 6 |
+| invalid-accepted | 0 |
 | invalid-blocked | 1 |
-| failed | 3 |
+| failed | 2 |
 | untested | 27 |
 
 `demonstrated`: the case's stated behavioral assertions passed, together with generation and client/HttpApi construction. Upstream cases use decode/re-encode consistency and XML topology, not an independent native-value oracle. `accepted-unverified`: construction only. `unsupported`: explicit unsupported-feature diagnostic. `rejected-valid`: valid input rejected for another reason. `invalid-rejected`: invalid contract rejected during loading/resolution. `invalid-accepted`: invalid contract escaped that validation. `invalid-blocked`: an unsupported feature prevented validity testing. `failed`: acceptance followed by an assertion or construction failure. `untested`: no executable oracle or unavailable upstream resources.
@@ -30,9 +30,6 @@ Catalog: **449 cases**. All execution is offline; no upstream SOAP endpoint is c
 | wsdl.url-replacement | rejected-valid | load: ResolutionError: Expected exactly one address |
 | wsdl.http-post-binding | rejected-valid | load: ResolutionError: Expected exactly one address |
 | wsdl20.document | rejected-valid | load: ResourceError: Expected WSDL 1.1 definitions or XSD schema |
-| invalid.missing-part-name | invalid-accepted | Invalid contract accepted by load/resolution; see specification link in inventory |
-| invalid.missing-soap-action | invalid-accepted | Invalid contract accepted by load/resolution; see specification link in inventory |
-| w3c.NoTargetNamespace | failed | behavior: Unexpected XML attribute |
 | w3c.TypeSubstitutionUsingXsiType | failed | behavior: Unsupported xsi:type |
 | w3c.SubstitutionGroup | failed | behavior: Expected {http://www.w3.org/2002/ws/databinding/examples/6/09/}substitutionGroup |
 
@@ -71,8 +68,8 @@ Catalog: **449 cases**. All execution is offline; no upstream SOAP endpoint is c
 | [invalid.unknown-type: unknown-type](https://www.w3.org/TR/xmlschema-1/) | invalid-rejected | rejected | not-run | not-run | not-run | not-run |
 | [invalid.conflicting-type: conflicting-type](https://www.w3.org/TR/xmlschema-1/) | invalid-rejected | rejected | not-run | not-run | not-run | not-run |
 | [invalid.missing-binding: missing-binding](https://www.w3.org/TR/wsdl.html#_ports) | invalid-rejected | rejected | not-run | not-run | not-run | not-run |
-| [invalid.missing-part-name: missing-part-name](https://www.w3.org/TR/wsdl.html#_message) | invalid-accepted | pass | pass | pass | pass | not-run |
-| [invalid.missing-soap-action: missing-soap-action](https://www.w3.org/TR/wsdl.html#_soap:operation) | invalid-accepted | pass | pass | pass | pass | not-run |
+| [invalid.missing-part-name: missing-part-name](https://www.w3.org/TR/wsdl.html#_message) | invalid-rejected | rejected | not-run | not-run | not-run | not-run |
+| [invalid.missing-soap-action: missing-soap-action](https://www.w3.org/TR/wsdl.html#_soap:operation) | invalid-rejected | rejected | not-run | not-run | not-run | not-run |
 | [invalid.duplicate-body: duplicate-body](https://www.w3.org/TR/wsdl.html#_soap:body) | invalid-rejected | rejected | not-run | not-run | not-run | not-run |
 | [invalid.mismatched-fault: mismatched-fault](https://www.w3.org/TR/wsdl.html#_soap:fault) | invalid-blocked | unsupported | not-run | not-run | not-run | not-run |
 | [wsdl.import-graph: Import namespace constraints and full document graphs](https://www.w3.org/TR/wsdl.html#_names) | untested | not-run | not-run | not-run | not-run | not-run |
@@ -106,17 +103,17 @@ Catalog: **449 cases**. All execution is offline; no upstream SOAP endpoint is c
 | [xsd.attribute-ref: attribute-ref](https://www.w3.org/TR/xmlschema-1/) | unsupported | unsupported | not-run | not-run | not-run | not-run |
 | [xsd.anyAttribute: anyAttribute](https://www.w3.org/TR/xmlschema-1/) | unsupported | unsupported | not-run | not-run | not-run | not-run |
 | [xsd.unique: unique](https://www.w3.org/TR/xmlschema-1/) | unsupported | unsupported | not-run | not-run | not-run | not-run |
-| [xsd.facet-length: Restriction facet length](https://www.w3.org/TR/xmlschema-2/#rf-length) | unsupported | unsupported | not-run | not-run | not-run | not-run |
-| [xsd.facet-minLength: Restriction facet minLength](https://www.w3.org/TR/xmlschema-2/#rf-minLength) | unsupported | unsupported | not-run | not-run | not-run | not-run |
-| [xsd.facet-maxLength: Restriction facet maxLength](https://www.w3.org/TR/xmlschema-2/#rf-maxLength) | unsupported | unsupported | not-run | not-run | not-run | not-run |
-| [xsd.facet-pattern: Restriction facet pattern](https://www.w3.org/TR/xmlschema-2/#rf-pattern) | unsupported | unsupported | not-run | not-run | not-run | not-run |
-| [xsd.facet-whiteSpace: Restriction facet whiteSpace](https://www.w3.org/TR/xmlschema-2/#rf-whiteSpace) | unsupported | unsupported | not-run | not-run | not-run | not-run |
-| [xsd.facet-minInclusive: Restriction facet minInclusive](https://www.w3.org/TR/xmlschema-2/#rf-minInclusive) | unsupported | unsupported | not-run | not-run | not-run | not-run |
-| [xsd.facet-maxInclusive: Restriction facet maxInclusive](https://www.w3.org/TR/xmlschema-2/#rf-maxInclusive) | unsupported | unsupported | not-run | not-run | not-run | not-run |
-| [xsd.facet-minExclusive: Restriction facet minExclusive](https://www.w3.org/TR/xmlschema-2/#rf-minExclusive) | unsupported | unsupported | not-run | not-run | not-run | not-run |
-| [xsd.facet-maxExclusive: Restriction facet maxExclusive](https://www.w3.org/TR/xmlschema-2/#rf-maxExclusive) | unsupported | unsupported | not-run | not-run | not-run | not-run |
-| [xsd.facet-totalDigits: Restriction facet totalDigits](https://www.w3.org/TR/xmlschema-2/#rf-totalDigits) | unsupported | unsupported | not-run | not-run | not-run | not-run |
-| [xsd.facet-fractionDigits: Restriction facet fractionDigits](https://www.w3.org/TR/xmlschema-2/#rf-fractionDigits) | unsupported | unsupported | not-run | not-run | not-run | not-run |
+| [xsd.facet-length: Restriction facet length](https://www.w3.org/TR/xmlschema-2/#rf-length) | accepted-unverified | pass | pass | pass | pass | not-run |
+| [xsd.facet-minLength: Restriction facet minLength](https://www.w3.org/TR/xmlschema-2/#rf-minLength) | accepted-unverified | pass | pass | pass | pass | not-run |
+| [xsd.facet-maxLength: Restriction facet maxLength](https://www.w3.org/TR/xmlschema-2/#rf-maxLength) | accepted-unverified | pass | pass | pass | pass | not-run |
+| [xsd.facet-pattern: Restriction facet pattern](https://www.w3.org/TR/xmlschema-2/#rf-pattern) | accepted-unverified | pass | pass | pass | pass | not-run |
+| [xsd.facet-whiteSpace: Restriction facet whiteSpace](https://www.w3.org/TR/xmlschema-2/#rf-whiteSpace) | accepted-unverified | pass | pass | pass | pass | not-run |
+| [xsd.facet-minInclusive: Restriction facet minInclusive](https://www.w3.org/TR/xmlschema-2/#rf-minInclusive) | accepted-unverified | pass | pass | pass | pass | not-run |
+| [xsd.facet-maxInclusive: Restriction facet maxInclusive](https://www.w3.org/TR/xmlschema-2/#rf-maxInclusive) | accepted-unverified | pass | pass | pass | pass | not-run |
+| [xsd.facet-minExclusive: Restriction facet minExclusive](https://www.w3.org/TR/xmlschema-2/#rf-minExclusive) | accepted-unverified | pass | pass | pass | pass | not-run |
+| [xsd.facet-maxExclusive: Restriction facet maxExclusive](https://www.w3.org/TR/xmlschema-2/#rf-maxExclusive) | accepted-unverified | pass | pass | pass | pass | not-run |
+| [xsd.facet-totalDigits: Restriction facet totalDigits](https://www.w3.org/TR/xmlschema-2/#rf-totalDigits) | accepted-unverified | pass | pass | pass | pass | not-run |
+| [xsd.facet-fractionDigits: Restriction facet fractionDigits](https://www.w3.org/TR/xmlschema-2/#rf-fractionDigits) | accepted-unverified | pass | pass | pass | pass | not-run |
 | [xsd.list: list](https://www.w3.org/TR/xmlschema-1/) | unsupported | unsupported | not-run | not-run | not-run | not-run |
 | [xsd.union: union](https://www.w3.org/TR/xmlschema-1/) | unsupported | unsupported | not-run | not-run | not-run | not-run |
 | [xsd.simple-content: simple-content](https://www.w3.org/TR/xmlschema-1/) | unsupported | unsupported | not-run | not-run | not-run | not-run |
@@ -128,45 +125,45 @@ Catalog: **449 cases**. All execution is offline; no upstream SOAP endpoint is c
 | [xsd.builtin-decimal: xs:decimal](https://www.w3.org/TR/xmlschema-2/#decimal) | demonstrated | pass | pass | pass | pass | pass |
 | [xsd.builtin-float: xs:float](https://www.w3.org/TR/xmlschema-2/#float) | demonstrated | pass | pass | pass | pass | pass |
 | [xsd.builtin-double: xs:double](https://www.w3.org/TR/xmlschema-2/#double) | demonstrated | pass | pass | pass | pass | pass |
-| [xsd.builtin-duration: xs:duration](https://www.w3.org/TR/xmlschema-2/#duration) | unsupported | unsupported | not-run | not-run | not-run | not-run |
+| [xsd.builtin-duration: xs:duration](https://www.w3.org/TR/xmlschema-2/#duration) | accepted-unverified | pass | pass | pass | pass | not-run |
 | [xsd.builtin-dateTime: xs:dateTime](https://www.w3.org/TR/xmlschema-2/#dateTime) | demonstrated | pass | pass | pass | pass | pass |
 | [xsd.builtin-time: xs:time](https://www.w3.org/TR/xmlschema-2/#time) | demonstrated | pass | pass | pass | pass | pass |
 | [xsd.builtin-date: xs:date](https://www.w3.org/TR/xmlschema-2/#date) | demonstrated | pass | pass | pass | pass | pass |
-| [xsd.builtin-gYearMonth: xs:gYearMonth](https://www.w3.org/TR/xmlschema-2/#gYearMonth) | unsupported | unsupported | not-run | not-run | not-run | not-run |
-| [xsd.builtin-gYear: xs:gYear](https://www.w3.org/TR/xmlschema-2/#gYear) | unsupported | unsupported | not-run | not-run | not-run | not-run |
-| [xsd.builtin-gMonthDay: xs:gMonthDay](https://www.w3.org/TR/xmlschema-2/#gMonthDay) | unsupported | unsupported | not-run | not-run | not-run | not-run |
-| [xsd.builtin-gDay: xs:gDay](https://www.w3.org/TR/xmlschema-2/#gDay) | unsupported | unsupported | not-run | not-run | not-run | not-run |
-| [xsd.builtin-gMonth: xs:gMonth](https://www.w3.org/TR/xmlschema-2/#gMonth) | unsupported | unsupported | not-run | not-run | not-run | not-run |
-| [xsd.builtin-hexBinary: xs:hexBinary](https://www.w3.org/TR/xmlschema-2/#hexBinary) | unsupported | unsupported | not-run | not-run | not-run | not-run |
+| [xsd.builtin-gYearMonth: xs:gYearMonth](https://www.w3.org/TR/xmlschema-2/#gYearMonth) | accepted-unverified | pass | pass | pass | pass | not-run |
+| [xsd.builtin-gYear: xs:gYear](https://www.w3.org/TR/xmlschema-2/#gYear) | accepted-unverified | pass | pass | pass | pass | not-run |
+| [xsd.builtin-gMonthDay: xs:gMonthDay](https://www.w3.org/TR/xmlschema-2/#gMonthDay) | accepted-unverified | pass | pass | pass | pass | not-run |
+| [xsd.builtin-gDay: xs:gDay](https://www.w3.org/TR/xmlschema-2/#gDay) | accepted-unverified | pass | pass | pass | pass | not-run |
+| [xsd.builtin-gMonth: xs:gMonth](https://www.w3.org/TR/xmlschema-2/#gMonth) | accepted-unverified | pass | pass | pass | pass | not-run |
+| [xsd.builtin-hexBinary: xs:hexBinary](https://www.w3.org/TR/xmlschema-2/#hexBinary) | accepted-unverified | pass | pass | pass | pass | not-run |
 | [xsd.builtin-base64Binary: xs:base64Binary](https://www.w3.org/TR/xmlschema-2/#base64Binary) | demonstrated | pass | pass | pass | pass | pass |
-| [xsd.builtin-anyURI: xs:anyURI](https://www.w3.org/TR/xmlschema-2/#anyURI) | unsupported | unsupported | not-run | not-run | not-run | not-run |
+| [xsd.builtin-anyURI: xs:anyURI](https://www.w3.org/TR/xmlschema-2/#anyURI) | accepted-unverified | pass | pass | pass | pass | not-run |
 | [xsd.builtin-QName: xs:QName](https://www.w3.org/TR/xmlschema-2/#QName) | unsupported | unsupported | not-run | not-run | not-run | not-run |
 | [xsd.builtin-NOTATION: xs:NOTATION](https://www.w3.org/TR/xmlschema-2/#NOTATION) | unsupported | unsupported | not-run | not-run | not-run | not-run |
-| [xsd.builtin-normalizedString: xs:normalizedString](https://www.w3.org/TR/xmlschema-2/#normalizedString) | unsupported | unsupported | not-run | not-run | not-run | not-run |
-| [xsd.builtin-token: xs:token](https://www.w3.org/TR/xmlschema-2/#token) | unsupported | unsupported | not-run | not-run | not-run | not-run |
-| [xsd.builtin-language: xs:language](https://www.w3.org/TR/xmlschema-2/#language) | unsupported | unsupported | not-run | not-run | not-run | not-run |
-| [xsd.builtin-NMTOKEN: xs:NMTOKEN](https://www.w3.org/TR/xmlschema-2/#NMTOKEN) | unsupported | unsupported | not-run | not-run | not-run | not-run |
+| [xsd.builtin-normalizedString: xs:normalizedString](https://www.w3.org/TR/xmlschema-2/#normalizedString) | accepted-unverified | pass | pass | pass | pass | not-run |
+| [xsd.builtin-token: xs:token](https://www.w3.org/TR/xmlschema-2/#token) | accepted-unverified | pass | pass | pass | pass | not-run |
+| [xsd.builtin-language: xs:language](https://www.w3.org/TR/xmlschema-2/#language) | accepted-unverified | pass | pass | pass | pass | not-run |
+| [xsd.builtin-NMTOKEN: xs:NMTOKEN](https://www.w3.org/TR/xmlschema-2/#NMTOKEN) | accepted-unverified | pass | pass | pass | pass | not-run |
 | [xsd.builtin-NMTOKENS: xs:NMTOKENS](https://www.w3.org/TR/xmlschema-2/#NMTOKENS) | unsupported | unsupported | not-run | not-run | not-run | not-run |
-| [xsd.builtin-Name: xs:Name](https://www.w3.org/TR/xmlschema-2/#Name) | unsupported | unsupported | not-run | not-run | not-run | not-run |
-| [xsd.builtin-NCName: xs:NCName](https://www.w3.org/TR/xmlschema-2/#NCName) | unsupported | unsupported | not-run | not-run | not-run | not-run |
-| [xsd.builtin-ID: xs:ID](https://www.w3.org/TR/xmlschema-2/#ID) | unsupported | unsupported | not-run | not-run | not-run | not-run |
-| [xsd.builtin-IDREF: xs:IDREF](https://www.w3.org/TR/xmlschema-2/#IDREF) | unsupported | unsupported | not-run | not-run | not-run | not-run |
+| [xsd.builtin-Name: xs:Name](https://www.w3.org/TR/xmlschema-2/#Name) | accepted-unverified | pass | pass | pass | pass | not-run |
+| [xsd.builtin-NCName: xs:NCName](https://www.w3.org/TR/xmlschema-2/#NCName) | accepted-unverified | pass | pass | pass | pass | not-run |
+| [xsd.builtin-ID: xs:ID](https://www.w3.org/TR/xmlschema-2/#ID) | accepted-unverified | pass | pass | pass | pass | not-run |
+| [xsd.builtin-IDREF: xs:IDREF](https://www.w3.org/TR/xmlschema-2/#IDREF) | accepted-unverified | pass | pass | pass | pass | not-run |
 | [xsd.builtin-IDREFS: xs:IDREFS](https://www.w3.org/TR/xmlschema-2/#IDREFS) | unsupported | unsupported | not-run | not-run | not-run | not-run |
 | [xsd.builtin-ENTITY: xs:ENTITY](https://www.w3.org/TR/xmlschema-2/#ENTITY) | unsupported | unsupported | not-run | not-run | not-run | not-run |
 | [xsd.builtin-ENTITIES: xs:ENTITIES](https://www.w3.org/TR/xmlschema-2/#ENTITIES) | unsupported | unsupported | not-run | not-run | not-run | not-run |
 | [xsd.builtin-integer: xs:integer](https://www.w3.org/TR/xmlschema-2/#integer) | demonstrated | pass | pass | pass | pass | pass |
-| [xsd.builtin-nonPositiveInteger: xs:nonPositiveInteger](https://www.w3.org/TR/xmlschema-2/#nonPositiveInteger) | unsupported | unsupported | not-run | not-run | not-run | not-run |
-| [xsd.builtin-negativeInteger: xs:negativeInteger](https://www.w3.org/TR/xmlschema-2/#negativeInteger) | unsupported | unsupported | not-run | not-run | not-run | not-run |
+| [xsd.builtin-nonPositiveInteger: xs:nonPositiveInteger](https://www.w3.org/TR/xmlschema-2/#nonPositiveInteger) | accepted-unverified | pass | pass | pass | pass | not-run |
+| [xsd.builtin-negativeInteger: xs:negativeInteger](https://www.w3.org/TR/xmlschema-2/#negativeInteger) | accepted-unverified | pass | pass | pass | pass | not-run |
 | [xsd.builtin-long: xs:long](https://www.w3.org/TR/xmlschema-2/#long) | demonstrated | pass | pass | pass | pass | pass |
 | [xsd.builtin-int: xs:int](https://www.w3.org/TR/xmlschema-2/#int) | demonstrated | pass | pass | pass | pass | pass |
 | [xsd.builtin-short: xs:short](https://www.w3.org/TR/xmlschema-2/#short) | demonstrated | pass | pass | pass | pass | pass |
 | [xsd.builtin-byte: xs:byte](https://www.w3.org/TR/xmlschema-2/#byte) | demonstrated | pass | pass | pass | pass | pass |
-| [xsd.builtin-nonNegativeInteger: xs:nonNegativeInteger](https://www.w3.org/TR/xmlschema-2/#nonNegativeInteger) | unsupported | unsupported | not-run | not-run | not-run | not-run |
+| [xsd.builtin-nonNegativeInteger: xs:nonNegativeInteger](https://www.w3.org/TR/xmlschema-2/#nonNegativeInteger) | accepted-unverified | pass | pass | pass | pass | not-run |
 | [xsd.builtin-unsignedLong: xs:unsignedLong](https://www.w3.org/TR/xmlschema-2/#unsignedLong) | demonstrated | pass | pass | pass | pass | pass |
 | [xsd.builtin-unsignedInt: xs:unsignedInt](https://www.w3.org/TR/xmlschema-2/#unsignedInt) | demonstrated | pass | pass | pass | pass | pass |
 | [xsd.builtin-unsignedShort: xs:unsignedShort](https://www.w3.org/TR/xmlschema-2/#unsignedShort) | demonstrated | pass | pass | pass | pass | pass |
 | [xsd.builtin-unsignedByte: xs:unsignedByte](https://www.w3.org/TR/xmlschema-2/#unsignedByte) | demonstrated | pass | pass | pass | pass | pass |
-| [xsd.builtin-positiveInteger: xs:positiveInteger](https://www.w3.org/TR/xmlschema-2/#positiveInteger) | unsupported | unsupported | not-run | not-run | not-run | not-run |
+| [xsd.builtin-positiveInteger: xs:positiveInteger](https://www.w3.org/TR/xmlschema-2/#positiveInteger) | accepted-unverified | pass | pass | pass | pass | not-run |
 | [xsd.w3c-suite: W3C XML Schema validity suite](https://www.w3.org/XML/2004/xml-schema-test-suite/) | untested | not-run | not-run | not-run | not-run | not-run |
 
 ## SOAP 1.1
@@ -201,7 +198,7 @@ Catalog: **449 cases**. All execution is offline; no upstream SOAP endpoint is c
 | Case / specification | Outcome | Load | Generate | Runtime | HttpApi | Behavior |
 | --- | --- | --- | --- | --- | --- | --- |
 | [w3c.TargetNamespace: TargetNamespace](https://www.w3.org/2002/ws/databinding/examples/6/09/TargetNamespace/) | demonstrated | pass | pass | pass | pass | pass |
-| [w3c.NoTargetNamespace: NoTargetNamespace](https://www.w3.org/2002/ws/databinding/examples/6/09/NoTargetNamespace/) | failed | pass | pass | pass | pass | failed |
+| [w3c.NoTargetNamespace: NoTargetNamespace](https://www.w3.org/2002/ws/databinding/examples/6/09/NoTargetNamespace/) | demonstrated | pass | pass | pass | pass | pass |
 | [w3c.QualifiedLocalElements: QualifiedLocalElements](https://www.w3.org/2002/ws/databinding/examples/6/09/QualifiedLocalElements/) | demonstrated | pass | pass | pass | pass | pass |
 | [w3c.UnqualifiedLocalAttributes: UnqualifiedLocalAttributes](https://www.w3.org/2002/ws/databinding/examples/6/09/UnqualifiedLocalAttributes/) | demonstrated | pass | pass | pass | pass | pass |
 | [w3c.SchemaVersion: SchemaVersion](https://www.w3.org/2002/ws/databinding/examples/6/09/SchemaVersion/) | demonstrated | pass | pass | pass | pass | pass |
@@ -227,50 +224,50 @@ Catalog: **449 cases**. All execution is offline; no upstream SOAP endpoint is c
 | [w3c.FloatAttribute: FloatAttribute](https://www.w3.org/2002/ws/databinding/examples/6/09/FloatAttribute/) | demonstrated | pass | pass | pass | pass | pass |
 | [w3c.DoubleElement: DoubleElement](https://www.w3.org/2002/ws/databinding/examples/6/09/DoubleElement/) | demonstrated | pass | pass | pass | pass | pass |
 | [w3c.DoubleAttribute: DoubleAttribute](https://www.w3.org/2002/ws/databinding/examples/6/09/DoubleAttribute/) | demonstrated | pass | pass | pass | pass | pass |
-| [w3c.DurationElement: DurationElement](https://www.w3.org/2002/ws/databinding/examples/6/09/DurationElement/) | unsupported | unsupported | not-run | not-run | not-run | not-run |
-| [w3c.DurationAttribute: DurationAttribute](https://www.w3.org/2002/ws/databinding/examples/6/09/DurationAttribute/) | unsupported | unsupported | not-run | not-run | not-run | not-run |
+| [w3c.DurationElement: DurationElement](https://www.w3.org/2002/ws/databinding/examples/6/09/DurationElement/) | demonstrated | pass | pass | pass | pass | pass |
+| [w3c.DurationAttribute: DurationAttribute](https://www.w3.org/2002/ws/databinding/examples/6/09/DurationAttribute/) | demonstrated | pass | pass | pass | pass | pass |
 | [w3c.DateTimeElement: DateTimeElement](https://www.w3.org/2002/ws/databinding/examples/6/09/DateTimeElement/) | demonstrated | pass | pass | pass | pass | pass |
 | [w3c.DateTimeAttribute: DateTimeAttribute](https://www.w3.org/2002/ws/databinding/examples/6/09/DateTimeAttribute/) | demonstrated | pass | pass | pass | pass | pass |
 | [w3c.TimeElement: TimeElement](https://www.w3.org/2002/ws/databinding/examples/6/09/TimeElement/) | demonstrated | pass | pass | pass | pass | pass |
 | [w3c.TimeAttribute: TimeAttribute](https://www.w3.org/2002/ws/databinding/examples/6/09/TimeAttribute/) | demonstrated | pass | pass | pass | pass | pass |
 | [w3c.DateElement: DateElement](https://www.w3.org/2002/ws/databinding/examples/6/09/DateElement/) | demonstrated | pass | pass | pass | pass | pass |
 | [w3c.DateAttribute: DateAttribute](https://www.w3.org/2002/ws/databinding/examples/6/09/DateAttribute/) | demonstrated | pass | pass | pass | pass | pass |
-| [w3c.GYearMonthElement: GYearMonthElement](https://www.w3.org/2002/ws/databinding/examples/6/09/GYearMonthElement/) | unsupported | unsupported | not-run | not-run | not-run | not-run |
-| [w3c.GYearMonthAttribute: GYearMonthAttribute](https://www.w3.org/2002/ws/databinding/examples/6/09/GYearMonthAttribute/) | unsupported | unsupported | not-run | not-run | not-run | not-run |
-| [w3c.GYearElement: GYearElement](https://www.w3.org/2002/ws/databinding/examples/6/09/GYearElement/) | unsupported | unsupported | not-run | not-run | not-run | not-run |
-| [w3c.GYearAttribute: GYearAttribute](https://www.w3.org/2002/ws/databinding/examples/6/09/GYearAttribute/) | unsupported | unsupported | not-run | not-run | not-run | not-run |
-| [w3c.GMonthDayElement: GMonthDayElement](https://www.w3.org/2002/ws/databinding/examples/6/09/GMonthDayElement/) | unsupported | unsupported | not-run | not-run | not-run | not-run |
-| [w3c.GMonthDayAttribute: GMonthDayAttribute](https://www.w3.org/2002/ws/databinding/examples/6/09/GMonthDayAttribute/) | unsupported | unsupported | not-run | not-run | not-run | not-run |
-| [w3c.GDayElement: GDayElement](https://www.w3.org/2002/ws/databinding/examples/6/09/GDayElement/) | unsupported | unsupported | not-run | not-run | not-run | not-run |
-| [w3c.GDayAttribute: GDayAttribute](https://www.w3.org/2002/ws/databinding/examples/6/09/GDayAttribute/) | unsupported | unsupported | not-run | not-run | not-run | not-run |
-| [w3c.GMonthElement: GMonthElement](https://www.w3.org/2002/ws/databinding/examples/6/09/GMonthElement/) | unsupported | unsupported | not-run | not-run | not-run | not-run |
-| [w3c.GMonthAttribute: GMonthAttribute](https://www.w3.org/2002/ws/databinding/examples/6/09/GMonthAttribute/) | unsupported | unsupported | not-run | not-run | not-run | not-run |
-| [w3c.HexBinaryElement: HexBinaryElement](https://www.w3.org/2002/ws/databinding/examples/6/09/HexBinaryElement/) | unsupported | unsupported | not-run | not-run | not-run | not-run |
-| [w3c.HexBinaryAttribute: HexBinaryAttribute](https://www.w3.org/2002/ws/databinding/examples/6/09/HexBinaryAttribute/) | unsupported | unsupported | not-run | not-run | not-run | not-run |
+| [w3c.GYearMonthElement: GYearMonthElement](https://www.w3.org/2002/ws/databinding/examples/6/09/GYearMonthElement/) | demonstrated | pass | pass | pass | pass | pass |
+| [w3c.GYearMonthAttribute: GYearMonthAttribute](https://www.w3.org/2002/ws/databinding/examples/6/09/GYearMonthAttribute/) | demonstrated | pass | pass | pass | pass | pass |
+| [w3c.GYearElement: GYearElement](https://www.w3.org/2002/ws/databinding/examples/6/09/GYearElement/) | demonstrated | pass | pass | pass | pass | pass |
+| [w3c.GYearAttribute: GYearAttribute](https://www.w3.org/2002/ws/databinding/examples/6/09/GYearAttribute/) | demonstrated | pass | pass | pass | pass | pass |
+| [w3c.GMonthDayElement: GMonthDayElement](https://www.w3.org/2002/ws/databinding/examples/6/09/GMonthDayElement/) | demonstrated | pass | pass | pass | pass | pass |
+| [w3c.GMonthDayAttribute: GMonthDayAttribute](https://www.w3.org/2002/ws/databinding/examples/6/09/GMonthDayAttribute/) | demonstrated | pass | pass | pass | pass | pass |
+| [w3c.GDayElement: GDayElement](https://www.w3.org/2002/ws/databinding/examples/6/09/GDayElement/) | demonstrated | pass | pass | pass | pass | pass |
+| [w3c.GDayAttribute: GDayAttribute](https://www.w3.org/2002/ws/databinding/examples/6/09/GDayAttribute/) | demonstrated | pass | pass | pass | pass | pass |
+| [w3c.GMonthElement: GMonthElement](https://www.w3.org/2002/ws/databinding/examples/6/09/GMonthElement/) | demonstrated | pass | pass | pass | pass | pass |
+| [w3c.GMonthAttribute: GMonthAttribute](https://www.w3.org/2002/ws/databinding/examples/6/09/GMonthAttribute/) | demonstrated | pass | pass | pass | pass | pass |
+| [w3c.HexBinaryElement: HexBinaryElement](https://www.w3.org/2002/ws/databinding/examples/6/09/HexBinaryElement/) | demonstrated | pass | pass | pass | pass | pass |
+| [w3c.HexBinaryAttribute: HexBinaryAttribute](https://www.w3.org/2002/ws/databinding/examples/6/09/HexBinaryAttribute/) | demonstrated | pass | pass | pass | pass | pass |
 | [w3c.Base64BinaryElement: Base64BinaryElement](https://www.w3.org/2002/ws/databinding/examples/6/09/Base64BinaryElement/) | demonstrated | pass | pass | pass | pass | pass |
 | [w3c.Base64BinaryAttribute: Base64BinaryAttribute](https://www.w3.org/2002/ws/databinding/examples/6/09/Base64BinaryAttribute/) | demonstrated | pass | pass | pass | pass | pass |
-| [w3c.AnyURIElement: AnyURIElement](https://www.w3.org/2002/ws/databinding/examples/6/09/AnyURIElement/) | unsupported | unsupported | not-run | not-run | not-run | not-run |
-| [w3c.AnyURIAttribute: AnyURIAttribute](https://www.w3.org/2002/ws/databinding/examples/6/09/AnyURIAttribute/) | unsupported | unsupported | not-run | not-run | not-run | not-run |
+| [w3c.AnyURIElement: AnyURIElement](https://www.w3.org/2002/ws/databinding/examples/6/09/AnyURIElement/) | demonstrated | pass | pass | pass | pass | pass |
+| [w3c.AnyURIAttribute: AnyURIAttribute](https://www.w3.org/2002/ws/databinding/examples/6/09/AnyURIAttribute/) | demonstrated | pass | pass | pass | pass | pass |
 | [w3c.QNameElement: QNameElement](https://www.w3.org/2002/ws/databinding/examples/6/09/QNameElement/) | unsupported | unsupported | not-run | not-run | not-run | not-run |
 | [w3c.QNameAttribute: QNameAttribute](https://www.w3.org/2002/ws/databinding/examples/6/09/QNameAttribute/) | unsupported | unsupported | not-run | not-run | not-run | not-run |
-| [w3c.NormalizedStringElement: NormalizedStringElement](https://www.w3.org/2002/ws/databinding/examples/6/09/NormalizedStringElement/) | unsupported | unsupported | not-run | not-run | not-run | not-run |
-| [w3c.NormalizedStringAttribute: NormalizedStringAttribute](https://www.w3.org/2002/ws/databinding/examples/6/09/NormalizedStringAttribute/) | unsupported | unsupported | not-run | not-run | not-run | not-run |
-| [w3c.TokenElement: TokenElement](https://www.w3.org/2002/ws/databinding/examples/6/09/TokenElement/) | unsupported | unsupported | not-run | not-run | not-run | not-run |
-| [w3c.TokenAttribute: TokenAttribute](https://www.w3.org/2002/ws/databinding/examples/6/09/TokenAttribute/) | unsupported | unsupported | not-run | not-run | not-run | not-run |
-| [w3c.LanguageElement: LanguageElement](https://www.w3.org/2002/ws/databinding/examples/6/09/LanguageElement/) | unsupported | unsupported | not-run | not-run | not-run | not-run |
-| [w3c.LanguageAttribute: LanguageAttribute](https://www.w3.org/2002/ws/databinding/examples/6/09/LanguageAttribute/) | unsupported | unsupported | not-run | not-run | not-run | not-run |
-| [w3c.NMTOKENElement: NMTOKENElement](https://www.w3.org/2002/ws/databinding/examples/6/09/NMTOKENElement/) | unsupported | unsupported | not-run | not-run | not-run | not-run |
-| [w3c.NMTOKENAttribute: NMTOKENAttribute](https://www.w3.org/2002/ws/databinding/examples/6/09/NMTOKENAttribute/) | unsupported | unsupported | not-run | not-run | not-run | not-run |
+| [w3c.NormalizedStringElement: NormalizedStringElement](https://www.w3.org/2002/ws/databinding/examples/6/09/NormalizedStringElement/) | demonstrated | pass | pass | pass | pass | pass |
+| [w3c.NormalizedStringAttribute: NormalizedStringAttribute](https://www.w3.org/2002/ws/databinding/examples/6/09/NormalizedStringAttribute/) | demonstrated | pass | pass | pass | pass | pass |
+| [w3c.TokenElement: TokenElement](https://www.w3.org/2002/ws/databinding/examples/6/09/TokenElement/) | demonstrated | pass | pass | pass | pass | pass |
+| [w3c.TokenAttribute: TokenAttribute](https://www.w3.org/2002/ws/databinding/examples/6/09/TokenAttribute/) | demonstrated | pass | pass | pass | pass | pass |
+| [w3c.LanguageElement: LanguageElement](https://www.w3.org/2002/ws/databinding/examples/6/09/LanguageElement/) | demonstrated | pass | pass | pass | pass | pass |
+| [w3c.LanguageAttribute: LanguageAttribute](https://www.w3.org/2002/ws/databinding/examples/6/09/LanguageAttribute/) | demonstrated | pass | pass | pass | pass | pass |
+| [w3c.NMTOKENElement: NMTOKENElement](https://www.w3.org/2002/ws/databinding/examples/6/09/NMTOKENElement/) | demonstrated | pass | pass | pass | pass | pass |
+| [w3c.NMTOKENAttribute: NMTOKENAttribute](https://www.w3.org/2002/ws/databinding/examples/6/09/NMTOKENAttribute/) | demonstrated | pass | pass | pass | pass | pass |
 | [w3c.NMTOKENSElement: NMTOKENSElement](https://www.w3.org/2002/ws/databinding/examples/6/09/NMTOKENSElement/) | unsupported | unsupported | not-run | not-run | not-run | not-run |
 | [w3c.NMTOKENSAttribute: NMTOKENSAttribute](https://www.w3.org/2002/ws/databinding/examples/6/09/NMTOKENSAttribute/) | unsupported | unsupported | not-run | not-run | not-run | not-run |
-| [w3c.NameElement: NameElement](https://www.w3.org/2002/ws/databinding/examples/6/09/NameElement/) | unsupported | unsupported | not-run | not-run | not-run | not-run |
-| [w3c.NameAttribute: NameAttribute](https://www.w3.org/2002/ws/databinding/examples/6/09/NameAttribute/) | unsupported | unsupported | not-run | not-run | not-run | not-run |
-| [w3c.NCNameElement: NCNameElement](https://www.w3.org/2002/ws/databinding/examples/6/09/NCNameElement/) | unsupported | unsupported | not-run | not-run | not-run | not-run |
-| [w3c.NCNameAttribute: NCNameAttribute](https://www.w3.org/2002/ws/databinding/examples/6/09/NCNameAttribute/) | unsupported | unsupported | not-run | not-run | not-run | not-run |
-| [w3c.IDElement: IDElement](https://www.w3.org/2002/ws/databinding/examples/6/09/IDElement/) | unsupported | unsupported | not-run | not-run | not-run | not-run |
-| [w3c.IDAttribute: IDAttribute](https://www.w3.org/2002/ws/databinding/examples/6/09/IDAttribute/) | unsupported | unsupported | not-run | not-run | not-run | not-run |
-| [w3c.IDREFElement: IDREFElement](https://www.w3.org/2002/ws/databinding/examples/6/09/IDREFElement/) | unsupported | unsupported | not-run | not-run | not-run | not-run |
-| [w3c.IDREFAttribute: IDREFAttribute](https://www.w3.org/2002/ws/databinding/examples/6/09/IDREFAttribute/) | unsupported | unsupported | not-run | not-run | not-run | not-run |
+| [w3c.NameElement: NameElement](https://www.w3.org/2002/ws/databinding/examples/6/09/NameElement/) | demonstrated | pass | pass | pass | pass | pass |
+| [w3c.NameAttribute: NameAttribute](https://www.w3.org/2002/ws/databinding/examples/6/09/NameAttribute/) | demonstrated | pass | pass | pass | pass | pass |
+| [w3c.NCNameElement: NCNameElement](https://www.w3.org/2002/ws/databinding/examples/6/09/NCNameElement/) | demonstrated | pass | pass | pass | pass | pass |
+| [w3c.NCNameAttribute: NCNameAttribute](https://www.w3.org/2002/ws/databinding/examples/6/09/NCNameAttribute/) | demonstrated | pass | pass | pass | pass | pass |
+| [w3c.IDElement: IDElement](https://www.w3.org/2002/ws/databinding/examples/6/09/IDElement/) | demonstrated | pass | pass | pass | pass | pass |
+| [w3c.IDAttribute: IDAttribute](https://www.w3.org/2002/ws/databinding/examples/6/09/IDAttribute/) | demonstrated | pass | pass | pass | pass | pass |
+| [w3c.IDREFElement: IDREFElement](https://www.w3.org/2002/ws/databinding/examples/6/09/IDREFElement/) | demonstrated | pass | pass | pass | pass | pass |
+| [w3c.IDREFAttribute: IDREFAttribute](https://www.w3.org/2002/ws/databinding/examples/6/09/IDREFAttribute/) | demonstrated | pass | pass | pass | pass | pass |
 | [w3c.IDREFSElement: IDREFSElement](https://www.w3.org/2002/ws/databinding/examples/6/09/IDREFSElement/) | unsupported | unsupported | not-run | not-run | not-run | not-run |
 | [w3c.IDREFSAttribute: IDREFSAttribute](https://www.w3.org/2002/ws/databinding/examples/6/09/IDREFSAttribute/) | unsupported | unsupported | not-run | not-run | not-run | not-run |
 | [w3c.ENTITYElement: ENTITYElement](https://www.w3.org/2002/ws/databinding/examples/6/09/ENTITYElement/) | unsupported | unsupported | not-run | not-run | not-run | not-run |
@@ -279,10 +276,10 @@ Catalog: **449 cases**. All execution is offline; no upstream SOAP endpoint is c
 | [w3c.ENTITIESAttribute: ENTITIESAttribute](https://www.w3.org/2002/ws/databinding/examples/6/09/ENTITIESAttribute/) | unsupported | unsupported | not-run | not-run | not-run | not-run |
 | [w3c.IntegerElement: IntegerElement](https://www.w3.org/2002/ws/databinding/examples/6/09/IntegerElement/) | demonstrated | pass | pass | pass | pass | pass |
 | [w3c.IntegerAttribute: IntegerAttribute](https://www.w3.org/2002/ws/databinding/examples/6/09/IntegerAttribute/) | demonstrated | pass | pass | pass | pass | pass |
-| [w3c.NonPositiveIntegerElement: NonPositiveIntegerElement](https://www.w3.org/2002/ws/databinding/examples/6/09/NonPositiveIntegerElement/) | unsupported | unsupported | not-run | not-run | not-run | not-run |
-| [w3c.NonPositiveIntegerAttribute: NonPositiveIntegerAttribute](https://www.w3.org/2002/ws/databinding/examples/6/09/NonPositiveIntegerAttribute/) | unsupported | unsupported | not-run | not-run | not-run | not-run |
-| [w3c.NegativeIntegerElement: NegativeIntegerElement](https://www.w3.org/2002/ws/databinding/examples/6/09/NegativeIntegerElement/) | unsupported | unsupported | not-run | not-run | not-run | not-run |
-| [w3c.NegativeIntegerAttribute: NegativeIntegerAttribute](https://www.w3.org/2002/ws/databinding/examples/6/09/NegativeIntegerAttribute/) | unsupported | unsupported | not-run | not-run | not-run | not-run |
+| [w3c.NonPositiveIntegerElement: NonPositiveIntegerElement](https://www.w3.org/2002/ws/databinding/examples/6/09/NonPositiveIntegerElement/) | demonstrated | pass | pass | pass | pass | pass |
+| [w3c.NonPositiveIntegerAttribute: NonPositiveIntegerAttribute](https://www.w3.org/2002/ws/databinding/examples/6/09/NonPositiveIntegerAttribute/) | demonstrated | pass | pass | pass | pass | pass |
+| [w3c.NegativeIntegerElement: NegativeIntegerElement](https://www.w3.org/2002/ws/databinding/examples/6/09/NegativeIntegerElement/) | demonstrated | pass | pass | pass | pass | pass |
+| [w3c.NegativeIntegerAttribute: NegativeIntegerAttribute](https://www.w3.org/2002/ws/databinding/examples/6/09/NegativeIntegerAttribute/) | demonstrated | pass | pass | pass | pass | pass |
 | [w3c.LongElement: LongElement](https://www.w3.org/2002/ws/databinding/examples/6/09/LongElement/) | demonstrated | pass | pass | pass | pass | pass |
 | [w3c.LongAttribute: LongAttribute](https://www.w3.org/2002/ws/databinding/examples/6/09/LongAttribute/) | demonstrated | pass | pass | pass | pass | pass |
 | [w3c.IntElement: IntElement](https://www.w3.org/2002/ws/databinding/examples/6/09/IntElement/) | demonstrated | pass | pass | pass | pass | pass |
@@ -291,8 +288,8 @@ Catalog: **449 cases**. All execution is offline; no upstream SOAP endpoint is c
 | [w3c.ShortAttribute: ShortAttribute](https://www.w3.org/2002/ws/databinding/examples/6/09/ShortAttribute/) | demonstrated | pass | pass | pass | pass | pass |
 | [w3c.ByteElement: ByteElement](https://www.w3.org/2002/ws/databinding/examples/6/09/ByteElement/) | demonstrated | pass | pass | pass | pass | pass |
 | [w3c.ByteAttribute: ByteAttribute](https://www.w3.org/2002/ws/databinding/examples/6/09/ByteAttribute/) | demonstrated | pass | pass | pass | pass | pass |
-| [w3c.NonNegativeIntegerElement: NonNegativeIntegerElement](https://www.w3.org/2002/ws/databinding/examples/6/09/NonNegativeIntegerElement/) | unsupported | unsupported | not-run | not-run | not-run | not-run |
-| [w3c.NonNegativeIntegerAttribute: NonNegativeIntegerAttribute](https://www.w3.org/2002/ws/databinding/examples/6/09/NonNegativeIntegerAttribute/) | unsupported | unsupported | not-run | not-run | not-run | not-run |
+| [w3c.NonNegativeIntegerElement: NonNegativeIntegerElement](https://www.w3.org/2002/ws/databinding/examples/6/09/NonNegativeIntegerElement/) | demonstrated | pass | pass | pass | pass | pass |
+| [w3c.NonNegativeIntegerAttribute: NonNegativeIntegerAttribute](https://www.w3.org/2002/ws/databinding/examples/6/09/NonNegativeIntegerAttribute/) | demonstrated | pass | pass | pass | pass | pass |
 | [w3c.UnsignedLongElement: UnsignedLongElement](https://www.w3.org/2002/ws/databinding/examples/6/09/UnsignedLongElement/) | demonstrated | pass | pass | pass | pass | pass |
 | [w3c.UnsignedLongAttribute: UnsignedLongAttribute](https://www.w3.org/2002/ws/databinding/examples/6/09/UnsignedLongAttribute/) | demonstrated | pass | pass | pass | pass | pass |
 | [w3c.UnsignedIntElement: UnsignedIntElement](https://www.w3.org/2002/ws/databinding/examples/6/09/UnsignedIntElement/) | demonstrated | pass | pass | pass | pass | pass |
@@ -301,11 +298,11 @@ Catalog: **449 cases**. All execution is offline; no upstream SOAP endpoint is c
 | [w3c.UnsignedShortAttribute: UnsignedShortAttribute](https://www.w3.org/2002/ws/databinding/examples/6/09/UnsignedShortAttribute/) | demonstrated | pass | pass | pass | pass | pass |
 | [w3c.UnsignedByteElement: UnsignedByteElement](https://www.w3.org/2002/ws/databinding/examples/6/09/UnsignedByteElement/) | demonstrated | pass | pass | pass | pass | pass |
 | [w3c.UnsignedByteAttribute: UnsignedByteAttribute](https://www.w3.org/2002/ws/databinding/examples/6/09/UnsignedByteAttribute/) | demonstrated | pass | pass | pass | pass | pass |
-| [w3c.PositiveIntegerElement: PositiveIntegerElement](https://www.w3.org/2002/ws/databinding/examples/6/09/PositiveIntegerElement/) | unsupported | unsupported | not-run | not-run | not-run | not-run |
-| [w3c.PositiveIntegerAttribute: PositiveIntegerAttribute](https://www.w3.org/2002/ws/databinding/examples/6/09/PositiveIntegerAttribute/) | unsupported | unsupported | not-run | not-run | not-run | not-run |
+| [w3c.PositiveIntegerElement: PositiveIntegerElement](https://www.w3.org/2002/ws/databinding/examples/6/09/PositiveIntegerElement/) | demonstrated | pass | pass | pass | pass | pass |
+| [w3c.PositiveIntegerAttribute: PositiveIntegerAttribute](https://www.w3.org/2002/ws/databinding/examples/6/09/PositiveIntegerAttribute/) | demonstrated | pass | pass | pass | pass | pass |
 | [w3c.GlobalSimpleType: GlobalSimpleType](https://www.w3.org/2002/ws/databinding/examples/6/09/GlobalSimpleType/) | demonstrated | pass | pass | pass | pass | pass |
 | [w3c.StringEnumerationType: StringEnumerationType](https://www.w3.org/2002/ws/databinding/examples/6/09/StringEnumerationType/) | demonstrated | pass | pass | pass | pass | pass |
-| [w3c.NMTOKENEnumerationType: NMTOKENEnumerationType](https://www.w3.org/2002/ws/databinding/examples/6/09/NMTOKENEnumerationType/) | unsupported | unsupported | not-run | not-run | not-run | not-run |
+| [w3c.NMTOKENEnumerationType: NMTOKENEnumerationType](https://www.w3.org/2002/ws/databinding/examples/6/09/NMTOKENEnumerationType/) | demonstrated | pass | pass | pass | pass | pass |
 | [w3c.IntEnumerationType: IntEnumerationType](https://www.w3.org/2002/ws/databinding/examples/6/09/IntEnumerationType/) | demonstrated | pass | pass | pass | pass | pass |
 | [w3c.ShortEnumerationType: ShortEnumerationType](https://www.w3.org/2002/ws/databinding/examples/6/09/ShortEnumerationType/) | demonstrated | pass | pass | pass | pass | pass |
 | [w3c.LongEnumerationType: LongEnumerationType](https://www.w3.org/2002/ws/databinding/examples/6/09/LongEnumerationType/) | demonstrated | pass | pass | pass | pass | pass |
@@ -313,12 +310,12 @@ Catalog: **449 cases**. All execution is offline; no upstream SOAP endpoint is c
 | [w3c.IntegerEnumerationType: IntegerEnumerationType](https://www.w3.org/2002/ws/databinding/examples/6/09/IntegerEnumerationType/) | demonstrated | pass | pass | pass | pass | pass |
 | [w3c.DecimalEnumerationType: DecimalEnumerationType](https://www.w3.org/2002/ws/databinding/examples/6/09/DecimalEnumerationType/) | demonstrated | pass | pass | pass | pass | pass |
 | [w3c.FloatEnumerationType: FloatEnumerationType](https://www.w3.org/2002/ws/databinding/examples/6/09/FloatEnumerationType/) | demonstrated | pass | pass | pass | pass | pass |
-| [w3c.NonNegativeIntegerEnumerationType: NonNegativeIntegerEnumerationType](https://www.w3.org/2002/ws/databinding/examples/6/09/NonNegativeIntegerEnumerationType/) | unsupported | unsupported | not-run | not-run | not-run | not-run |
-| [w3c.PositiveIntegerEnumerationType: PositiveIntegerEnumerationType](https://www.w3.org/2002/ws/databinding/examples/6/09/PositiveIntegerEnumerationType/) | unsupported | unsupported | not-run | not-run | not-run | not-run |
+| [w3c.NonNegativeIntegerEnumerationType: NonNegativeIntegerEnumerationType](https://www.w3.org/2002/ws/databinding/examples/6/09/NonNegativeIntegerEnumerationType/) | demonstrated | pass | pass | pass | pass | pass |
+| [w3c.PositiveIntegerEnumerationType: PositiveIntegerEnumerationType](https://www.w3.org/2002/ws/databinding/examples/6/09/PositiveIntegerEnumerationType/) | demonstrated | pass | pass | pass | pass | pass |
 | [w3c.UnsignedLongEnumerationType: UnsignedLongEnumerationType](https://www.w3.org/2002/ws/databinding/examples/6/09/UnsignedLongEnumerationType/) | demonstrated | pass | pass | pass | pass | pass |
 | [w3c.UnsignedIntEnumerationType: UnsignedIntEnumerationType](https://www.w3.org/2002/ws/databinding/examples/6/09/UnsignedIntEnumerationType/) | demonstrated | pass | pass | pass | pass | pass |
 | [w3c.UnsignedShortEnumerationType: UnsignedShortEnumerationType](https://www.w3.org/2002/ws/databinding/examples/6/09/UnsignedShortEnumerationType/) | demonstrated | pass | pass | pass | pass | pass |
-| [w3c.TokenEnumerationType: TokenEnumerationType](https://www.w3.org/2002/ws/databinding/examples/6/09/TokenEnumerationType/) | unsupported | unsupported | not-run | not-run | not-run | not-run |
+| [w3c.TokenEnumerationType: TokenEnumerationType](https://www.w3.org/2002/ws/databinding/examples/6/09/TokenEnumerationType/) | demonstrated | pass | pass | pass | pass | pass |
 | [w3c.ComplexTypeSequence: ComplexTypeSequence](https://www.w3.org/2002/ws/databinding/examples/6/09/ComplexTypeSequence/) | demonstrated | pass | pass | pass | pass | pass |
 | [w3c.ComplexTypeOnlyAttributes: ComplexTypeOnlyAttributes](https://www.w3.org/2002/ws/databinding/examples/6/09/ComplexTypeOnlyAttributes/) | demonstrated | pass | pass | pass | pass | pass |
 | [w3c.ComplexTypeAll: ComplexTypeAll](https://www.w3.org/2002/ws/databinding/examples/6/09/ComplexTypeAll/) | unsupported | unsupported | not-run | not-run | not-run | not-run |
@@ -351,11 +348,11 @@ Catalog: **449 cases**. All execution is offline; no upstream SOAP endpoint is c
 | [w3c.GlobalElementChoice: GlobalElementChoice](https://www.w3.org/2002/ws/databinding/examples/6/09/GlobalElementChoice/) | unsupported | unsupported | not-run | not-run | not-run | not-run |
 | [w3c.NestedSequenceElementList: NestedSequenceElementList](https://www.w3.org/2002/ws/databinding/examples/6/09/NestedSequenceElementList/) | demonstrated | pass | pass | pass | pass | pass |
 | [w3c.MixedContentType: MixedContentType](https://www.w3.org/2002/ws/databinding/examples/6/09/MixedContentType/) | unsupported | unsupported | not-run | not-run | not-run | not-run |
-| [w3c.StringSimpleTypePattern: StringSimpleTypePattern](https://www.w3.org/2002/ws/databinding/examples/6/09/StringSimpleTypePattern/) | unsupported | unsupported | not-run | not-run | not-run | not-run |
+| [w3c.StringSimpleTypePattern: StringSimpleTypePattern](https://www.w3.org/2002/ws/databinding/examples/6/09/StringSimpleTypePattern/) | demonstrated | pass | pass | pass | pass | pass |
 | [w3c.IntSimpleTypePattern: IntSimpleTypePattern](https://www.w3.org/2002/ws/databinding/examples/6/09/IntSimpleTypePattern/) | unsupported | unsupported | not-run | not-run | not-run | not-run |
 | [w3c.IntegerSimpleTypePattern: IntegerSimpleTypePattern](https://www.w3.org/2002/ws/databinding/examples/6/09/IntegerSimpleTypePattern/) | unsupported | unsupported | not-run | not-run | not-run | not-run |
 | [w3c.LongSimpleTypePattern: LongSimpleTypePattern](https://www.w3.org/2002/ws/databinding/examples/6/09/LongSimpleTypePattern/) | unsupported | unsupported | not-run | not-run | not-run | not-run |
-| [w3c.DecimalSimpleTypePattern: DecimalSimpleTypePattern](https://www.w3.org/2002/ws/databinding/examples/6/09/DecimalSimpleTypePattern/) | unsupported | unsupported | not-run | not-run | not-run | not-run |
+| [w3c.DecimalSimpleTypePattern: DecimalSimpleTypePattern](https://www.w3.org/2002/ws/databinding/examples/6/09/DecimalSimpleTypePattern/) | demonstrated | pass | pass | pass | pass | pass |
 | [w3c.FloatSimpleTypePattern: FloatSimpleTypePattern](https://www.w3.org/2002/ws/databinding/examples/6/09/FloatSimpleTypePattern/) | unsupported | unsupported | not-run | not-run | not-run | not-run |
 | [w3c.DoubleSimpleTypePattern: DoubleSimpleTypePattern](https://www.w3.org/2002/ws/databinding/examples/6/09/DoubleSimpleTypePattern/) | unsupported | unsupported | not-run | not-run | not-run | not-run |
 | [w3c.ShortSimpleTypePattern: ShortSimpleTypePattern](https://www.w3.org/2002/ws/databinding/examples/6/09/ShortSimpleTypePattern/) | unsupported | unsupported | not-run | not-run | not-run | not-run |
@@ -364,14 +361,14 @@ Catalog: **449 cases**. All execution is offline; no upstream SOAP endpoint is c
 | [w3c.UnsignedLongSimpleTypePattern: UnsignedLongSimpleTypePattern](https://www.w3.org/2002/ws/databinding/examples/6/09/UnsignedLongSimpleTypePattern/) | unsupported | unsupported | not-run | not-run | not-run | not-run |
 | [w3c.UnsignedIntSimpleTypePattern: UnsignedIntSimpleTypePattern](https://www.w3.org/2002/ws/databinding/examples/6/09/UnsignedIntSimpleTypePattern/) | unsupported | unsupported | not-run | not-run | not-run | not-run |
 | [w3c.UnsignedShortSimpleTypePattern: UnsignedShortSimpleTypePattern](https://www.w3.org/2002/ws/databinding/examples/6/09/UnsignedShortSimpleTypePattern/) | unsupported | unsupported | not-run | not-run | not-run | not-run |
-| [w3c.DateSimpleTypePattern: DateSimpleTypePattern](https://www.w3.org/2002/ws/databinding/examples/6/09/DateSimpleTypePattern/) | unsupported | unsupported | not-run | not-run | not-run | not-run |
-| [w3c.RestrictedMinInclusive: RestrictedMinInclusive](https://www.w3.org/2002/ws/databinding/examples/6/09/RestrictedMinInclusive/) | unsupported | unsupported | not-run | not-run | not-run | not-run |
-| [w3c.RestrictedMaxInclusive: RestrictedMaxInclusive](https://www.w3.org/2002/ws/databinding/examples/6/09/RestrictedMaxInclusive/) | unsupported | unsupported | not-run | not-run | not-run | not-run |
-| [w3c.RestrictedMinExclusive: RestrictedMinExclusive](https://www.w3.org/2002/ws/databinding/examples/6/09/RestrictedMinExclusive/) | unsupported | unsupported | not-run | not-run | not-run | not-run |
-| [w3c.RestrictedMaxExclusive: RestrictedMaxExclusive](https://www.w3.org/2002/ws/databinding/examples/6/09/RestrictedMaxExclusive/) | unsupported | unsupported | not-run | not-run | not-run | not-run |
-| [w3c.RestrictedLength: RestrictedLength](https://www.w3.org/2002/ws/databinding/examples/6/09/RestrictedLength/) | unsupported | unsupported | not-run | not-run | not-run | not-run |
-| [w3c.RestrictedMaxLength: RestrictedMaxLength](https://www.w3.org/2002/ws/databinding/examples/6/09/RestrictedMaxLength/) | unsupported | unsupported | not-run | not-run | not-run | not-run |
-| [w3c.RestrictedMinLength: RestrictedMinLength](https://www.w3.org/2002/ws/databinding/examples/6/09/RestrictedMinLength/) | unsupported | unsupported | not-run | not-run | not-run | not-run |
+| [w3c.DateSimpleTypePattern: DateSimpleTypePattern](https://www.w3.org/2002/ws/databinding/examples/6/09/DateSimpleTypePattern/) | demonstrated | pass | pass | pass | pass | pass |
+| [w3c.RestrictedMinInclusive: RestrictedMinInclusive](https://www.w3.org/2002/ws/databinding/examples/6/09/RestrictedMinInclusive/) | demonstrated | pass | pass | pass | pass | pass |
+| [w3c.RestrictedMaxInclusive: RestrictedMaxInclusive](https://www.w3.org/2002/ws/databinding/examples/6/09/RestrictedMaxInclusive/) | demonstrated | pass | pass | pass | pass | pass |
+| [w3c.RestrictedMinExclusive: RestrictedMinExclusive](https://www.w3.org/2002/ws/databinding/examples/6/09/RestrictedMinExclusive/) | demonstrated | pass | pass | pass | pass | pass |
+| [w3c.RestrictedMaxExclusive: RestrictedMaxExclusive](https://www.w3.org/2002/ws/databinding/examples/6/09/RestrictedMaxExclusive/) | demonstrated | pass | pass | pass | pass | pass |
+| [w3c.RestrictedLength: RestrictedLength](https://www.w3.org/2002/ws/databinding/examples/6/09/RestrictedLength/) | demonstrated | pass | pass | pass | pass | pass |
+| [w3c.RestrictedMaxLength: RestrictedMaxLength](https://www.w3.org/2002/ws/databinding/examples/6/09/RestrictedMaxLength/) | demonstrated | pass | pass | pass | pass | pass |
+| [w3c.RestrictedMinLength: RestrictedMinLength](https://www.w3.org/2002/ws/databinding/examples/6/09/RestrictedMinLength/) | demonstrated | pass | pass | pass | pass | pass |
 | [w3c.AnyAttributeStrict: AnyAttributeStrict](https://www.w3.org/2002/ws/databinding/examples/6/09/AnyAttributeStrict/) | unsupported | unsupported | not-run | not-run | not-run | not-run |
 | [w3c.AnyAttributeSkip: AnyAttributeSkip](https://www.w3.org/2002/ws/databinding/examples/6/09/AnyAttributeSkip/) | unsupported | unsupported | not-run | not-run | not-run | not-run |
 | [w3c.AnyAttributeLax: AnyAttributeLax](https://www.w3.org/2002/ws/databinding/examples/6/09/AnyAttributeLax/) | unsupported | unsupported | not-run | not-run | not-run | not-run |
@@ -382,9 +379,9 @@ Catalog: **449 cases**. All execution is offline; no upstream SOAP endpoint is c
 | [w3c.ExtendedSequenceLax: ExtendedSequenceLax](https://www.w3.org/2002/ws/databinding/examples/6/09/ExtendedSequenceLax/) | unsupported | unsupported | not-run | not-run | not-run | not-run |
 | [w3c.ExtendedSequenceSkip: ExtendedSequenceSkip](https://www.w3.org/2002/ws/databinding/examples/6/09/ExtendedSequenceSkip/) | unsupported | unsupported | not-run | not-run | not-run | not-run |
 | [w3c.ElementTypeDefaultNamespace: ElementTypeDefaultNamespace](https://www.w3.org/2002/ws/databinding/examples/6/09/ElementTypeDefaultNamespace/) | demonstrated | pass | pass | pass | pass | pass |
-| [w3c.RestrictedStringMinLength: RestrictedStringMinLength](https://www.w3.org/2002/ws/databinding/examples/6/09/RestrictedStringMinLength/) | unsupported | unsupported | not-run | not-run | not-run | not-run |
-| [w3c.RestrictedStringMaxLength: RestrictedStringMaxLength](https://www.w3.org/2002/ws/databinding/examples/6/09/RestrictedStringMaxLength/) | unsupported | unsupported | not-run | not-run | not-run | not-run |
-| [w3c.RestrictedStringMinMaxLength: RestrictedStringMinMaxLength](https://www.w3.org/2002/ws/databinding/examples/6/09/RestrictedStringMinMaxLength/) | unsupported | unsupported | not-run | not-run | not-run | not-run |
+| [w3c.RestrictedStringMinLength: RestrictedStringMinLength](https://www.w3.org/2002/ws/databinding/examples/6/09/RestrictedStringMinLength/) | demonstrated | pass | pass | pass | pass | pass |
+| [w3c.RestrictedStringMaxLength: RestrictedStringMaxLength](https://www.w3.org/2002/ws/databinding/examples/6/09/RestrictedStringMaxLength/) | demonstrated | pass | pass | pass | pass | pass |
+| [w3c.RestrictedStringMinMaxLength: RestrictedStringMinMaxLength](https://www.w3.org/2002/ws/databinding/examples/6/09/RestrictedStringMinMaxLength/) | demonstrated | pass | pass | pass | pass | pass |
 | [w3c.BareVector: BareVector](https://www.w3.org/2002/ws/databinding/examples/6/09/BareVector/) | demonstrated | pass | pass | pass | pass | pass |
 | [w3c.ComplexTypeSequenceExtension: ComplexTypeSequenceExtension](https://www.w3.org/2002/ws/databinding/examples/6/09/ComplexTypeSequenceExtension/) | unsupported | unsupported | not-run | not-run | not-run | not-run |
 | [w3c.TypeSubstitutionUsingXsiType: TypeSubstitutionUsingXsiType](https://www.w3.org/2002/ws/databinding/examples/6/09/TypeSubstitutionUsingXsiType/) | failed | pass | pass | pass | pass | failed |
@@ -407,8 +404,8 @@ Catalog: **449 cases**. All execution is offline; no upstream SOAP endpoint is c
 | [w3c.SequenceMaxOccursFinite: SequenceMaxOccursFinite](https://www.w3.org/2002/ws/databinding/examples/6/09/SequenceMaxOccursFinite/) | unsupported | unsupported | not-run | not-run | not-run | not-run |
 | [w3c.SequenceMinOccurs0: SequenceMinOccurs0](https://www.w3.org/2002/ws/databinding/examples/6/09/SequenceMinOccurs0/) | unsupported | unsupported | not-run | not-run | not-run | not-run |
 | [w3c.SequenceSequenceElement: SequenceSequenceElement](https://www.w3.org/2002/ws/databinding/examples/6/09/SequenceSequenceElement/) | unsupported | unsupported | not-run | not-run | not-run | not-run |
-| [w3c.DecimalSimpleTypeTotalDigits: DecimalSimpleTypeTotalDigits](https://www.w3.org/2002/ws/databinding/examples/6/09/DecimalSimpleTypeTotalDigits/) | unsupported | unsupported | not-run | not-run | not-run | not-run |
-| [w3c.DecimalSimpleTypeFractionDigits: DecimalSimpleTypeFractionDigits](https://www.w3.org/2002/ws/databinding/examples/6/09/DecimalSimpleTypeFractionDigits/) | unsupported | unsupported | not-run | not-run | not-run | not-run |
+| [w3c.DecimalSimpleTypeTotalDigits: DecimalSimpleTypeTotalDigits](https://www.w3.org/2002/ws/databinding/examples/6/09/DecimalSimpleTypeTotalDigits/) | demonstrated | pass | pass | pass | pass | pass |
+| [w3c.DecimalSimpleTypeFractionDigits: DecimalSimpleTypeFractionDigits](https://www.w3.org/2002/ws/databinding/examples/6/09/DecimalSimpleTypeFractionDigits/) | demonstrated | pass | pass | pass | pass | pass |
 | [w3c.AttributeTypeReference: AttributeTypeReference](https://www.w3.org/2002/ws/databinding/examples/6/09/AttributeTypeReference/) | demonstrated | pass | pass | pass | pass | pass |
 | [w3c.ElementTypeReference: ElementTypeReference](https://www.w3.org/2002/ws/databinding/examples/6/09/ElementTypeReference/) | demonstrated | pass | pass | pass | pass | pass |
 | [w3c.LocalElementComplexType: LocalElementComplexType](https://www.w3.org/2002/ws/databinding/examples/6/09/LocalElementComplexType/) | demonstrated | pass | pass | pass | pass | pass |
@@ -438,7 +435,7 @@ Catalog: **449 cases**. All execution is offline; no upstream SOAP endpoint is c
 | [w3c.SequenceChoice: SequenceChoice](https://www.w3.org/2002/ws/databinding/examples/6/09/SequenceChoice/) | unsupported | unsupported | not-run | not-run | not-run | not-run |
 | [w3c.ElementGroup: ElementGroup](https://www.w3.org/2002/ws/databinding/examples/6/09/ElementGroup/) | unsupported | unsupported | not-run | not-run | not-run | not-run |
 | [w3c.Unique: Unique](https://www.w3.org/2002/ws/databinding/examples/6/09/Unique/) | unsupported | unsupported | not-run | not-run | not-run | not-run |
-| [w3c.TokenSimpleTypePattern: TokenSimpleTypePattern](https://www.w3.org/2002/ws/databinding/examples/6/09/TokenSimpleTypePattern/) | unsupported | unsupported | not-run | not-run | not-run | not-run |
+| [w3c.TokenSimpleTypePattern: TokenSimpleTypePattern](https://www.w3.org/2002/ws/databinding/examples/6/09/TokenSimpleTypePattern/) | demonstrated | pass | pass | pass | pass | pass |
 | [w3c.AppinfoElement: AppinfoElement](https://www.w3.org/2002/ws/databinding/examples/6/09/AppinfoElement/) | demonstrated | pass | pass | pass | pass | pass |
 | [w3c.ComplexTypeOnlyAttributeGroup: ComplexTypeOnlyAttributeGroup](https://www.w3.org/2002/ws/databinding/examples/6/09/ComplexTypeOnlyAttributeGroup/) | unsupported | unsupported | not-run | not-run | not-run | not-run |
 | [w3c.SubstitutionGroup: SubstitutionGroup](https://www.w3.org/2002/ws/databinding/examples/6/09/SubstitutionGroup/) | failed | pass | pass | pass | pass | failed |
@@ -454,11 +451,11 @@ Catalog: **449 cases**. All execution is offline; no upstream SOAP endpoint is c
 | [w3c.AnyAttributeOtherSkip: AnyAttributeOtherSkip](https://www.w3.org/2002/ws/databinding/examples/6/09/AnyAttributeOtherSkip/) | unsupported | unsupported | not-run | not-run | not-run | not-run |
 | [w3c.GlobalElementAbstract: GlobalElementAbstract](https://www.w3.org/2002/ws/databinding/examples/6/09/GlobalElementAbstract/) | unsupported | unsupported | not-run | not-run | not-run | not-run |
 | [w3c.SimpleTypeEnumerationType: SimpleTypeEnumerationType](https://www.w3.org/2002/ws/databinding/examples/6/09/SimpleTypeEnumerationType/) | demonstrated | pass | pass | pass | pass | pass |
-| [w3c.LanguageEnumerationType: LanguageEnumerationType](https://www.w3.org/2002/ws/databinding/examples/6/09/LanguageEnumerationType/) | unsupported | unsupported | not-run | not-run | not-run | not-run |
+| [w3c.LanguageEnumerationType: LanguageEnumerationType](https://www.w3.org/2002/ws/databinding/examples/6/09/LanguageEnumerationType/) | demonstrated | pass | pass | pass | pass | pass |
 | [w3c.ElementReferenceUnqualified: ElementReferenceUnqualified](https://www.w3.org/2002/ws/databinding/examples/6/09/ElementReferenceUnqualified/) | demonstrated | pass | pass | pass | pass | pass |
 | [w3c.ElementTypeReferenceUnqualified: ElementTypeReferenceUnqualified](https://www.w3.org/2002/ws/databinding/examples/6/09/ElementTypeReferenceUnqualified/) | demonstrated | pass | pass | pass | pass | pass |
 | [w3c.AttributeReferenceUnqualified: AttributeReferenceUnqualified](https://www.w3.org/2002/ws/databinding/examples/6/09/AttributeReferenceUnqualified/) | unsupported | unsupported | not-run | not-run | not-run | not-run |
-| [w3c.AttributeTypeReferenceUnqualified: AttributeTypeReferenceUnqualified](https://www.w3.org/2002/ws/databinding/examples/6/09/AttributeTypeReferenceUnqualified/) | unsupported | unsupported | not-run | not-run | not-run | not-run |
+| [w3c.AttributeTypeReferenceUnqualified: AttributeTypeReferenceUnqualified](https://www.w3.org/2002/ws/databinding/examples/6/09/AttributeTypeReferenceUnqualified/) | demonstrated | pass | pass | pass | pass | pass |
 | [w3c.GlobalAttribute: GlobalAttribute](https://www.w3.org/2002/ws/databinding/examples/6/09/GlobalAttribute/) | unsupported | unsupported | not-run | not-run | not-run | not-run |
 | [w3c.GlobalAttributeSimpleType: GlobalAttributeSimpleType](https://www.w3.org/2002/ws/databinding/examples/6/09/GlobalAttributeSimpleType/) | unsupported | unsupported | not-run | not-run | not-run | not-run |
 | [w3c.GlobalAttributeUnqualifiedType: GlobalAttributeUnqualifiedType](https://www.w3.org/2002/ws/databinding/examples/6/09/GlobalAttributeUnqualifiedType/) | unsupported | unsupported | not-run | not-run | not-run | not-run |
@@ -468,12 +465,12 @@ Catalog: **449 cases**. All execution is offline; no upstream SOAP endpoint is c
 | [w3c.GlobalElementSequenceAny: GlobalElementSequenceAny](https://www.w3.org/2002/ws/databinding/examples/6/09/GlobalElementSequenceAny/) | unsupported | unsupported | not-run | not-run | not-run | not-run |
 | [w3c.GlobalElementSimpleType: GlobalElementSimpleType](https://www.w3.org/2002/ws/databinding/examples/6/09/GlobalElementSimpleType/) | demonstrated | pass | pass | pass | pass | pass |
 | [w3c.GlobalElementUnqualifiedType: GlobalElementUnqualifiedType](https://www.w3.org/2002/ws/databinding/examples/6/09/GlobalElementUnqualifiedType/) | demonstrated | pass | pass | pass | pass | pass |
-| [w3c.GYearSimpleTypePattern: GYearSimpleTypePattern](https://www.w3.org/2002/ws/databinding/examples/6/09/GYearSimpleTypePattern/) | unsupported | unsupported | not-run | not-run | not-run | not-run |
-| [w3c.GMonthSimpleTypePattern: GMonthSimpleTypePattern](https://www.w3.org/2002/ws/databinding/examples/6/09/GMonthSimpleTypePattern/) | unsupported | unsupported | not-run | not-run | not-run | not-run |
-| [w3c.GDaySimpleTypePattern: GDaySimpleTypePattern](https://www.w3.org/2002/ws/databinding/examples/6/09/GDaySimpleTypePattern/) | unsupported | unsupported | not-run | not-run | not-run | not-run |
-| [w3c.GYearMonthSimpleTypePattern: GYearMonthSimpleTypePattern](https://www.w3.org/2002/ws/databinding/examples/6/09/GYearMonthSimpleTypePattern/) | unsupported | unsupported | not-run | not-run | not-run | not-run |
-| [w3c.GMonthDaySimpleTypePattern: GMonthDaySimpleTypePattern](https://www.w3.org/2002/ws/databinding/examples/6/09/GMonthDaySimpleTypePattern/) | unsupported | unsupported | not-run | not-run | not-run | not-run |
-| [w3c.SimpleTypeRenamed: SimpleTypeRenamed](https://www.w3.org/2002/ws/databinding/examples/6/09/SimpleTypeRenamed/) | unsupported | unsupported | not-run | not-run | not-run | not-run |
+| [w3c.GYearSimpleTypePattern: GYearSimpleTypePattern](https://www.w3.org/2002/ws/databinding/examples/6/09/GYearSimpleTypePattern/) | demonstrated | pass | pass | pass | pass | pass |
+| [w3c.GMonthSimpleTypePattern: GMonthSimpleTypePattern](https://www.w3.org/2002/ws/databinding/examples/6/09/GMonthSimpleTypePattern/) | demonstrated | pass | pass | pass | pass | pass |
+| [w3c.GDaySimpleTypePattern: GDaySimpleTypePattern](https://www.w3.org/2002/ws/databinding/examples/6/09/GDaySimpleTypePattern/) | demonstrated | pass | pass | pass | pass | pass |
+| [w3c.GYearMonthSimpleTypePattern: GYearMonthSimpleTypePattern](https://www.w3.org/2002/ws/databinding/examples/6/09/GYearMonthSimpleTypePattern/) | demonstrated | pass | pass | pass | pass | pass |
+| [w3c.GMonthDaySimpleTypePattern: GMonthDaySimpleTypePattern](https://www.w3.org/2002/ws/databinding/examples/6/09/GMonthDaySimpleTypePattern/) | demonstrated | pass | pass | pass | pass | pass |
+| [w3c.SimpleTypeRenamed: SimpleTypeRenamed](https://www.w3.org/2002/ws/databinding/examples/6/09/SimpleTypeRenamed/) | demonstrated | pass | pass | pass | pass | pass |
 | [w3c.LocalElementSimpleType: LocalElementSimpleType](https://www.w3.org/2002/ws/databinding/examples/6/09/LocalElementSimpleType/) | demonstrated | pass | pass | pass | pass | pass |
 | [w3c.LocalAttributeSimpleType: LocalAttributeSimpleType](https://www.w3.org/2002/ws/databinding/examples/6/09/LocalAttributeSimpleType/) | demonstrated | pass | pass | pass | pass | pass |
 | [w3c.ExtendedSequenceStrictAny: ExtendedSequenceStrictAny](https://www.w3.org/2002/ws/databinding/examples/6/09/ExtendedSequenceStrictAny/) | unsupported | unsupported | not-run | not-run | not-run | not-run |
@@ -496,14 +493,14 @@ Catalog: **449 cases**. All execution is offline; no upstream SOAP endpoint is c
 | [w3c.UnionSimpleAndMemberTypes: UnionSimpleAndMemberTypes](https://www.w3.org/2002/ws/databinding/examples/6/09/UnionSimpleAndMemberTypes/) | unsupported | unsupported | not-run | not-run | not-run | not-run |
 | [w3c.ElementFixed: ElementFixed](https://www.w3.org/2002/ws/databinding/examples/6/09/ElementFixed/) | unsupported | unsupported | not-run | not-run | not-run | not-run |
 | [w3c.GlobalElementComplexType: GlobalElementComplexType](https://www.w3.org/2002/ws/databinding/examples/6/09/GlobalElementComplexType/) | demonstrated | pass | pass | pass | pass | pass |
-| [w3c.RestrictedPattern: RestrictedPattern](https://www.w3.org/2002/ws/databinding/examples/6/09/RestrictedPattern/) | unsupported | unsupported | not-run | not-run | not-run | not-run |
+| [w3c.RestrictedPattern: RestrictedPattern](https://www.w3.org/2002/ws/databinding/examples/6/09/RestrictedPattern/) | demonstrated | pass | pass | pass | pass | pass |
 | [w3c.RestrictedSimpleContent: RestrictedSimpleContent](https://www.w3.org/2002/ws/databinding/examples/6/09/RestrictedSimpleContent/) | unsupported | unsupported | not-run | not-run | not-run | not-run |
 | [w3c.AttributeProhibited: AttributeProhibited](https://www.w3.org/2002/ws/databinding/examples/6/09/AttributeProhibited/) | unsupported | unsupported | not-run | not-run | not-run | not-run |
 | [w3c.ComplexTypeChoiceExtension: ComplexTypeChoiceExtension](https://www.w3.org/2002/ws/databinding/examples/6/09/ComplexTypeChoiceExtension/) | unsupported | unsupported | not-run | not-run | not-run | not-run |
 | [w3c.ComplexTypeAttributeGroupExtension: ComplexTypeAttributeGroupExtension](https://www.w3.org/2002/ws/databinding/examples/6/09/ComplexTypeAttributeGroupExtension/) | unsupported | unsupported | not-run | not-run | not-run | not-run |
-| [w3c.RestrictedWhitespacePreserve: RestrictedWhitespacePreserve](https://www.w3.org/2002/ws/databinding/examples/6/09/RestrictedWhitespacePreserve/) | unsupported | unsupported | not-run | not-run | not-run | not-run |
-| [w3c.RestrictedWhitespaceCollapse: RestrictedWhitespaceCollapse](https://www.w3.org/2002/ws/databinding/examples/6/09/RestrictedWhitespaceCollapse/) | unsupported | unsupported | not-run | not-run | not-run | not-run |
-| [w3c.RestrictedWhitespaceReplace: RestrictedWhitespaceReplace](https://www.w3.org/2002/ws/databinding/examples/6/09/RestrictedWhitespaceReplace/) | unsupported | unsupported | not-run | not-run | not-run | not-run |
+| [w3c.RestrictedWhitespacePreserve: RestrictedWhitespacePreserve](https://www.w3.org/2002/ws/databinding/examples/6/09/RestrictedWhitespacePreserve/) | demonstrated | pass | pass | pass | pass | pass |
+| [w3c.RestrictedWhitespaceCollapse: RestrictedWhitespaceCollapse](https://www.w3.org/2002/ws/databinding/examples/6/09/RestrictedWhitespaceCollapse/) | demonstrated | pass | pass | pass | pass | pass |
+| [w3c.RestrictedWhitespaceReplace: RestrictedWhitespaceReplace](https://www.w3.org/2002/ws/databinding/examples/6/09/RestrictedWhitespaceReplace/) | demonstrated | pass | pass | pass | pass | pass |
 | [w3c.XmlLang: XmlLang](https://www.w3.org/2002/ws/databinding/examples/6/09/XmlLang/) | demonstrated | pass | pass | pass | pass | pass |
 | [w3c.ComplexTypeAttributeRestriction: ComplexTypeAttributeRestriction](https://www.w3.org/2002/ws/databinding/examples/6/09/ComplexTypeAttributeRestriction/) | unsupported | unsupported | not-run | not-run | not-run | not-run |
 | [w3c.ComplexTypeSequenceRestriction: ComplexTypeSequenceRestriction](https://www.w3.org/2002/ws/databinding/examples/6/09/ComplexTypeSequenceRestriction/) | unsupported | unsupported | not-run | not-run | not-run | not-run |
@@ -513,7 +510,7 @@ Catalog: **449 cases**. All execution is offline; no upstream SOAP endpoint is c
 | [w3c.AttributeGroupAnyAttribute: AttributeGroupAnyAttribute](https://www.w3.org/2002/ws/databinding/examples/6/09/AttributeGroupAnyAttribute/) | unsupported | unsupported | not-run | not-run | not-run | not-run |
 | [w3c.ElementKey: ElementKey](https://www.w3.org/2002/ws/databinding/examples/6/09/ElementKey/) | unsupported | unsupported | not-run | not-run | not-run | not-run |
 | [w3c.AnyAttributeNamespacedFinite: AnyAttributeNamespacedFinite](https://www.w3.org/2002/ws/databinding/examples/6/09/AnyAttributeNamespacedFinite/) | unsupported | unsupported | not-run | not-run | not-run | not-run |
-| [w3c.AnyURIEnumerationType: AnyURIEnumerationType](https://www.w3.org/2002/ws/databinding/examples/6/09/AnyURIEnumerationType/) | unsupported | unsupported | not-run | not-run | not-run | not-run |
+| [w3c.AnyURIEnumerationType: AnyURIEnumerationType](https://www.w3.org/2002/ws/databinding/examples/6/09/AnyURIEnumerationType/) | demonstrated | pass | pass | pass | pass | pass |
 | [w3c.QNameEnumerationType: QNameEnumerationType](https://www.w3.org/2002/ws/databinding/examples/6/09/QNameEnumerationType/) | unsupported | unsupported | not-run | not-run | not-run | not-run |
 | [w3c.ComplexTypeSequenceChoiceAny: ComplexTypeSequenceChoiceAny](https://www.w3.org/2002/ws/databinding/examples/6/09/ComplexTypeSequenceChoiceAny/) | unsupported | unsupported | not-run | not-run | not-run | not-run |
 | [w3c.ComplexTypeExtensionAnnotationOnly: ComplexTypeExtensionAnnotationOnly](https://www.w3.org/2002/ws/databinding/examples/6/09/ComplexTypeExtensionAnnotationOnly/) | unsupported | unsupported | not-run | not-run | not-run | not-run |

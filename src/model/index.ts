@@ -15,6 +15,15 @@ export interface Diagnostic {
 export const expanded = (name: Name): string => `{${name.namespace}}${name.local}`;
 export type Primitive =
   | "string"
+  | "normalizedString"
+  | "token"
+  | "language"
+  | "NMTOKEN"
+  | "Name"
+  | "NCName"
+  | "ID"
+  | "IDREF"
+  | "anyURI"
   | "boolean"
   | "byte"
   | "short"
@@ -23,6 +32,10 @@ export type Primitive =
   | "unsignedShort"
   | "unsignedInt"
   | "integer"
+  | "nonPositiveInteger"
+  | "negativeInteger"
+  | "nonNegativeInteger"
+  | "positiveInteger"
   | "long"
   | "unsignedLong"
   | "decimal"
@@ -31,7 +44,27 @@ export type Primitive =
   | "date"
   | "dateTime"
   | "time"
-  | "base64Binary";
+  | "duration"
+  | "gYear"
+  | "gYearMonth"
+  | "gMonthDay"
+  | "gDay"
+  | "gMonth"
+  | "base64Binary"
+  | "hexBinary";
+export interface Facets {
+  readonly length?: number;
+  readonly minLength?: number;
+  readonly maxLength?: number;
+  readonly pattern?: readonly string[];
+  readonly whiteSpace?: "preserve" | "replace" | "collapse";
+  readonly minInclusive?: string;
+  readonly maxInclusive?: string;
+  readonly minExclusive?: string;
+  readonly maxExclusive?: string;
+  readonly totalDigits?: number;
+  readonly fractionDigits?: number;
+}
 export interface Element extends Name {
   readonly type: string;
   readonly min: number;
@@ -47,6 +80,7 @@ export type Type =
       readonly kind: "primitive";
       readonly primitive: Primitive;
       readonly enumeration?: readonly string[];
+      readonly facets?: Facets;
     }
   | {
       readonly kind: "complex";

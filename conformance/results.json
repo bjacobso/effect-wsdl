@@ -1,14 +1,14 @@
 {
   "formatVersion": 1,
   "summary": {
-    "demonstrated": 143,
-    "accepted-unverified": 0,
-    "unsupported": 263,
+    "demonstrated": 217,
+    "accepted-unverified": 31,
+    "unsupported": 159,
     "rejected-valid": 6,
-    "invalid-rejected": 4,
-    "invalid-accepted": 2,
+    "invalid-rejected": 6,
+    "invalid-accepted": 0,
     "invalid-blocked": 1,
-    "failed": 3,
+    "failed": 2,
     "untested": 27
   },
   "results": [
@@ -1320,28 +1320,28 @@
       "title": "Restriction facet length",
       "reference": "https://www.w3.org/TR/xmlschema-2/#rf-length",
       "validity": "valid",
-      "outcome": "unsupported",
+      "outcome": "accepted-unverified",
       "evidence": "Contract acceptance/rejection only; no behavioral oracle",
       "phases": {
         "load": {
-          "status": "unsupported",
-          "detail": "UnsupportedFeatureError: Unsupported length"
+          "status": "pass",
+          "detail": ""
         },
         "generate": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "runtime": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "httpApi": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "behavior": {
           "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "detail": "No behavioral oracle for this case"
         }
       }
     },
@@ -1351,28 +1351,28 @@
       "title": "Restriction facet minLength",
       "reference": "https://www.w3.org/TR/xmlschema-2/#rf-minLength",
       "validity": "valid",
-      "outcome": "unsupported",
+      "outcome": "accepted-unverified",
       "evidence": "Contract acceptance/rejection only; no behavioral oracle",
       "phases": {
         "load": {
-          "status": "unsupported",
-          "detail": "UnsupportedFeatureError: Unsupported minLength"
+          "status": "pass",
+          "detail": ""
         },
         "generate": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "runtime": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "httpApi": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "behavior": {
           "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "detail": "No behavioral oracle for this case"
         }
       }
     },
@@ -1382,28 +1382,28 @@
       "title": "Restriction facet maxLength",
       "reference": "https://www.w3.org/TR/xmlschema-2/#rf-maxLength",
       "validity": "valid",
-      "outcome": "unsupported",
+      "outcome": "accepted-unverified",
       "evidence": "Contract acceptance/rejection only; no behavioral oracle",
       "phases": {
         "load": {
-          "status": "unsupported",
-          "detail": "UnsupportedFeatureError: Unsupported maxLength"
+          "status": "pass",
+          "detail": ""
         },
         "generate": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "runtime": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "httpApi": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "behavior": {
           "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "detail": "No behavioral oracle for this case"
         }
       }
     },
@@ -1413,28 +1413,28 @@
       "title": "Restriction facet pattern",
       "reference": "https://www.w3.org/TR/xmlschema-2/#rf-pattern",
       "validity": "valid",
-      "outcome": "unsupported",
+      "outcome": "accepted-unverified",
       "evidence": "Contract acceptance/rejection only; no behavioral oracle",
       "phases": {
         "load": {
-          "status": "unsupported",
-          "detail": "UnsupportedFeatureError: Unsupported pattern"
+          "status": "pass",
+          "detail": ""
         },
         "generate": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "runtime": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "httpApi": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "behavior": {
           "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "detail": "No behavioral oracle for this case"
         }
       }
     },
@@ -1444,28 +1444,28 @@
       "title": "Restriction facet whiteSpace",
       "reference": "https://www.w3.org/TR/xmlschema-2/#rf-whiteSpace",
       "validity": "valid",
-      "outcome": "unsupported",
+      "outcome": "accepted-unverified",
       "evidence": "Contract acceptance/rejection only; no behavioral oracle",
       "phases": {
         "load": {
-          "status": "unsupported",
-          "detail": "UnsupportedFeatureError: Unsupported whiteSpace"
+          "status": "pass",
+          "detail": ""
         },
         "generate": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "runtime": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "httpApi": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "behavior": {
           "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "detail": "No behavioral oracle for this case"
         }
       }
     },
@@ -1475,28 +1475,28 @@
       "title": "Restriction facet minInclusive",
       "reference": "https://www.w3.org/TR/xmlschema-2/#rf-minInclusive",
       "validity": "valid",
-      "outcome": "unsupported",
+      "outcome": "accepted-unverified",
       "evidence": "Contract acceptance/rejection only; no behavioral oracle",
       "phases": {
         "load": {
-          "status": "unsupported",
-          "detail": "UnsupportedFeatureError: Unsupported minInclusive"
+          "status": "pass",
+          "detail": ""
         },
         "generate": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "runtime": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "httpApi": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "behavior": {
           "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "detail": "No behavioral oracle for this case"
         }
       }
     },
@@ -1506,28 +1506,28 @@
       "title": "Restriction facet maxInclusive",
       "reference": "https://www.w3.org/TR/xmlschema-2/#rf-maxInclusive",
       "validity": "valid",
-      "outcome": "unsupported",
+      "outcome": "accepted-unverified",
       "evidence": "Contract acceptance/rejection only; no behavioral oracle",
       "phases": {
         "load": {
-          "status": "unsupported",
-          "detail": "UnsupportedFeatureError: Unsupported maxInclusive"
+          "status": "pass",
+          "detail": ""
         },
         "generate": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "runtime": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "httpApi": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "behavior": {
           "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "detail": "No behavioral oracle for this case"
         }
       }
     },
@@ -1537,28 +1537,28 @@
       "title": "Restriction facet minExclusive",
       "reference": "https://www.w3.org/TR/xmlschema-2/#rf-minExclusive",
       "validity": "valid",
-      "outcome": "unsupported",
+      "outcome": "accepted-unverified",
       "evidence": "Contract acceptance/rejection only; no behavioral oracle",
       "phases": {
         "load": {
-          "status": "unsupported",
-          "detail": "UnsupportedFeatureError: Unsupported minExclusive"
+          "status": "pass",
+          "detail": ""
         },
         "generate": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "runtime": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "httpApi": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "behavior": {
           "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "detail": "No behavioral oracle for this case"
         }
       }
     },
@@ -1568,28 +1568,28 @@
       "title": "Restriction facet maxExclusive",
       "reference": "https://www.w3.org/TR/xmlschema-2/#rf-maxExclusive",
       "validity": "valid",
-      "outcome": "unsupported",
+      "outcome": "accepted-unverified",
       "evidence": "Contract acceptance/rejection only; no behavioral oracle",
       "phases": {
         "load": {
-          "status": "unsupported",
-          "detail": "UnsupportedFeatureError: Unsupported maxExclusive"
+          "status": "pass",
+          "detail": ""
         },
         "generate": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "runtime": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "httpApi": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "behavior": {
           "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "detail": "No behavioral oracle for this case"
         }
       }
     },
@@ -1599,28 +1599,28 @@
       "title": "Restriction facet totalDigits",
       "reference": "https://www.w3.org/TR/xmlschema-2/#rf-totalDigits",
       "validity": "valid",
-      "outcome": "unsupported",
+      "outcome": "accepted-unverified",
       "evidence": "Contract acceptance/rejection only; no behavioral oracle",
       "phases": {
         "load": {
-          "status": "unsupported",
-          "detail": "UnsupportedFeatureError: Unsupported totalDigits"
+          "status": "pass",
+          "detail": ""
         },
         "generate": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "runtime": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "httpApi": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "behavior": {
           "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "detail": "No behavioral oracle for this case"
         }
       }
     },
@@ -1630,28 +1630,28 @@
       "title": "Restriction facet fractionDigits",
       "reference": "https://www.w3.org/TR/xmlschema-2/#rf-fractionDigits",
       "validity": "valid",
-      "outcome": "unsupported",
+      "outcome": "accepted-unverified",
       "evidence": "Contract acceptance/rejection only; no behavioral oracle",
       "phases": {
         "load": {
-          "status": "unsupported",
-          "detail": "UnsupportedFeatureError: Unsupported fractionDigits"
+          "status": "pass",
+          "detail": ""
         },
         "generate": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "runtime": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "httpApi": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "behavior": {
           "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "detail": "No behavioral oracle for this case"
         }
       }
     },
@@ -2002,28 +2002,28 @@
       "title": "xs:duration",
       "reference": "https://www.w3.org/TR/xmlschema-2/#duration",
       "validity": "valid",
-      "outcome": "unsupported",
+      "outcome": "accepted-unverified",
       "evidence": "Contract acceptance/rejection only; no behavioral oracle",
       "phases": {
         "load": {
-          "status": "unsupported",
-          "detail": "UnsupportedFeatureError: Unsupported XSD datatype duration"
+          "status": "pass",
+          "detail": ""
         },
         "generate": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "runtime": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "httpApi": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "behavior": {
           "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "detail": "No behavioral oracle for this case"
         }
       }
     },
@@ -2126,28 +2126,28 @@
       "title": "xs:gYearMonth",
       "reference": "https://www.w3.org/TR/xmlschema-2/#gYearMonth",
       "validity": "valid",
-      "outcome": "unsupported",
+      "outcome": "accepted-unverified",
       "evidence": "Contract acceptance/rejection only; no behavioral oracle",
       "phases": {
         "load": {
-          "status": "unsupported",
-          "detail": "UnsupportedFeatureError: Unsupported XSD datatype gYearMonth"
+          "status": "pass",
+          "detail": ""
         },
         "generate": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "runtime": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "httpApi": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "behavior": {
           "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "detail": "No behavioral oracle for this case"
         }
       }
     },
@@ -2157,28 +2157,28 @@
       "title": "xs:gYear",
       "reference": "https://www.w3.org/TR/xmlschema-2/#gYear",
       "validity": "valid",
-      "outcome": "unsupported",
+      "outcome": "accepted-unverified",
       "evidence": "Contract acceptance/rejection only; no behavioral oracle",
       "phases": {
         "load": {
-          "status": "unsupported",
-          "detail": "UnsupportedFeatureError: Unsupported XSD datatype gYear"
+          "status": "pass",
+          "detail": ""
         },
         "generate": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "runtime": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "httpApi": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "behavior": {
           "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "detail": "No behavioral oracle for this case"
         }
       }
     },
@@ -2188,28 +2188,28 @@
       "title": "xs:gMonthDay",
       "reference": "https://www.w3.org/TR/xmlschema-2/#gMonthDay",
       "validity": "valid",
-      "outcome": "unsupported",
+      "outcome": "accepted-unverified",
       "evidence": "Contract acceptance/rejection only; no behavioral oracle",
       "phases": {
         "load": {
-          "status": "unsupported",
-          "detail": "UnsupportedFeatureError: Unsupported XSD datatype gMonthDay"
+          "status": "pass",
+          "detail": ""
         },
         "generate": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "runtime": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "httpApi": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "behavior": {
           "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "detail": "No behavioral oracle for this case"
         }
       }
     },
@@ -2219,28 +2219,28 @@
       "title": "xs:gDay",
       "reference": "https://www.w3.org/TR/xmlschema-2/#gDay",
       "validity": "valid",
-      "outcome": "unsupported",
+      "outcome": "accepted-unverified",
       "evidence": "Contract acceptance/rejection only; no behavioral oracle",
       "phases": {
         "load": {
-          "status": "unsupported",
-          "detail": "UnsupportedFeatureError: Unsupported XSD datatype gDay"
+          "status": "pass",
+          "detail": ""
         },
         "generate": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "runtime": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "httpApi": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "behavior": {
           "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "detail": "No behavioral oracle for this case"
         }
       }
     },
@@ -2250,28 +2250,28 @@
       "title": "xs:gMonth",
       "reference": "https://www.w3.org/TR/xmlschema-2/#gMonth",
       "validity": "valid",
-      "outcome": "unsupported",
+      "outcome": "accepted-unverified",
       "evidence": "Contract acceptance/rejection only; no behavioral oracle",
       "phases": {
         "load": {
-          "status": "unsupported",
-          "detail": "UnsupportedFeatureError: Unsupported XSD datatype gMonth"
+          "status": "pass",
+          "detail": ""
         },
         "generate": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "runtime": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "httpApi": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "behavior": {
           "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "detail": "No behavioral oracle for this case"
         }
       }
     },
@@ -2281,28 +2281,28 @@
       "title": "xs:hexBinary",
       "reference": "https://www.w3.org/TR/xmlschema-2/#hexBinary",
       "validity": "valid",
-      "outcome": "unsupported",
+      "outcome": "accepted-unverified",
       "evidence": "Contract acceptance/rejection only; no behavioral oracle",
       "phases": {
         "load": {
-          "status": "unsupported",
-          "detail": "UnsupportedFeatureError: Unsupported XSD datatype hexBinary"
+          "status": "pass",
+          "detail": ""
         },
         "generate": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "runtime": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "httpApi": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "behavior": {
           "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "detail": "No behavioral oracle for this case"
         }
       }
     },
@@ -2343,28 +2343,28 @@
       "title": "xs:anyURI",
       "reference": "https://www.w3.org/TR/xmlschema-2/#anyURI",
       "validity": "valid",
-      "outcome": "unsupported",
+      "outcome": "accepted-unverified",
       "evidence": "Contract acceptance/rejection only; no behavioral oracle",
       "phases": {
         "load": {
-          "status": "unsupported",
-          "detail": "UnsupportedFeatureError: Unsupported XSD datatype anyURI"
+          "status": "pass",
+          "detail": ""
         },
         "generate": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "runtime": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "httpApi": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "behavior": {
           "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "detail": "No behavioral oracle for this case"
         }
       }
     },
@@ -2436,28 +2436,28 @@
       "title": "xs:normalizedString",
       "reference": "https://www.w3.org/TR/xmlschema-2/#normalizedString",
       "validity": "valid",
-      "outcome": "unsupported",
+      "outcome": "accepted-unverified",
       "evidence": "Contract acceptance/rejection only; no behavioral oracle",
       "phases": {
         "load": {
-          "status": "unsupported",
-          "detail": "UnsupportedFeatureError: Unsupported XSD datatype normalizedString"
+          "status": "pass",
+          "detail": ""
         },
         "generate": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "runtime": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "httpApi": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "behavior": {
           "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "detail": "No behavioral oracle for this case"
         }
       }
     },
@@ -2467,28 +2467,28 @@
       "title": "xs:token",
       "reference": "https://www.w3.org/TR/xmlschema-2/#token",
       "validity": "valid",
-      "outcome": "unsupported",
+      "outcome": "accepted-unverified",
       "evidence": "Contract acceptance/rejection only; no behavioral oracle",
       "phases": {
         "load": {
-          "status": "unsupported",
-          "detail": "UnsupportedFeatureError: Unsupported XSD datatype token"
+          "status": "pass",
+          "detail": ""
         },
         "generate": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "runtime": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "httpApi": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "behavior": {
           "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "detail": "No behavioral oracle for this case"
         }
       }
     },
@@ -2498,28 +2498,28 @@
       "title": "xs:language",
       "reference": "https://www.w3.org/TR/xmlschema-2/#language",
       "validity": "valid",
-      "outcome": "unsupported",
+      "outcome": "accepted-unverified",
       "evidence": "Contract acceptance/rejection only; no behavioral oracle",
       "phases": {
         "load": {
-          "status": "unsupported",
-          "detail": "UnsupportedFeatureError: Unsupported XSD datatype language"
+          "status": "pass",
+          "detail": ""
         },
         "generate": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "runtime": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "httpApi": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "behavior": {
           "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "detail": "No behavioral oracle for this case"
         }
       }
     },
@@ -2529,28 +2529,28 @@
       "title": "xs:NMTOKEN",
       "reference": "https://www.w3.org/TR/xmlschema-2/#NMTOKEN",
       "validity": "valid",
-      "outcome": "unsupported",
+      "outcome": "accepted-unverified",
       "evidence": "Contract acceptance/rejection only; no behavioral oracle",
       "phases": {
         "load": {
-          "status": "unsupported",
-          "detail": "UnsupportedFeatureError: Unsupported XSD datatype NMTOKEN"
+          "status": "pass",
+          "detail": ""
         },
         "generate": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "runtime": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "httpApi": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "behavior": {
           "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "detail": "No behavioral oracle for this case"
         }
       }
     },
@@ -2591,28 +2591,28 @@
       "title": "xs:Name",
       "reference": "https://www.w3.org/TR/xmlschema-2/#Name",
       "validity": "valid",
-      "outcome": "unsupported",
+      "outcome": "accepted-unverified",
       "evidence": "Contract acceptance/rejection only; no behavioral oracle",
       "phases": {
         "load": {
-          "status": "unsupported",
-          "detail": "UnsupportedFeatureError: Unsupported XSD datatype Name"
+          "status": "pass",
+          "detail": ""
         },
         "generate": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "runtime": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "httpApi": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "behavior": {
           "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "detail": "No behavioral oracle for this case"
         }
       }
     },
@@ -2622,28 +2622,28 @@
       "title": "xs:NCName",
       "reference": "https://www.w3.org/TR/xmlschema-2/#NCName",
       "validity": "valid",
-      "outcome": "unsupported",
+      "outcome": "accepted-unverified",
       "evidence": "Contract acceptance/rejection only; no behavioral oracle",
       "phases": {
         "load": {
-          "status": "unsupported",
-          "detail": "UnsupportedFeatureError: Unsupported XSD datatype NCName"
+          "status": "pass",
+          "detail": ""
         },
         "generate": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "runtime": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "httpApi": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "behavior": {
           "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "detail": "No behavioral oracle for this case"
         }
       }
     },
@@ -2653,28 +2653,28 @@
       "title": "xs:ID",
       "reference": "https://www.w3.org/TR/xmlschema-2/#ID",
       "validity": "valid",
-      "outcome": "unsupported",
+      "outcome": "accepted-unverified",
       "evidence": "Contract acceptance/rejection only; no behavioral oracle",
       "phases": {
         "load": {
-          "status": "unsupported",
-          "detail": "UnsupportedFeatureError: Unsupported XSD datatype ID"
+          "status": "pass",
+          "detail": ""
         },
         "generate": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "runtime": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "httpApi": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "behavior": {
           "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "detail": "No behavioral oracle for this case"
         }
       }
     },
@@ -2684,28 +2684,28 @@
       "title": "xs:IDREF",
       "reference": "https://www.w3.org/TR/xmlschema-2/#IDREF",
       "validity": "valid",
-      "outcome": "unsupported",
+      "outcome": "accepted-unverified",
       "evidence": "Contract acceptance/rejection only; no behavioral oracle",
       "phases": {
         "load": {
-          "status": "unsupported",
-          "detail": "UnsupportedFeatureError: Unsupported XSD datatype IDREF"
+          "status": "pass",
+          "detail": ""
         },
         "generate": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "runtime": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "httpApi": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "behavior": {
           "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "detail": "No behavioral oracle for this case"
         }
       }
     },
@@ -2839,28 +2839,28 @@
       "title": "xs:nonPositiveInteger",
       "reference": "https://www.w3.org/TR/xmlschema-2/#nonPositiveInteger",
       "validity": "valid",
-      "outcome": "unsupported",
+      "outcome": "accepted-unverified",
       "evidence": "Contract acceptance/rejection only; no behavioral oracle",
       "phases": {
         "load": {
-          "status": "unsupported",
-          "detail": "UnsupportedFeatureError: Unsupported XSD datatype nonPositiveInteger"
+          "status": "pass",
+          "detail": ""
         },
         "generate": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "runtime": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "httpApi": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "behavior": {
           "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "detail": "No behavioral oracle for this case"
         }
       }
     },
@@ -2870,28 +2870,28 @@
       "title": "xs:negativeInteger",
       "reference": "https://www.w3.org/TR/xmlschema-2/#negativeInteger",
       "validity": "valid",
-      "outcome": "unsupported",
+      "outcome": "accepted-unverified",
       "evidence": "Contract acceptance/rejection only; no behavioral oracle",
       "phases": {
         "load": {
-          "status": "unsupported",
-          "detail": "UnsupportedFeatureError: Unsupported XSD datatype negativeInteger"
+          "status": "pass",
+          "detail": ""
         },
         "generate": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "runtime": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "httpApi": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "behavior": {
           "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "detail": "No behavioral oracle for this case"
         }
       }
     },
@@ -3025,28 +3025,28 @@
       "title": "xs:nonNegativeInteger",
       "reference": "https://www.w3.org/TR/xmlschema-2/#nonNegativeInteger",
       "validity": "valid",
-      "outcome": "unsupported",
+      "outcome": "accepted-unverified",
       "evidence": "Contract acceptance/rejection only; no behavioral oracle",
       "phases": {
         "load": {
-          "status": "unsupported",
-          "detail": "UnsupportedFeatureError: Unsupported XSD datatype nonNegativeInteger"
+          "status": "pass",
+          "detail": ""
         },
         "generate": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "runtime": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "httpApi": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "behavior": {
           "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "detail": "No behavioral oracle for this case"
         }
       }
     },
@@ -3180,28 +3180,28 @@
       "title": "xs:positiveInteger",
       "reference": "https://www.w3.org/TR/xmlschema-2/#positiveInteger",
       "validity": "valid",
-      "outcome": "unsupported",
+      "outcome": "accepted-unverified",
       "evidence": "Contract acceptance/rejection only; no behavioral oracle",
       "phases": {
         "load": {
-          "status": "unsupported",
-          "detail": "UnsupportedFeatureError: Unsupported XSD datatype positiveInteger"
+          "status": "pass",
+          "detail": ""
         },
         "generate": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "runtime": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "httpApi": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "behavior": {
           "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "detail": "No behavioral oracle for this case"
         }
       }
     },
@@ -3304,28 +3304,28 @@
       "title": "missing-part-name",
       "reference": "https://www.w3.org/TR/wsdl.html#_message",
       "validity": "invalid",
-      "outcome": "invalid-accepted",
+      "outcome": "invalid-rejected",
       "evidence": "Contract acceptance/rejection only; no behavioral oracle",
       "phases": {
         "load": {
-          "status": "pass",
-          "detail": ""
+          "status": "rejected",
+          "detail": "ResolutionError: Missing name on part"
         },
         "generate": {
-          "status": "pass",
-          "detail": ""
+          "status": "not-run",
+          "detail": "Prerequisite not satisfied"
         },
         "runtime": {
-          "status": "pass",
-          "detail": ""
+          "status": "not-run",
+          "detail": "Prerequisite not satisfied"
         },
         "httpApi": {
-          "status": "pass",
-          "detail": ""
+          "status": "not-run",
+          "detail": "Prerequisite not satisfied"
         },
         "behavior": {
           "status": "not-run",
-          "detail": "No behavioral oracle for this case"
+          "detail": "Prerequisite not satisfied"
         }
       }
     },
@@ -3335,28 +3335,28 @@
       "title": "missing-soap-action",
       "reference": "https://www.w3.org/TR/wsdl.html#_soap:operation",
       "validity": "invalid",
-      "outcome": "invalid-accepted",
+      "outcome": "invalid-rejected",
       "evidence": "Contract acceptance/rejection only; no behavioral oracle",
       "phases": {
         "load": {
-          "status": "pass",
-          "detail": ""
+          "status": "rejected",
+          "detail": "ResolutionError: Missing soapAction on operation"
         },
         "generate": {
-          "status": "pass",
-          "detail": ""
+          "status": "not-run",
+          "detail": "Prerequisite not satisfied"
         },
         "runtime": {
-          "status": "pass",
-          "detail": ""
+          "status": "not-run",
+          "detail": "Prerequisite not satisfied"
         },
         "httpApi": {
-          "status": "pass",
-          "detail": ""
+          "status": "not-run",
+          "detail": "Prerequisite not satisfied"
         },
         "behavior": {
           "status": "not-run",
-          "detail": "No behavioral oracle for this case"
+          "detail": "Prerequisite not satisfied"
         }
       }
     },
@@ -3924,7 +3924,7 @@
       "title": "NoTargetNamespace",
       "reference": "https://www.w3.org/2002/ws/databinding/examples/6/09/NoTargetNamespace/",
       "validity": "valid",
-      "outcome": "failed",
+      "outcome": "demonstrated",
       "evidence": "1 upstream valid instance(s): decode/encode consistency and XML topology; no independent native-value oracle",
       "phases": {
         "load": {
@@ -3944,8 +3944,8 @@
           "detail": ""
         },
         "behavior": {
-          "status": "failed",
-          "detail": "Unexpected XML attribute"
+          "status": "pass",
+          "detail": ""
         }
       }
     },
@@ -4730,28 +4730,28 @@
       "title": "DurationElement",
       "reference": "https://www.w3.org/2002/ws/databinding/examples/6/09/DurationElement/",
       "validity": "valid",
-      "outcome": "unsupported",
+      "outcome": "demonstrated",
       "evidence": "4 upstream valid instance(s): decode/encode consistency and XML topology; no independent native-value oracle",
       "phases": {
         "load": {
-          "status": "unsupported",
-          "detail": "UnsupportedFeatureError: Unsupported XSD datatype duration"
+          "status": "pass",
+          "detail": ""
         },
         "generate": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "runtime": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "httpApi": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "behavior": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         }
       }
     },
@@ -4761,28 +4761,28 @@
       "title": "DurationAttribute",
       "reference": "https://www.w3.org/2002/ws/databinding/examples/6/09/DurationAttribute/",
       "validity": "valid",
-      "outcome": "unsupported",
+      "outcome": "demonstrated",
       "evidence": "1 upstream valid instance(s): decode/encode consistency and XML topology; no independent native-value oracle",
       "phases": {
         "load": {
-          "status": "unsupported",
-          "detail": "UnsupportedFeatureError: Unsupported XSD datatype duration"
+          "status": "pass",
+          "detail": ""
         },
         "generate": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "runtime": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "httpApi": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "behavior": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         }
       }
     },
@@ -4978,28 +4978,28 @@
       "title": "GYearMonthElement",
       "reference": "https://www.w3.org/2002/ws/databinding/examples/6/09/GYearMonthElement/",
       "validity": "valid",
-      "outcome": "unsupported",
+      "outcome": "demonstrated",
       "evidence": "7 upstream valid instance(s): decode/encode consistency and XML topology; no independent native-value oracle",
       "phases": {
         "load": {
-          "status": "unsupported",
-          "detail": "UnsupportedFeatureError: Unsupported XSD datatype gYearMonth"
+          "status": "pass",
+          "detail": ""
         },
         "generate": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "runtime": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "httpApi": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "behavior": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         }
       }
     },
@@ -5009,28 +5009,28 @@
       "title": "GYearMonthAttribute",
       "reference": "https://www.w3.org/2002/ws/databinding/examples/6/09/GYearMonthAttribute/",
       "validity": "valid",
-      "outcome": "unsupported",
+      "outcome": "demonstrated",
       "evidence": "7 upstream valid instance(s): decode/encode consistency and XML topology; no independent native-value oracle",
       "phases": {
         "load": {
-          "status": "unsupported",
-          "detail": "UnsupportedFeatureError: Unsupported XSD datatype gYearMonth"
+          "status": "pass",
+          "detail": ""
         },
         "generate": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "runtime": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "httpApi": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "behavior": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         }
       }
     },
@@ -5040,28 +5040,28 @@
       "title": "GYearElement",
       "reference": "https://www.w3.org/2002/ws/databinding/examples/6/09/GYearElement/",
       "validity": "valid",
-      "outcome": "unsupported",
+      "outcome": "demonstrated",
       "evidence": "7 upstream valid instance(s): decode/encode consistency and XML topology; no independent native-value oracle",
       "phases": {
         "load": {
-          "status": "unsupported",
-          "detail": "UnsupportedFeatureError: Unsupported XSD datatype gYear"
+          "status": "pass",
+          "detail": ""
         },
         "generate": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "runtime": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "httpApi": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "behavior": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         }
       }
     },
@@ -5071,28 +5071,28 @@
       "title": "GYearAttribute",
       "reference": "https://www.w3.org/2002/ws/databinding/examples/6/09/GYearAttribute/",
       "validity": "valid",
-      "outcome": "unsupported",
+      "outcome": "demonstrated",
       "evidence": "7 upstream valid instance(s): decode/encode consistency and XML topology; no independent native-value oracle",
       "phases": {
         "load": {
-          "status": "unsupported",
-          "detail": "UnsupportedFeatureError: Unsupported XSD datatype gYear"
+          "status": "pass",
+          "detail": ""
         },
         "generate": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "runtime": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "httpApi": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "behavior": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         }
       }
     },
@@ -5102,28 +5102,28 @@
       "title": "GMonthDayElement",
       "reference": "https://www.w3.org/2002/ws/databinding/examples/6/09/GMonthDayElement/",
       "validity": "valid",
-      "outcome": "unsupported",
+      "outcome": "demonstrated",
       "evidence": "4 upstream valid instance(s): decode/encode consistency and XML topology; no independent native-value oracle",
       "phases": {
         "load": {
-          "status": "unsupported",
-          "detail": "UnsupportedFeatureError: Unsupported XSD datatype gMonthDay"
+          "status": "pass",
+          "detail": ""
         },
         "generate": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "runtime": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "httpApi": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "behavior": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         }
       }
     },
@@ -5133,28 +5133,28 @@
       "title": "GMonthDayAttribute",
       "reference": "https://www.w3.org/2002/ws/databinding/examples/6/09/GMonthDayAttribute/",
       "validity": "valid",
-      "outcome": "unsupported",
+      "outcome": "demonstrated",
       "evidence": "4 upstream valid instance(s): decode/encode consistency and XML topology; no independent native-value oracle",
       "phases": {
         "load": {
-          "status": "unsupported",
-          "detail": "UnsupportedFeatureError: Unsupported XSD datatype gMonthDay"
+          "status": "pass",
+          "detail": ""
         },
         "generate": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "runtime": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "httpApi": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "behavior": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         }
       }
     },
@@ -5164,28 +5164,28 @@
       "title": "GDayElement",
       "reference": "https://www.w3.org/2002/ws/databinding/examples/6/09/GDayElement/",
       "validity": "valid",
-      "outcome": "unsupported",
+      "outcome": "demonstrated",
       "evidence": "4 upstream valid instance(s): decode/encode consistency and XML topology; no independent native-value oracle",
       "phases": {
         "load": {
-          "status": "unsupported",
-          "detail": "UnsupportedFeatureError: Unsupported XSD datatype gDay"
+          "status": "pass",
+          "detail": ""
         },
         "generate": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "runtime": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "httpApi": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "behavior": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         }
       }
     },
@@ -5195,28 +5195,28 @@
       "title": "GDayAttribute",
       "reference": "https://www.w3.org/2002/ws/databinding/examples/6/09/GDayAttribute/",
       "validity": "valid",
-      "outcome": "unsupported",
+      "outcome": "demonstrated",
       "evidence": "4 upstream valid instance(s): decode/encode consistency and XML topology; no independent native-value oracle",
       "phases": {
         "load": {
-          "status": "unsupported",
-          "detail": "UnsupportedFeatureError: Unsupported XSD datatype gDay"
+          "status": "pass",
+          "detail": ""
         },
         "generate": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "runtime": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "httpApi": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "behavior": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         }
       }
     },
@@ -5226,28 +5226,28 @@
       "title": "GMonthElement",
       "reference": "https://www.w3.org/2002/ws/databinding/examples/6/09/GMonthElement/",
       "validity": "valid",
-      "outcome": "unsupported",
+      "outcome": "demonstrated",
       "evidence": "4 upstream valid instance(s): decode/encode consistency and XML topology; no independent native-value oracle",
       "phases": {
         "load": {
-          "status": "unsupported",
-          "detail": "UnsupportedFeatureError: Unsupported XSD datatype gMonth"
+          "status": "pass",
+          "detail": ""
         },
         "generate": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "runtime": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "httpApi": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "behavior": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         }
       }
     },
@@ -5257,28 +5257,28 @@
       "title": "GMonthAttribute",
       "reference": "https://www.w3.org/2002/ws/databinding/examples/6/09/GMonthAttribute/",
       "validity": "valid",
-      "outcome": "unsupported",
+      "outcome": "demonstrated",
       "evidence": "4 upstream valid instance(s): decode/encode consistency and XML topology; no independent native-value oracle",
       "phases": {
         "load": {
-          "status": "unsupported",
-          "detail": "UnsupportedFeatureError: Unsupported XSD datatype gMonth"
+          "status": "pass",
+          "detail": ""
         },
         "generate": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "runtime": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "httpApi": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "behavior": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         }
       }
     },
@@ -5288,28 +5288,28 @@
       "title": "HexBinaryElement",
       "reference": "https://www.w3.org/2002/ws/databinding/examples/6/09/HexBinaryElement/",
       "validity": "valid",
-      "outcome": "unsupported",
+      "outcome": "demonstrated",
       "evidence": "2 upstream valid instance(s): decode/encode consistency and XML topology; no independent native-value oracle",
       "phases": {
         "load": {
-          "status": "unsupported",
-          "detail": "UnsupportedFeatureError: Unsupported XSD datatype hexBinary"
+          "status": "pass",
+          "detail": ""
         },
         "generate": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "runtime": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "httpApi": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "behavior": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         }
       }
     },
@@ -5319,28 +5319,28 @@
       "title": "HexBinaryAttribute",
       "reference": "https://www.w3.org/2002/ws/databinding/examples/6/09/HexBinaryAttribute/",
       "validity": "valid",
-      "outcome": "unsupported",
+      "outcome": "demonstrated",
       "evidence": "1 upstream valid instance(s): decode/encode consistency and XML topology; no independent native-value oracle",
       "phases": {
         "load": {
-          "status": "unsupported",
-          "detail": "UnsupportedFeatureError: Unsupported XSD datatype hexBinary"
+          "status": "pass",
+          "detail": ""
         },
         "generate": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "runtime": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "httpApi": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "behavior": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         }
       }
     },
@@ -5412,28 +5412,28 @@
       "title": "AnyURIElement",
       "reference": "https://www.w3.org/2002/ws/databinding/examples/6/09/AnyURIElement/",
       "validity": "valid",
-      "outcome": "unsupported",
+      "outcome": "demonstrated",
       "evidence": "1 upstream valid instance(s): decode/encode consistency and XML topology; no independent native-value oracle",
       "phases": {
         "load": {
-          "status": "unsupported",
-          "detail": "UnsupportedFeatureError: Unsupported XSD datatype anyURI"
+          "status": "pass",
+          "detail": ""
         },
         "generate": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "runtime": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "httpApi": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "behavior": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         }
       }
     },
@@ -5443,28 +5443,28 @@
       "title": "AnyURIAttribute",
       "reference": "https://www.w3.org/2002/ws/databinding/examples/6/09/AnyURIAttribute/",
       "validity": "valid",
-      "outcome": "unsupported",
+      "outcome": "demonstrated",
       "evidence": "1 upstream valid instance(s): decode/encode consistency and XML topology; no independent native-value oracle",
       "phases": {
         "load": {
-          "status": "unsupported",
-          "detail": "UnsupportedFeatureError: Unsupported XSD datatype anyURI"
+          "status": "pass",
+          "detail": ""
         },
         "generate": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "runtime": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "httpApi": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "behavior": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         }
       }
     },
@@ -5536,28 +5536,28 @@
       "title": "NormalizedStringElement",
       "reference": "https://www.w3.org/2002/ws/databinding/examples/6/09/NormalizedStringElement/",
       "validity": "valid",
-      "outcome": "unsupported",
+      "outcome": "demonstrated",
       "evidence": "2 upstream valid instance(s): decode/encode consistency and XML topology; no independent native-value oracle",
       "phases": {
         "load": {
-          "status": "unsupported",
-          "detail": "UnsupportedFeatureError: Unsupported XSD datatype normalizedString"
+          "status": "pass",
+          "detail": ""
         },
         "generate": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "runtime": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "httpApi": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "behavior": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         }
       }
     },
@@ -5567,28 +5567,28 @@
       "title": "NormalizedStringAttribute",
       "reference": "https://www.w3.org/2002/ws/databinding/examples/6/09/NormalizedStringAttribute/",
       "validity": "valid",
-      "outcome": "unsupported",
+      "outcome": "demonstrated",
       "evidence": "1 upstream valid instance(s): decode/encode consistency and XML topology; no independent native-value oracle",
       "phases": {
         "load": {
-          "status": "unsupported",
-          "detail": "UnsupportedFeatureError: Unsupported XSD datatype normalizedString"
+          "status": "pass",
+          "detail": ""
         },
         "generate": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "runtime": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "httpApi": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "behavior": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         }
       }
     },
@@ -5598,28 +5598,28 @@
       "title": "TokenElement",
       "reference": "https://www.w3.org/2002/ws/databinding/examples/6/09/TokenElement/",
       "validity": "valid",
-      "outcome": "unsupported",
+      "outcome": "demonstrated",
       "evidence": "1 upstream valid instance(s): decode/encode consistency and XML topology; no independent native-value oracle",
       "phases": {
         "load": {
-          "status": "unsupported",
-          "detail": "UnsupportedFeatureError: Unsupported XSD datatype token"
+          "status": "pass",
+          "detail": ""
         },
         "generate": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "runtime": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "httpApi": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "behavior": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         }
       }
     },
@@ -5629,28 +5629,28 @@
       "title": "TokenAttribute",
       "reference": "https://www.w3.org/2002/ws/databinding/examples/6/09/TokenAttribute/",
       "validity": "valid",
-      "outcome": "unsupported",
+      "outcome": "demonstrated",
       "evidence": "1 upstream valid instance(s): decode/encode consistency and XML topology; no independent native-value oracle",
       "phases": {
         "load": {
-          "status": "unsupported",
-          "detail": "UnsupportedFeatureError: Unsupported XSD datatype token"
+          "status": "pass",
+          "detail": ""
         },
         "generate": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "runtime": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "httpApi": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "behavior": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         }
       }
     },
@@ -5660,28 +5660,28 @@
       "title": "LanguageElement",
       "reference": "https://www.w3.org/2002/ws/databinding/examples/6/09/LanguageElement/",
       "validity": "valid",
-      "outcome": "unsupported",
+      "outcome": "demonstrated",
       "evidence": "2 upstream valid instance(s): decode/encode consistency and XML topology; no independent native-value oracle",
       "phases": {
         "load": {
-          "status": "unsupported",
-          "detail": "UnsupportedFeatureError: Unsupported XSD datatype language"
+          "status": "pass",
+          "detail": ""
         },
         "generate": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "runtime": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "httpApi": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "behavior": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         }
       }
     },
@@ -5691,28 +5691,28 @@
       "title": "LanguageAttribute",
       "reference": "https://www.w3.org/2002/ws/databinding/examples/6/09/LanguageAttribute/",
       "validity": "valid",
-      "outcome": "unsupported",
+      "outcome": "demonstrated",
       "evidence": "1 upstream valid instance(s): decode/encode consistency and XML topology; no independent native-value oracle",
       "phases": {
         "load": {
-          "status": "unsupported",
-          "detail": "UnsupportedFeatureError: Unsupported XSD datatype language"
+          "status": "pass",
+          "detail": ""
         },
         "generate": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "runtime": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "httpApi": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "behavior": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         }
       }
     },
@@ -5722,28 +5722,28 @@
       "title": "NMTOKENElement",
       "reference": "https://www.w3.org/2002/ws/databinding/examples/6/09/NMTOKENElement/",
       "validity": "valid",
-      "outcome": "unsupported",
+      "outcome": "demonstrated",
       "evidence": "2 upstream valid instance(s): decode/encode consistency and XML topology; no independent native-value oracle",
       "phases": {
         "load": {
-          "status": "unsupported",
-          "detail": "UnsupportedFeatureError: Unsupported XSD datatype NMTOKEN"
+          "status": "pass",
+          "detail": ""
         },
         "generate": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "runtime": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "httpApi": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "behavior": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         }
       }
     },
@@ -5753,28 +5753,28 @@
       "title": "NMTOKENAttribute",
       "reference": "https://www.w3.org/2002/ws/databinding/examples/6/09/NMTOKENAttribute/",
       "validity": "valid",
-      "outcome": "unsupported",
+      "outcome": "demonstrated",
       "evidence": "1 upstream valid instance(s): decode/encode consistency and XML topology; no independent native-value oracle",
       "phases": {
         "load": {
-          "status": "unsupported",
-          "detail": "UnsupportedFeatureError: Unsupported XSD datatype NMTOKEN"
+          "status": "pass",
+          "detail": ""
         },
         "generate": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "runtime": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "httpApi": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "behavior": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         }
       }
     },
@@ -5846,28 +5846,28 @@
       "title": "NameElement",
       "reference": "https://www.w3.org/2002/ws/databinding/examples/6/09/NameElement/",
       "validity": "valid",
-      "outcome": "unsupported",
+      "outcome": "demonstrated",
       "evidence": "1 upstream valid instance(s): decode/encode consistency and XML topology; no independent native-value oracle",
       "phases": {
         "load": {
-          "status": "unsupported",
-          "detail": "UnsupportedFeatureError: Unsupported XSD datatype Name"
+          "status": "pass",
+          "detail": ""
         },
         "generate": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "runtime": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "httpApi": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "behavior": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         }
       }
     },
@@ -5877,28 +5877,28 @@
       "title": "NameAttribute",
       "reference": "https://www.w3.org/2002/ws/databinding/examples/6/09/NameAttribute/",
       "validity": "valid",
-      "outcome": "unsupported",
+      "outcome": "demonstrated",
       "evidence": "1 upstream valid instance(s): decode/encode consistency and XML topology; no independent native-value oracle",
       "phases": {
         "load": {
-          "status": "unsupported",
-          "detail": "UnsupportedFeatureError: Unsupported XSD datatype Name"
+          "status": "pass",
+          "detail": ""
         },
         "generate": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "runtime": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "httpApi": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "behavior": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         }
       }
     },
@@ -5908,28 +5908,28 @@
       "title": "NCNameElement",
       "reference": "https://www.w3.org/2002/ws/databinding/examples/6/09/NCNameElement/",
       "validity": "valid",
-      "outcome": "unsupported",
+      "outcome": "demonstrated",
       "evidence": "1 upstream valid instance(s): decode/encode consistency and XML topology; no independent native-value oracle",
       "phases": {
         "load": {
-          "status": "unsupported",
-          "detail": "UnsupportedFeatureError: Unsupported XSD datatype NCName"
+          "status": "pass",
+          "detail": ""
         },
         "generate": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "runtime": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "httpApi": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "behavior": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         }
       }
     },
@@ -5939,28 +5939,28 @@
       "title": "NCNameAttribute",
       "reference": "https://www.w3.org/2002/ws/databinding/examples/6/09/NCNameAttribute/",
       "validity": "valid",
-      "outcome": "unsupported",
+      "outcome": "demonstrated",
       "evidence": "1 upstream valid instance(s): decode/encode consistency and XML topology; no independent native-value oracle",
       "phases": {
         "load": {
-          "status": "unsupported",
-          "detail": "UnsupportedFeatureError: Unsupported XSD datatype NCName"
+          "status": "pass",
+          "detail": ""
         },
         "generate": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "runtime": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "httpApi": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "behavior": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         }
       }
     },
@@ -5970,28 +5970,28 @@
       "title": "IDElement",
       "reference": "https://www.w3.org/2002/ws/databinding/examples/6/09/IDElement/",
       "validity": "valid",
-      "outcome": "unsupported",
+      "outcome": "demonstrated",
       "evidence": "1 upstream valid instance(s): decode/encode consistency and XML topology; no independent native-value oracle",
       "phases": {
         "load": {
-          "status": "unsupported",
-          "detail": "UnsupportedFeatureError: Unsupported XSD datatype ID"
+          "status": "pass",
+          "detail": ""
         },
         "generate": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "runtime": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "httpApi": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "behavior": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         }
       }
     },
@@ -6001,28 +6001,28 @@
       "title": "IDAttribute",
       "reference": "https://www.w3.org/2002/ws/databinding/examples/6/09/IDAttribute/",
       "validity": "valid",
-      "outcome": "unsupported",
+      "outcome": "demonstrated",
       "evidence": "1 upstream valid instance(s): decode/encode consistency and XML topology; no independent native-value oracle",
       "phases": {
         "load": {
-          "status": "unsupported",
-          "detail": "UnsupportedFeatureError: Unsupported XSD datatype ID"
+          "status": "pass",
+          "detail": ""
         },
         "generate": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "runtime": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "httpApi": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "behavior": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         }
       }
     },
@@ -6032,28 +6032,28 @@
       "title": "IDREFElement",
       "reference": "https://www.w3.org/2002/ws/databinding/examples/6/09/IDREFElement/",
       "validity": "valid",
-      "outcome": "unsupported",
+      "outcome": "demonstrated",
       "evidence": "1 upstream valid instance(s): decode/encode consistency and XML topology; no independent native-value oracle",
       "phases": {
         "load": {
-          "status": "unsupported",
-          "detail": "UnsupportedFeatureError: Unsupported XSD datatype IDREF"
+          "status": "pass",
+          "detail": ""
         },
         "generate": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "runtime": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "httpApi": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "behavior": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         }
       }
     },
@@ -6063,28 +6063,28 @@
       "title": "IDREFAttribute",
       "reference": "https://www.w3.org/2002/ws/databinding/examples/6/09/IDREFAttribute/",
       "validity": "valid",
-      "outcome": "unsupported",
+      "outcome": "demonstrated",
       "evidence": "1 upstream valid instance(s): decode/encode consistency and XML topology; no independent native-value oracle",
       "phases": {
         "load": {
-          "status": "unsupported",
-          "detail": "UnsupportedFeatureError: Unsupported XSD datatype ID"
+          "status": "pass",
+          "detail": ""
         },
         "generate": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "runtime": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "httpApi": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "behavior": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         }
       }
     },
@@ -6130,7 +6130,7 @@
       "phases": {
         "load": {
           "status": "unsupported",
-          "detail": "UnsupportedFeatureError: Unsupported XSD datatype ID"
+          "detail": "UnsupportedFeatureError: Unsupported XSD datatype IDREFS"
         },
         "generate": {
           "status": "not-run",
@@ -6342,28 +6342,28 @@
       "title": "NonPositiveIntegerElement",
       "reference": "https://www.w3.org/2002/ws/databinding/examples/6/09/NonPositiveIntegerElement/",
       "validity": "valid",
-      "outcome": "unsupported",
+      "outcome": "demonstrated",
       "evidence": "4 upstream valid instance(s): decode/encode consistency and XML topology; no independent native-value oracle",
       "phases": {
         "load": {
-          "status": "unsupported",
-          "detail": "UnsupportedFeatureError: Unsupported XSD datatype nonPositiveInteger"
+          "status": "pass",
+          "detail": ""
         },
         "generate": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "runtime": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "httpApi": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "behavior": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         }
       }
     },
@@ -6373,28 +6373,28 @@
       "title": "NonPositiveIntegerAttribute",
       "reference": "https://www.w3.org/2002/ws/databinding/examples/6/09/NonPositiveIntegerAttribute/",
       "validity": "valid",
-      "outcome": "unsupported",
+      "outcome": "demonstrated",
       "evidence": "4 upstream valid instance(s): decode/encode consistency and XML topology; no independent native-value oracle",
       "phases": {
         "load": {
-          "status": "unsupported",
-          "detail": "UnsupportedFeatureError: Unsupported XSD datatype nonPositiveInteger"
+          "status": "pass",
+          "detail": ""
         },
         "generate": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "runtime": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "httpApi": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "behavior": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         }
       }
     },
@@ -6404,28 +6404,28 @@
       "title": "NegativeIntegerElement",
       "reference": "https://www.w3.org/2002/ws/databinding/examples/6/09/NegativeIntegerElement/",
       "validity": "valid",
-      "outcome": "unsupported",
+      "outcome": "demonstrated",
       "evidence": "2 upstream valid instance(s): decode/encode consistency and XML topology; no independent native-value oracle",
       "phases": {
         "load": {
-          "status": "unsupported",
-          "detail": "UnsupportedFeatureError: Unsupported XSD datatype negativeInteger"
+          "status": "pass",
+          "detail": ""
         },
         "generate": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "runtime": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "httpApi": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "behavior": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         }
       }
     },
@@ -6435,28 +6435,28 @@
       "title": "NegativeIntegerAttribute",
       "reference": "https://www.w3.org/2002/ws/databinding/examples/6/09/NegativeIntegerAttribute/",
       "validity": "valid",
-      "outcome": "unsupported",
+      "outcome": "demonstrated",
       "evidence": "2 upstream valid instance(s): decode/encode consistency and XML topology; no independent native-value oracle",
       "phases": {
         "load": {
-          "status": "unsupported",
-          "detail": "UnsupportedFeatureError: Unsupported XSD datatype negativeInteger"
+          "status": "pass",
+          "detail": ""
         },
         "generate": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "runtime": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "httpApi": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "behavior": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         }
       }
     },
@@ -6714,28 +6714,28 @@
       "title": "NonNegativeIntegerElement",
       "reference": "https://www.w3.org/2002/ws/databinding/examples/6/09/NonNegativeIntegerElement/",
       "validity": "valid",
-      "outcome": "unsupported",
+      "outcome": "demonstrated",
       "evidence": "5 upstream valid instance(s): decode/encode consistency and XML topology; no independent native-value oracle",
       "phases": {
         "load": {
-          "status": "unsupported",
-          "detail": "UnsupportedFeatureError: Unsupported XSD datatype nonNegativeInteger"
+          "status": "pass",
+          "detail": ""
         },
         "generate": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "runtime": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "httpApi": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "behavior": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         }
       }
     },
@@ -6745,28 +6745,28 @@
       "title": "NonNegativeIntegerAttribute",
       "reference": "https://www.w3.org/2002/ws/databinding/examples/6/09/NonNegativeIntegerAttribute/",
       "validity": "valid",
-      "outcome": "unsupported",
+      "outcome": "demonstrated",
       "evidence": "5 upstream valid instance(s): decode/encode consistency and XML topology; no independent native-value oracle",
       "phases": {
         "load": {
-          "status": "unsupported",
-          "detail": "UnsupportedFeatureError: Unsupported XSD datatype nonNegativeInteger"
+          "status": "pass",
+          "detail": ""
         },
         "generate": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "runtime": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "httpApi": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "behavior": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         }
       }
     },
@@ -7024,28 +7024,28 @@
       "title": "PositiveIntegerElement",
       "reference": "https://www.w3.org/2002/ws/databinding/examples/6/09/PositiveIntegerElement/",
       "validity": "valid",
-      "outcome": "unsupported",
+      "outcome": "demonstrated",
       "evidence": "3 upstream valid instance(s): decode/encode consistency and XML topology; no independent native-value oracle",
       "phases": {
         "load": {
-          "status": "unsupported",
-          "detail": "UnsupportedFeatureError: Unsupported XSD datatype positiveInteger"
+          "status": "pass",
+          "detail": ""
         },
         "generate": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "runtime": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "httpApi": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "behavior": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         }
       }
     },
@@ -7055,28 +7055,28 @@
       "title": "PositiveIntegerAttribute",
       "reference": "https://www.w3.org/2002/ws/databinding/examples/6/09/PositiveIntegerAttribute/",
       "validity": "valid",
-      "outcome": "unsupported",
+      "outcome": "demonstrated",
       "evidence": "3 upstream valid instance(s): decode/encode consistency and XML topology; no independent native-value oracle",
       "phases": {
         "load": {
-          "status": "unsupported",
-          "detail": "UnsupportedFeatureError: Unsupported XSD datatype positiveInteger"
+          "status": "pass",
+          "detail": ""
         },
         "generate": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "runtime": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "httpApi": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "behavior": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         }
       }
     },
@@ -7148,28 +7148,28 @@
       "title": "NMTOKENEnumerationType",
       "reference": "https://www.w3.org/2002/ws/databinding/examples/6/09/NMTOKENEnumerationType/",
       "validity": "valid",
-      "outcome": "unsupported",
+      "outcome": "demonstrated",
       "evidence": "1 upstream valid instance(s): decode/encode consistency and XML topology; no independent native-value oracle",
       "phases": {
         "load": {
-          "status": "unsupported",
-          "detail": "UnsupportedFeatureError: Unsupported XSD datatype NMTOKEN"
+          "status": "pass",
+          "detail": ""
         },
         "generate": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "runtime": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "httpApi": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "behavior": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         }
       }
     },
@@ -7396,28 +7396,28 @@
       "title": "NonNegativeIntegerEnumerationType",
       "reference": "https://www.w3.org/2002/ws/databinding/examples/6/09/NonNegativeIntegerEnumerationType/",
       "validity": "valid",
-      "outcome": "unsupported",
+      "outcome": "demonstrated",
       "evidence": "1 upstream valid instance(s): decode/encode consistency and XML topology; no independent native-value oracle",
       "phases": {
         "load": {
-          "status": "unsupported",
-          "detail": "UnsupportedFeatureError: Unsupported XSD datatype nonNegativeInteger"
+          "status": "pass",
+          "detail": ""
         },
         "generate": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "runtime": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "httpApi": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "behavior": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         }
       }
     },
@@ -7427,28 +7427,28 @@
       "title": "PositiveIntegerEnumerationType",
       "reference": "https://www.w3.org/2002/ws/databinding/examples/6/09/PositiveIntegerEnumerationType/",
       "validity": "valid",
-      "outcome": "unsupported",
+      "outcome": "demonstrated",
       "evidence": "1 upstream valid instance(s): decode/encode consistency and XML topology; no independent native-value oracle",
       "phases": {
         "load": {
-          "status": "unsupported",
-          "detail": "UnsupportedFeatureError: Unsupported XSD datatype positiveInteger"
+          "status": "pass",
+          "detail": ""
         },
         "generate": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "runtime": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "httpApi": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "behavior": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         }
       }
     },
@@ -7551,28 +7551,28 @@
       "title": "TokenEnumerationType",
       "reference": "https://www.w3.org/2002/ws/databinding/examples/6/09/TokenEnumerationType/",
       "validity": "valid",
-      "outcome": "unsupported",
+      "outcome": "demonstrated",
       "evidence": "2 upstream valid instance(s): decode/encode consistency and XML topology; no independent native-value oracle",
       "phases": {
         "load": {
-          "status": "unsupported",
-          "detail": "UnsupportedFeatureError: Unsupported XSD datatype token"
+          "status": "pass",
+          "detail": ""
         },
         "generate": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "runtime": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "httpApi": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "behavior": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         }
       }
     },
@@ -8574,28 +8574,28 @@
       "title": "StringSimpleTypePattern",
       "reference": "https://www.w3.org/2002/ws/databinding/examples/6/09/StringSimpleTypePattern/",
       "validity": "valid",
-      "outcome": "unsupported",
+      "outcome": "demonstrated",
       "evidence": "2 upstream valid instance(s): decode/encode consistency and XML topology; no independent native-value oracle",
       "phases": {
         "load": {
-          "status": "unsupported",
-          "detail": "UnsupportedFeatureError: Unsupported pattern"
+          "status": "pass",
+          "detail": ""
         },
         "generate": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "runtime": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "httpApi": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "behavior": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         }
       }
     },
@@ -8610,7 +8610,7 @@
       "phases": {
         "load": {
           "status": "unsupported",
-          "detail": "UnsupportedFeatureError: Unsupported pattern"
+          "detail": "UnsupportedFeatureError: Pattern facet is only supported on lexical-preserving datatypes"
         },
         "generate": {
           "status": "not-run",
@@ -8641,7 +8641,7 @@
       "phases": {
         "load": {
           "status": "unsupported",
-          "detail": "UnsupportedFeatureError: Unsupported pattern"
+          "detail": "UnsupportedFeatureError: Pattern facet is only supported on lexical-preserving datatypes"
         },
         "generate": {
           "status": "not-run",
@@ -8672,7 +8672,7 @@
       "phases": {
         "load": {
           "status": "unsupported",
-          "detail": "UnsupportedFeatureError: Unsupported pattern"
+          "detail": "UnsupportedFeatureError: Pattern facet is only supported on lexical-preserving datatypes"
         },
         "generate": {
           "status": "not-run",
@@ -8698,28 +8698,28 @@
       "title": "DecimalSimpleTypePattern",
       "reference": "https://www.w3.org/2002/ws/databinding/examples/6/09/DecimalSimpleTypePattern/",
       "validity": "valid",
-      "outcome": "unsupported",
+      "outcome": "demonstrated",
       "evidence": "2 upstream valid instance(s): decode/encode consistency and XML topology; no independent native-value oracle",
       "phases": {
         "load": {
-          "status": "unsupported",
-          "detail": "UnsupportedFeatureError: Unsupported pattern"
+          "status": "pass",
+          "detail": ""
         },
         "generate": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "runtime": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "httpApi": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "behavior": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         }
       }
     },
@@ -8734,7 +8734,7 @@
       "phases": {
         "load": {
           "status": "unsupported",
-          "detail": "UnsupportedFeatureError: Unsupported pattern"
+          "detail": "UnsupportedFeatureError: Pattern facet is only supported on lexical-preserving datatypes"
         },
         "generate": {
           "status": "not-run",
@@ -8765,7 +8765,7 @@
       "phases": {
         "load": {
           "status": "unsupported",
-          "detail": "UnsupportedFeatureError: Unsupported pattern"
+          "detail": "UnsupportedFeatureError: Pattern facet is only supported on lexical-preserving datatypes"
         },
         "generate": {
           "status": "not-run",
@@ -8796,7 +8796,7 @@
       "phases": {
         "load": {
           "status": "unsupported",
-          "detail": "UnsupportedFeatureError: Unsupported pattern"
+          "detail": "UnsupportedFeatureError: Pattern facet is only supported on lexical-preserving datatypes"
         },
         "generate": {
           "status": "not-run",
@@ -8827,7 +8827,7 @@
       "phases": {
         "load": {
           "status": "unsupported",
-          "detail": "UnsupportedFeatureError: Unsupported pattern"
+          "detail": "UnsupportedFeatureError: Pattern facet is only supported on lexical-preserving datatypes"
         },
         "generate": {
           "status": "not-run",
@@ -8858,7 +8858,7 @@
       "phases": {
         "load": {
           "status": "unsupported",
-          "detail": "UnsupportedFeatureError: Unsupported pattern"
+          "detail": "UnsupportedFeatureError: Pattern facet is only supported on lexical-preserving datatypes"
         },
         "generate": {
           "status": "not-run",
@@ -8889,7 +8889,7 @@
       "phases": {
         "load": {
           "status": "unsupported",
-          "detail": "UnsupportedFeatureError: Unsupported pattern"
+          "detail": "UnsupportedFeatureError: Pattern facet is only supported on lexical-preserving datatypes"
         },
         "generate": {
           "status": "not-run",
@@ -8920,7 +8920,7 @@
       "phases": {
         "load": {
           "status": "unsupported",
-          "detail": "UnsupportedFeatureError: Unsupported pattern"
+          "detail": "UnsupportedFeatureError: Pattern facet is only supported on lexical-preserving datatypes"
         },
         "generate": {
           "status": "not-run",
@@ -8951,7 +8951,7 @@
       "phases": {
         "load": {
           "status": "unsupported",
-          "detail": "UnsupportedFeatureError: Unsupported pattern"
+          "detail": "UnsupportedFeatureError: Pattern facet is only supported on lexical-preserving datatypes"
         },
         "generate": {
           "status": "not-run",
@@ -8977,28 +8977,28 @@
       "title": "DateSimpleTypePattern",
       "reference": "https://www.w3.org/2002/ws/databinding/examples/6/09/DateSimpleTypePattern/",
       "validity": "valid",
-      "outcome": "unsupported",
+      "outcome": "demonstrated",
       "evidence": "2 upstream valid instance(s): decode/encode consistency and XML topology; no independent native-value oracle",
       "phases": {
         "load": {
-          "status": "unsupported",
-          "detail": "UnsupportedFeatureError: Unsupported pattern"
+          "status": "pass",
+          "detail": ""
         },
         "generate": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "runtime": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "httpApi": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "behavior": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         }
       }
     },
@@ -9008,28 +9008,28 @@
       "title": "RestrictedMinInclusive",
       "reference": "https://www.w3.org/2002/ws/databinding/examples/6/09/RestrictedMinInclusive/",
       "validity": "valid",
-      "outcome": "unsupported",
+      "outcome": "demonstrated",
       "evidence": "2 upstream valid instance(s): decode/encode consistency and XML topology; no independent native-value oracle",
       "phases": {
         "load": {
-          "status": "unsupported",
-          "detail": "UnsupportedFeatureError: Unsupported minInclusive"
+          "status": "pass",
+          "detail": ""
         },
         "generate": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "runtime": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "httpApi": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "behavior": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         }
       }
     },
@@ -9039,28 +9039,28 @@
       "title": "RestrictedMaxInclusive",
       "reference": "https://www.w3.org/2002/ws/databinding/examples/6/09/RestrictedMaxInclusive/",
       "validity": "valid",
-      "outcome": "unsupported",
+      "outcome": "demonstrated",
       "evidence": "2 upstream valid instance(s): decode/encode consistency and XML topology; no independent native-value oracle",
       "phases": {
         "load": {
-          "status": "unsupported",
-          "detail": "UnsupportedFeatureError: Unsupported maxInclusive"
+          "status": "pass",
+          "detail": ""
         },
         "generate": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "runtime": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "httpApi": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "behavior": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         }
       }
     },
@@ -9070,28 +9070,28 @@
       "title": "RestrictedMinExclusive",
       "reference": "https://www.w3.org/2002/ws/databinding/examples/6/09/RestrictedMinExclusive/",
       "validity": "valid",
-      "outcome": "unsupported",
+      "outcome": "demonstrated",
       "evidence": "2 upstream valid instance(s): decode/encode consistency and XML topology; no independent native-value oracle",
       "phases": {
         "load": {
-          "status": "unsupported",
-          "detail": "UnsupportedFeatureError: Unsupported minExclusive"
+          "status": "pass",
+          "detail": ""
         },
         "generate": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "runtime": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "httpApi": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "behavior": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         }
       }
     },
@@ -9101,28 +9101,28 @@
       "title": "RestrictedMaxExclusive",
       "reference": "https://www.w3.org/2002/ws/databinding/examples/6/09/RestrictedMaxExclusive/",
       "validity": "valid",
-      "outcome": "unsupported",
+      "outcome": "demonstrated",
       "evidence": "2 upstream valid instance(s): decode/encode consistency and XML topology; no independent native-value oracle",
       "phases": {
         "load": {
-          "status": "unsupported",
-          "detail": "UnsupportedFeatureError: Unsupported maxExclusive"
+          "status": "pass",
+          "detail": ""
         },
         "generate": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "runtime": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "httpApi": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "behavior": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         }
       }
     },
@@ -9132,28 +9132,28 @@
       "title": "RestrictedLength",
       "reference": "https://www.w3.org/2002/ws/databinding/examples/6/09/RestrictedLength/",
       "validity": "valid",
-      "outcome": "unsupported",
+      "outcome": "demonstrated",
       "evidence": "2 upstream valid instance(s): decode/encode consistency and XML topology; no independent native-value oracle",
       "phases": {
         "load": {
-          "status": "unsupported",
-          "detail": "UnsupportedFeatureError: Unsupported length"
+          "status": "pass",
+          "detail": ""
         },
         "generate": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "runtime": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "httpApi": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "behavior": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         }
       }
     },
@@ -9163,28 +9163,28 @@
       "title": "RestrictedMaxLength",
       "reference": "https://www.w3.org/2002/ws/databinding/examples/6/09/RestrictedMaxLength/",
       "validity": "valid",
-      "outcome": "unsupported",
+      "outcome": "demonstrated",
       "evidence": "2 upstream valid instance(s): decode/encode consistency and XML topology; no independent native-value oracle",
       "phases": {
         "load": {
-          "status": "unsupported",
-          "detail": "UnsupportedFeatureError: Unsupported maxLength"
+          "status": "pass",
+          "detail": ""
         },
         "generate": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "runtime": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "httpApi": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "behavior": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         }
       }
     },
@@ -9194,28 +9194,28 @@
       "title": "RestrictedMinLength",
       "reference": "https://www.w3.org/2002/ws/databinding/examples/6/09/RestrictedMinLength/",
       "validity": "valid",
-      "outcome": "unsupported",
+      "outcome": "demonstrated",
       "evidence": "2 upstream valid instance(s): decode/encode consistency and XML topology; no independent native-value oracle",
       "phases": {
         "load": {
-          "status": "unsupported",
-          "detail": "UnsupportedFeatureError: Unsupported minLength"
+          "status": "pass",
+          "detail": ""
         },
         "generate": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "runtime": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "httpApi": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "behavior": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         }
       }
     },
@@ -9535,28 +9535,28 @@
       "title": "RestrictedStringMinLength",
       "reference": "https://www.w3.org/2002/ws/databinding/examples/6/09/RestrictedStringMinLength/",
       "validity": "valid",
-      "outcome": "unsupported",
+      "outcome": "demonstrated",
       "evidence": "1 upstream valid instance(s): decode/encode consistency and XML topology; no independent native-value oracle",
       "phases": {
         "load": {
-          "status": "unsupported",
-          "detail": "UnsupportedFeatureError: Unsupported minLength"
+          "status": "pass",
+          "detail": ""
         },
         "generate": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "runtime": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "httpApi": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "behavior": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         }
       }
     },
@@ -9566,28 +9566,28 @@
       "title": "RestrictedStringMaxLength",
       "reference": "https://www.w3.org/2002/ws/databinding/examples/6/09/RestrictedStringMaxLength/",
       "validity": "valid",
-      "outcome": "unsupported",
+      "outcome": "demonstrated",
       "evidence": "1 upstream valid instance(s): decode/encode consistency and XML topology; no independent native-value oracle",
       "phases": {
         "load": {
-          "status": "unsupported",
-          "detail": "UnsupportedFeatureError: Unsupported maxLength"
+          "status": "pass",
+          "detail": ""
         },
         "generate": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "runtime": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "httpApi": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "behavior": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         }
       }
     },
@@ -9597,28 +9597,28 @@
       "title": "RestrictedStringMinMaxLength",
       "reference": "https://www.w3.org/2002/ws/databinding/examples/6/09/RestrictedStringMinMaxLength/",
       "validity": "valid",
-      "outcome": "unsupported",
+      "outcome": "demonstrated",
       "evidence": "1 upstream valid instance(s): decode/encode consistency and XML topology; no independent native-value oracle",
       "phases": {
         "load": {
-          "status": "unsupported",
-          "detail": "UnsupportedFeatureError: Unsupported minLength"
+          "status": "pass",
+          "detail": ""
         },
         "generate": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "runtime": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "httpApi": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "behavior": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         }
       }
     },
@@ -10310,28 +10310,28 @@
       "title": "DecimalSimpleTypeTotalDigits",
       "reference": "https://www.w3.org/2002/ws/databinding/examples/6/09/DecimalSimpleTypeTotalDigits/",
       "validity": "valid",
-      "outcome": "unsupported",
+      "outcome": "demonstrated",
       "evidence": "2 upstream valid instance(s): decode/encode consistency and XML topology; no independent native-value oracle",
       "phases": {
         "load": {
-          "status": "unsupported",
-          "detail": "UnsupportedFeatureError: Unsupported totalDigits"
+          "status": "pass",
+          "detail": ""
         },
         "generate": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "runtime": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "httpApi": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "behavior": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         }
       }
     },
@@ -10341,28 +10341,28 @@
       "title": "DecimalSimpleTypeFractionDigits",
       "reference": "https://www.w3.org/2002/ws/databinding/examples/6/09/DecimalSimpleTypeFractionDigits/",
       "validity": "valid",
-      "outcome": "unsupported",
+      "outcome": "demonstrated",
       "evidence": "2 upstream valid instance(s): decode/encode consistency and XML topology; no independent native-value oracle",
       "phases": {
         "load": {
-          "status": "unsupported",
-          "detail": "UnsupportedFeatureError: Unsupported fractionDigits"
+          "status": "pass",
+          "detail": ""
         },
         "generate": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "runtime": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "httpApi": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "behavior": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         }
       }
     },
@@ -10935,7 +10935,7 @@
       "phases": {
         "load": {
           "status": "unsupported",
-          "detail": "UnsupportedFeatureError: Unsupported pattern"
+          "detail": "UnsupportedFeatureError: Pattern facet is only supported on lexical-preserving datatypes"
         },
         "generate": {
           "status": "not-run",
@@ -11271,28 +11271,28 @@
       "title": "TokenSimpleTypePattern",
       "reference": "https://www.w3.org/2002/ws/databinding/examples/6/09/TokenSimpleTypePattern/",
       "validity": "valid",
-      "outcome": "unsupported",
+      "outcome": "demonstrated",
       "evidence": "1 upstream valid instance(s): decode/encode consistency and XML topology; no independent native-value oracle",
       "phases": {
         "load": {
-          "status": "unsupported",
-          "detail": "UnsupportedFeatureError: Unsupported pattern"
+          "status": "pass",
+          "detail": ""
         },
         "generate": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "runtime": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "httpApi": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "behavior": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         }
       }
     },
@@ -11767,28 +11767,28 @@
       "title": "LanguageEnumerationType",
       "reference": "https://www.w3.org/2002/ws/databinding/examples/6/09/LanguageEnumerationType/",
       "validity": "valid",
-      "outcome": "unsupported",
+      "outcome": "demonstrated",
       "evidence": "2 upstream valid instance(s): decode/encode consistency and XML topology; no independent native-value oracle",
       "phases": {
         "load": {
-          "status": "unsupported",
-          "detail": "UnsupportedFeatureError: Unsupported XSD datatype language"
+          "status": "pass",
+          "detail": ""
         },
         "generate": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "runtime": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "httpApi": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "behavior": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         }
       }
     },
@@ -11891,28 +11891,28 @@
       "title": "AttributeTypeReferenceUnqualified",
       "reference": "https://www.w3.org/2002/ws/databinding/examples/6/09/AttributeTypeReferenceUnqualified/",
       "validity": "valid",
-      "outcome": "unsupported",
+      "outcome": "demonstrated",
       "evidence": "1 upstream valid instance(s): decode/encode consistency and XML topology; no independent native-value oracle",
       "phases": {
         "load": {
-          "status": "unsupported",
-          "detail": "UnsupportedFeatureError: Unsupported totalDigits"
+          "status": "pass",
+          "detail": ""
         },
         "generate": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "runtime": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "httpApi": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "behavior": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         }
       }
     },
@@ -12201,28 +12201,28 @@
       "title": "GYearSimpleTypePattern",
       "reference": "https://www.w3.org/2002/ws/databinding/examples/6/09/GYearSimpleTypePattern/",
       "validity": "valid",
-      "outcome": "unsupported",
+      "outcome": "demonstrated",
       "evidence": "1 upstream valid instance(s): decode/encode consistency and XML topology; no independent native-value oracle",
       "phases": {
         "load": {
-          "status": "unsupported",
-          "detail": "UnsupportedFeatureError: Unsupported pattern"
+          "status": "pass",
+          "detail": ""
         },
         "generate": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "runtime": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "httpApi": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "behavior": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         }
       }
     },
@@ -12232,28 +12232,28 @@
       "title": "GMonthSimpleTypePattern",
       "reference": "https://www.w3.org/2002/ws/databinding/examples/6/09/GMonthSimpleTypePattern/",
       "validity": "valid",
-      "outcome": "unsupported",
+      "outcome": "demonstrated",
       "evidence": "1 upstream valid instance(s): decode/encode consistency and XML topology; no independent native-value oracle",
       "phases": {
         "load": {
-          "status": "unsupported",
-          "detail": "UnsupportedFeatureError: Unsupported pattern"
+          "status": "pass",
+          "detail": ""
         },
         "generate": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "runtime": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "httpApi": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "behavior": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         }
       }
     },
@@ -12263,28 +12263,28 @@
       "title": "GDaySimpleTypePattern",
       "reference": "https://www.w3.org/2002/ws/databinding/examples/6/09/GDaySimpleTypePattern/",
       "validity": "valid",
-      "outcome": "unsupported",
+      "outcome": "demonstrated",
       "evidence": "1 upstream valid instance(s): decode/encode consistency and XML topology; no independent native-value oracle",
       "phases": {
         "load": {
-          "status": "unsupported",
-          "detail": "UnsupportedFeatureError: Unsupported pattern"
+          "status": "pass",
+          "detail": ""
         },
         "generate": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "runtime": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "httpApi": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "behavior": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         }
       }
     },
@@ -12294,28 +12294,28 @@
       "title": "GYearMonthSimpleTypePattern",
       "reference": "https://www.w3.org/2002/ws/databinding/examples/6/09/GYearMonthSimpleTypePattern/",
       "validity": "valid",
-      "outcome": "unsupported",
+      "outcome": "demonstrated",
       "evidence": "1 upstream valid instance(s): decode/encode consistency and XML topology; no independent native-value oracle",
       "phases": {
         "load": {
-          "status": "unsupported",
-          "detail": "UnsupportedFeatureError: Unsupported pattern"
+          "status": "pass",
+          "detail": ""
         },
         "generate": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "runtime": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "httpApi": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "behavior": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         }
       }
     },
@@ -12325,28 +12325,28 @@
       "title": "GMonthDaySimpleTypePattern",
       "reference": "https://www.w3.org/2002/ws/databinding/examples/6/09/GMonthDaySimpleTypePattern/",
       "validity": "valid",
-      "outcome": "unsupported",
+      "outcome": "demonstrated",
       "evidence": "1 upstream valid instance(s): decode/encode consistency and XML topology; no independent native-value oracle",
       "phases": {
         "load": {
-          "status": "unsupported",
-          "detail": "UnsupportedFeatureError: Unsupported pattern"
+          "status": "pass",
+          "detail": ""
         },
         "generate": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "runtime": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "httpApi": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "behavior": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         }
       }
     },
@@ -12356,28 +12356,28 @@
       "title": "SimpleTypeRenamed",
       "reference": "https://www.w3.org/2002/ws/databinding/examples/6/09/SimpleTypeRenamed/",
       "validity": "valid",
-      "outcome": "unsupported",
+      "outcome": "demonstrated",
       "evidence": "1 upstream valid instance(s): decode/encode consistency and XML topology; no independent native-value oracle",
       "phases": {
         "load": {
-          "status": "unsupported",
-          "detail": "UnsupportedFeatureError: Only enumeration restrictions are supported"
+          "status": "pass",
+          "detail": ""
         },
         "generate": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "runtime": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "httpApi": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "behavior": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         }
       }
     },
@@ -13069,28 +13069,28 @@
       "title": "RestrictedPattern",
       "reference": "https://www.w3.org/2002/ws/databinding/examples/6/09/RestrictedPattern/",
       "validity": "valid",
-      "outcome": "unsupported",
+      "outcome": "demonstrated",
       "evidence": "2 upstream valid instance(s): decode/encode consistency and XML topology; no independent native-value oracle",
       "phases": {
         "load": {
-          "status": "unsupported",
-          "detail": "UnsupportedFeatureError: Unsupported minLength"
+          "status": "pass",
+          "detail": ""
         },
         "generate": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "runtime": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "httpApi": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "behavior": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         }
       }
     },
@@ -13224,28 +13224,28 @@
       "title": "RestrictedWhitespacePreserve",
       "reference": "https://www.w3.org/2002/ws/databinding/examples/6/09/RestrictedWhitespacePreserve/",
       "validity": "valid",
-      "outcome": "unsupported",
+      "outcome": "demonstrated",
       "evidence": "1 upstream valid instance(s): decode/encode consistency and XML topology; no independent native-value oracle",
       "phases": {
         "load": {
-          "status": "unsupported",
-          "detail": "UnsupportedFeatureError: Unsupported whiteSpace"
+          "status": "pass",
+          "detail": ""
         },
         "generate": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "runtime": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "httpApi": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "behavior": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         }
       }
     },
@@ -13255,28 +13255,28 @@
       "title": "RestrictedWhitespaceCollapse",
       "reference": "https://www.w3.org/2002/ws/databinding/examples/6/09/RestrictedWhitespaceCollapse/",
       "validity": "valid",
-      "outcome": "unsupported",
+      "outcome": "demonstrated",
       "evidence": "1 upstream valid instance(s): decode/encode consistency and XML topology; no independent native-value oracle",
       "phases": {
         "load": {
-          "status": "unsupported",
-          "detail": "UnsupportedFeatureError: Unsupported whiteSpace"
+          "status": "pass",
+          "detail": ""
         },
         "generate": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "runtime": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "httpApi": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "behavior": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         }
       }
     },
@@ -13286,28 +13286,28 @@
       "title": "RestrictedWhitespaceReplace",
       "reference": "https://www.w3.org/2002/ws/databinding/examples/6/09/RestrictedWhitespaceReplace/",
       "validity": "valid",
-      "outcome": "unsupported",
+      "outcome": "demonstrated",
       "evidence": "1 upstream valid instance(s): decode/encode consistency and XML topology; no independent native-value oracle",
       "phases": {
         "load": {
-          "status": "unsupported",
-          "detail": "UnsupportedFeatureError: Unsupported whiteSpace"
+          "status": "pass",
+          "detail": ""
         },
         "generate": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "runtime": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "httpApi": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "behavior": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         }
       }
     },
@@ -13596,28 +13596,28 @@
       "title": "AnyURIEnumerationType",
       "reference": "https://www.w3.org/2002/ws/databinding/examples/6/09/AnyURIEnumerationType/",
       "validity": "valid",
-      "outcome": "unsupported",
+      "outcome": "demonstrated",
       "evidence": "1 upstream valid instance(s): decode/encode consistency and XML topology; no independent native-value oracle",
       "phases": {
         "load": {
-          "status": "unsupported",
-          "detail": "UnsupportedFeatureError: Unsupported XSD datatype anyURI"
+          "status": "pass",
+          "detail": ""
         },
         "generate": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "runtime": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "httpApi": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "behavior": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         }
       }
     },

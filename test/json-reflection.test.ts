@@ -25,6 +25,26 @@ it.each<[Primitive, unknown, unknown]>([
   ["time", "12:00:00.123", "12:00:00.123"],
   ["boolean", true, true],
   ["int", 2147483647, 2147483647],
+  ["nonPositiveInteger", "0", 0n],
+  ["negativeInteger", "-99999999999999999999", -99999999999999999999n],
+  ["nonNegativeInteger", "0", 0n],
+  ["positiveInteger", "99999999999999999999", 99999999999999999999n],
+  ["hexBinary", "00FF", new Uint8Array([0, 255])],
+  ["duration", "P1Y2M3DT4H5M6S", "P1Y2M3DT4H5M6S"],
+  ["gYear", "2024Z", "2024Z"],
+  ["gYearMonth", "2024-02", "2024-02"],
+  ["gMonthDay", "--12-31", "--12-31"],
+  ["gDay", "---15", "---15"],
+  ["gMonth", "--06", "--06"],
+  ["normalizedString", "a  b", "a  b"],
+  ["token", "hello world", "hello world"],
+  ["language", "en-US", "en-US"],
+  ["NMTOKEN", "token:1", "token:1"],
+  ["Name", "ns:name", "ns:name"],
+  ["NCName", "local_name", "local_name"],
+  ["ID", "id1", "id1"],
+  ["IDREF", "id1", "id1"],
+  ["anyURI", "https://example.com/path", "https://example.com/path"],
 ])("preserves %s in the JSON/native boundary", (primitive, json, native) => {
   const reflection = jsonReflection({ value: { kind: "primitive", primitive } });
   expect(reflection.fromJson(element, json)).toEqual(native);
@@ -48,6 +68,14 @@ it.each<[Primitive, unknown]>([
   ["int", 2147483648],
   ["date", "2023-02-29"],
   ["decimal", 0.1],
+  ["positiveInteger", "0"],
+  ["negativeInteger", "0"],
+  ["nonPositiveInteger", "1"],
+  ["nonNegativeInteger", "-1"],
+  ["hexBinary", "ABC"],
+  ["language", "123"],
+  ["NCName", "a:b"],
+  ["duration", "P"],
 ])("rejects invalid JSON %s %s", (primitive, value) => {
   const reflection = jsonReflection({ value: { kind: "primitive", primitive } });
   expect(() => reflection.fromJson(element, value)).toThrow();
@@ -99,6 +127,52 @@ it("preserves decimal enumeration equivalence while reflecting string enums", ()
     value: { kind: "primitive", primitive: "string", enumeration: ["a", "b"] },
   });
   expect(() => text.fromJson(element, "c")).toThrow();
+});
+it("reflects XSD restriction facets in JSON validation and OpenAPI", () => {
+  const strReflection = jsonReflection({
+    value: {
+      kind: "primitive",
+      primitive: "string",
+      facets: { minLength: 2, maxLength: 5, pattern: ["[A-Z]+"] },
+    },
+  });
+  expect(strReflection.fromJson(element, "ABC")).toBe("ABC");
+  expect(() => strReflection.fromJson(element, "A")).toThrow();
+  expect(() => strReflection.fromJson(element, "ABCDEF")).toThrow();
+  expect(() => strReflection.fromJson(element, "abc")).toThrow();
+  const strSpec = JSON.stringify(
+    OpenApi.fromApi(
+      HttpApi.make("facets").add(
+        HttpApiGroup.make("values").add(
+          HttpApiEndpoint.post("value", "/value", { payload: strReflection.schema(element) }),
+        ),
+      ),
+    ),
+  );
+  expect(strSpec).toContain('"minLength":1');
+  expect(strSpec).toContain('"maxLength":5');
+
+  const numReflection = jsonReflection({
+    value: {
+      kind: "primitive",
+      primitive: "int",
+      facets: { minInclusive: "1", maxExclusive: "10" },
+    },
+  });
+  expect(numReflection.fromJson(element, 9)).toBe(9);
+  expect(() => numReflection.fromJson(element, 0)).toThrow();
+  expect(() => numReflection.fromJson(element, 10)).toThrow();
+  const numSpec = JSON.stringify(
+    OpenApi.fromApi(
+      HttpApi.make("num-facets").add(
+        HttpApiGroup.make("values").add(
+          HttpApiEndpoint.post("value", "/value", { payload: numReflection.schema(element) }),
+        ),
+      ),
+    ),
+  );
+  expect(numSpec).toContain('"minimum":1');
+  expect(numSpec).toContain('"exclusiveMaximum":10');
 });
 it("rejects prototype-setting property names in reflected struct fields", () => {
   const reflection = jsonReflection({
