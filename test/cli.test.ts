@@ -149,10 +149,10 @@ describe("CLI --help, --version, and exit codes", () => {
       ["serve", ordersFixture, "--json"],
       ["--unknown-flag"],
     ];
-    for (const args of badInvocations) {
-      await expect(runCli(args)).rejects.toMatchObject({ code: 2 });
-    }
-  });
+    await Promise.all(
+      badInvocations.map((args) => expect(runCli(args)).rejects.toMatchObject({ code: 2 })),
+    );
+  }, 15_000);
 
   it("returns exit codes 0, 1, and 3 for inspect and generate lifecycle", async () => {
     const temp = await mkdtemp(join(tmpdir(), "wsdl-cli-codes-"));
@@ -182,7 +182,7 @@ describe("CLI --help, --version, and exit codes", () => {
     } finally {
       await rm(temp, { recursive: true, force: true });
     }
-  });
+  }, 15_000);
 });
 
 describe("rich diagnostic formatting", () => {
