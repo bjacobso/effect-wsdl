@@ -11,7 +11,7 @@ import {
 import { selectPort } from "./selection.js";
 import { XSD } from "./xml.js";
 
-export const version = "0.1.0-alpha.0";
+export const version = "0.1.0";
 export interface GenerateOptions {
   readonly service?: string;
   readonly port?: string;
