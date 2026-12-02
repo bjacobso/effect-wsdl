@@ -1,44 +1,55 @@
 name: Release
+
 on:
   push:
-    tags:
-      - "v*"
+    branches:
+      - main
+  workflow_dispatch:
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
 
 permissions:
-  contents: read
+  contents: write
+  pull-requests: write
   id-token: write
 
 jobs:
-  publish:
+  release:
+    name: Release
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-          registry-url: https://registry.npmjs.org
           cache: pnpm
-      - name: Verify tag matches package version
+      - name: Ensure npm >= 11.5.1 for OIDC Trusted Publishing
         run: |
-          TAG="${GITHUB_REF_NAME#v}"
-          PKG="$(node -p "require('./package.json').version")"
-          if [ "$TAG" != "$PKG" ]; then
-            echo "Git tag ($TAG) does not match package.json version ($PKG)" >&2
-            exit 1
-          fi
+          echo "npm $(npm --version)"
+          node -e '
+            const { execSync } = require("node:child_process");
+            const [maj, min, pat] = execSync("npm --version", { encoding: "utf8" }).trim().split(".").map(Number);
+            if (maj < 11 || (maj === 11 && (min < 5 || (min === 5 && pat < 1)))) {
+              execSync("npm install -g npm@latest", { stdio: "inherit" });
+            }
+          '
       - run: pnpm install --frozen-lockfile
-      - run: pnpm check
-      - run: pnpm conformance --check
-      - run: pnpm example
-      - run: git diff --exit-code -- examples/generated
-      - name: Publish to npm
+      - name: Run checks
         run: |
-          PKG="$(node -p "require('./package.json').version")"
-          if [[ "$PKG" == *-* ]]; then
-            PRERELEASE="${PKG#*-}"
-            DIST_TAG="${PRERELEASE%%.*}"
-            npm publish --provenance --access public --tag "$DIST_TAG"
-          else
-            npm publish --provenance --access public
-          fi
+          pnpm check
+          pnpm conformance --check
+          pnpm example
+          git diff --exit-code -- examples/generated
+      - name: Create Release Pull Request or Publish to npm
+        id: changesets
+        uses: changesets/action@v1
+        with:
+          version: pnpm version-packages
+          publish: pnpm release
+          createGithubReleases: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

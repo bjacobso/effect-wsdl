@@ -7,6 +7,7 @@ import { expect, it } from "vitest";
 
 const exec = promisify(execFile);
 it("installs the tarball, generates and compiles a consumer, and exercises public exports", async () => {
+  const pkgVersion: string = JSON.parse(await readFile(resolve("package.json"), "utf8")).version;
   const temp = await mkdtemp(join(tmpdir(), "effect-wsdl-consumer-"));
   try {
     await exec("npm", ["pack", "--ignore-scripts", "--pack-destination", temp], {
@@ -21,7 +22,7 @@ it("installs the tarball, generates and compiles a consumer, and exercises publi
         "--ignore-scripts",
         "--no-audit",
         "--no-fund",
-        "./effect-wsdl-0.1.0-alpha.0.tgz",
+        `./effect-wsdl-${pkgVersion}.tgz`,
         "effect@4.2.0",
         "typescript@5.9.3",
         "@types/node@22.19.15",
@@ -33,7 +34,7 @@ it("installs the tarball, generates and compiles a consumer, and exercises publi
       (
         await exec(join(temp, "node_modules/.bin/effect-wsdl"), ["--version"], { cwd: temp })
       ).stdout.trim(),
-    ).toBe("0.1.0-alpha.0");
+    ).toBe(pkgVersion);
     const fixture = resolve("test/fixtures/orders.wsdl");
     const run = (...args: string[]) => exec(process.execPath, [cli, ...args], { cwd: temp });
     expect(JSON.parse((await run("inspect", fixture, "--json")).stdout).services[0].name).toBe(

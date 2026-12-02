@@ -23,7 +23,8 @@
     "http-api"
   ],
   "publishConfig": {
-    "access": "public"
+    "access": "public",
+    "provenance": true
   },
   "engines": {
     "node": ">=22"
@@ -66,6 +67,9 @@
     "lint": "biome check .",
     "format": "biome check --write .",
     "check": "pnpm lint && pnpm typecheck && pnpm build && pnpm test",
+    "changeset": "changeset",
+    "version-packages": "changeset version && node -e 'const fs=require(\"node:fs\"),{version}=JSON.parse(fs.readFileSync(\"package.json\",\"utf8\")),p=\"src/generate.ts\",next=fs.readFileSync(p,\"utf8\").replace(/^export const version = \"[^\"]+\";$/m,\"export const version = \"+JSON.stringify(version)+\";\");if(!next.includes(JSON.stringify(version)))throw new Error(\"version sync failed\");fs.writeFileSync(p,next)' && pnpm example",
+    "release": "pnpm build && changeset publish",
     "conformance": "tsc -p tsconfig.conformance.json && node .conformance-build/conformance/run.js",
     "prepack": "pnpm build",
     "example": "pnpm build && node dist/cli/index.js generate test/fixtures/orders.wsdl --out examples/generated && tsc --strict --skipLibCheck --target ES2022 --module NodeNext --rootDir examples --outDir .example-build examples/demo.ts examples/serve-rest.ts && node .example-build/demo.js",
@@ -76,6 +80,7 @@
   },
   "devDependencies": {
     "@biomejs/biome": "2.5.14",
+    "@changesets/cli": "^3.1.0",
     "@effect/platform-node": "4.2.0",
     "@types/node": "22.19.15",
     "effect": "4.2.0",
