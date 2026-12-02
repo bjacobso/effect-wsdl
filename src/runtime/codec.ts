@@ -1,5 +1,11 @@
 import { Schema } from "effect";
-import { type Element, expanded, type Primitive, type Type } from "../model/index.js";
+import {
+  type Attribute,
+  type Element,
+  expanded,
+  type Primitive,
+  type Type,
+} from "../model/index.js";
 import { attr, escapeXml, qname, type XmlNode, XSI } from "../xml.js";
 
 export type Types = Readonly<Record<string, Type>>;
@@ -53,9 +59,9 @@ export const lexicalPrimitives = new Set<Primitive>([
   ...binaryPrimitives,
   "decimal",
 ]);
-const fail = (message: string): never => {
+function fail(message: string): never {
   throw new Error(message);
-};
+}
 const object = (value: unknown): Record<string, unknown> =>
   value !== null && typeof value === "object" && !Array.isArray(value)
     ? (value as Record<string, unknown>)
@@ -408,21 +414,26 @@ function checkFacets(type: Scalar, value: unknown, lexical: string): void {
     if (cmp === undefined || cmp >= 0) fail("Value not below maxExclusive facet");
   }
 }
+function valuesEqual(primitive: Primitive, a: unknown, b: unknown): boolean {
+  if (a instanceof Uint8Array && b instanceof Uint8Array) return bytesEqual(a, b);
+  if (primitive === "decimal") return decimalKey(String(a)) === decimalKey(String(b));
+  return Object.is(a, b) || a === b;
+}
+function checkFixed(type: Scalar, fixed: string, value: unknown, label: string): void {
+  const expected = decodePrimitive(type, fixed);
+  if (!valuesEqual(type.primitive, expected, value))
+    fail(`Value for ${label} does not match fixed value "${fixed}"`);
+}
 function enumeration(type: Scalar, value: unknown): void {
   if (!type.enumeration) return;
   if (
-    !type.enumeration.some((v) => {
-      const candidate = parsePrimitive(type.primitive, v);
-      if (candidate instanceof Uint8Array && value instanceof Uint8Array)
-        return bytesEqual(candidate, value);
-      return type.primitive === "decimal"
-        ? decimalKey(String(candidate)) === decimalKey(String(value))
-        : Object.is(candidate, value) || candidate === value;
-    })
+    !type.enumeration.some((v) =>
+      valuesEqual(type.primitive, parsePrimitive(type.primitive, v), value),
+    )
   )
     fail("Value is outside enumeration");
 }
-function decodePrimitive(type: Scalar, raw: string): unknown {
+export function decodePrimitive(type: Scalar, raw: string): unknown {
   const ws = type.facets?.whiteSpace ?? defaultWhiteSpace(type.primitive);
   const lexical = applyWhiteSpace(raw, ws);
   const value = parsePrimitive(type.primitive, lexical);
@@ -478,6 +489,89 @@ const checkCount = (e: Element, n: number) => {
 const xmlAttribute = (value: string) =>
   escapeXml(value).replaceAll("\n", "&#10;").replaceAll("\t", "&#9;");
 
+function encodeAttributes(
+  attrDefs: readonly Attribute[],
+  attrs: Record<string, unknown>,
+  types: Types,
+): string {
+  known(
+    attrs,
+    attrDefs.map((a) => a.local),
+  );
+  let out = "";
+  for (const [i, a] of attrDefs.entries()) {
+    const v = Object.hasOwn(attrs, a.local) ? attrs[a.local] : undefined;
+    if (v === undefined) {
+      if (a.required) fail(`Missing attribute ${a.local}`);
+      continue;
+    }
+    const t = typeAt(types, a.type);
+    if (t.kind !== "primitive") fail("Non-primitive attribute");
+    const formatted = formatPrimitive(t, v);
+    if (a.fixed !== undefined)
+      checkFixed(t, a.fixed, parsePrimitive(t.primitive, formatted), a.local);
+    const lexical = xmlAttribute(formatted);
+    out += a.namespace
+      ? ` xmlns:a${i}="${xmlAttribute(a.namespace)}" a${i}:${a.local}="${lexical}"`
+      : ` ${a.local}="${lexical}"`;
+  }
+  return out;
+}
+
+function decodeAttributes(
+  attrDefs: readonly Attribute[],
+  xmlAttrs: readonly {
+    readonly namespace: string;
+    readonly local: string;
+    readonly value: string;
+  }[],
+  types: Types,
+): Record<string, unknown> {
+  const attrs: Record<string, unknown> = Object.create(null);
+  for (const a of attrDefs) {
+    const text = xmlAttrs.find((n) => matches(a, n))?.value;
+    const t = typeAt(types, a.type);
+    if (t.kind !== "primitive") fail("Non-primitive attribute");
+    if (text === undefined) {
+      if (a.required) fail(`Missing attribute ${a.local}`);
+      if (a.default !== undefined) attrs[a.local] = decodePrimitive(t, a.default);
+      else if (a.fixed !== undefined) attrs[a.local] = decodePrimitive(t, a.fixed);
+      continue;
+    }
+    const decoded = decodePrimitive(t, text);
+    if (a.fixed !== undefined) checkFixed(t, a.fixed, decoded, a.local);
+    attrs[a.local] = decoded;
+  }
+  return attrs;
+}
+
+function decodeScalarElement(element: Element, baseType: Scalar, rawText: string): unknown {
+  if (rawText === "" && element.default !== undefined)
+    return decodePrimitive(baseType, element.default);
+  if (rawText === "" && element.fixed !== undefined)
+    return decodePrimitive(baseType, element.fixed);
+  const decoded = decodePrimitive(baseType, rawText);
+  if (element.fixed !== undefined) checkFixed(baseType, element.fixed, decoded, element.local);
+  return decoded;
+}
+
+function decodeDefaultElement(element: Element, types: Types): unknown {
+  const t = typeAt(types, element.type);
+  if (t.kind === "primitive") return decodePrimitive(t, element.default!);
+  if (t.kind === "simpleContent") {
+    const base = typeAt(types, t.base);
+    if (base.kind !== "primitive") fail("simpleContent base must be primitive");
+    const result: Record<string, unknown> = Object.create(null);
+    result.$value = decodePrimitive(base, element.default!);
+    if (t.attributes.length) {
+      const attrs = decodeAttributes(t.attributes, [], types);
+      if (Object.keys(attrs).length > 0) result.$attributes = attrs;
+    }
+    return result;
+  }
+  return fail("Default value is only supported on primitive or simpleContent elements");
+}
+
 export function encodeElement(element: Element, value: unknown, types: Types, depth = 0): string {
   if (depth > 128) fail("Value nesting limit exceeded");
   const tag = `v:${element.local}`;
@@ -489,44 +583,60 @@ export function encodeElement(element: Element, value: unknown, types: Types, de
     return `${start} xmlns:xsi="${XSI}" xsi:nil="true"/>`;
   }
   const type = typeAt(types, element.type);
-  if (type.kind === "primitive")
-    return `${start}>${escapeXml(formatPrimitive(type, value))}</${name}>`;
-  if (type.kind === "simpleContent") return fail("simpleContent not yet implemented");
+  if (type.kind === "primitive") {
+    const formatted = formatPrimitive(type, value);
+    if (element.fixed !== undefined)
+      checkFixed(type, element.fixed, parsePrimitive(type.primitive, formatted), element.local);
+    return `${start}>${escapeXml(formatted)}</${name}>`;
+  }
+  if (type.kind === "simpleContent") {
+    const base = typeAt(types, type.base);
+    if (base.kind !== "primitive") fail("simpleContent base must be primitive");
+    const record = object(value);
+    known(record, type.attributes.length ? ["$value", "$attributes"] : ["$value"]);
+    if (!Object.hasOwn(record, "$value")) fail(`Missing $value for ${element.local}`);
+    const attrs = record.$attributes === undefined ? {} : object(record.$attributes);
+    start += encodeAttributes(type.attributes, attrs, types);
+    const formatted = formatPrimitive(base, record.$value);
+    if (element.fixed !== undefined)
+      checkFixed(base, element.fixed, parsePrimitive(base.primitive, formatted), element.local);
+    return `${start}>${escapeXml(formatted)}</${name}>`;
+  }
   const record = object(value);
   known(record, [
     ...type.elements.map((e) => e.local),
     ...(type.attributes.length ? ["$attributes"] : []),
   ]);
   const attrs = record.$attributes === undefined ? {} : object(record.$attributes);
-  known(
-    attrs,
-    type.attributes.map((a) => a.local),
-  );
-  for (const [i, a] of type.attributes.entries()) {
-    const v = Object.hasOwn(attrs, a.local) ? attrs[a.local] : undefined;
-    if (v === undefined) {
-      if (a.required) fail(`Missing attribute ${a.local}`);
-      continue;
-    }
-    const t = typeAt(types, a.type);
-    if (t.kind !== "primitive") fail("Non-primitive attribute");
-    const lexical = xmlAttribute(formatPrimitive(t as Extract<Type, { kind: "primitive" }>, v));
-    start += a.namespace
-      ? ` xmlns:a${i}="${xmlAttribute(a.namespace)}" a${i}:${a.local}="${lexical}"`
-      : ` ${a.local}="${lexical}"`;
-  }
+  start += encodeAttributes(type.attributes, attrs, types);
   let content = "";
-  for (const e of type.elements) {
-    const v = Object.hasOwn(record, e.local) ? record[e.local] : undefined;
-    const values = repeated(e)
-      ? Array.isArray(v)
-        ? v
-        : fail(`Expected array ${e.local}`)
-      : v === undefined
-        ? []
-        : [v];
-    checkCount(e, values.length);
-    for (const item of values) content += encodeElement(e, item, types, depth + 1);
+  if (type.compositor === "choice") {
+    let chosen = 0;
+    for (const e of type.elements) {
+      if (!Object.hasOwn(record, e.local) || record[e.local] === undefined) continue;
+      const v = record[e.local];
+      const values = repeated(e) ? (Array.isArray(v) ? v : fail(`Expected array ${e.local}`)) : [v];
+      if (values.length === 0) continue;
+      checkCount(e, values.length);
+      chosen++;
+      if (chosen > 1) fail("Multiple choice branches supplied");
+      for (const item of values) content += encodeElement(e, item, types, depth + 1);
+    }
+    const allowEmpty = type.elements.length === 0 || type.elements.some((e) => e.min === 0);
+    if (chosen === 0 && !allowEmpty) fail("Expected one choice branch");
+  } else {
+    for (const e of type.elements) {
+      const v = Object.hasOwn(record, e.local) ? record[e.local] : undefined;
+      const values = repeated(e)
+        ? Array.isArray(v)
+          ? v
+          : fail(`Expected array ${e.local}`)
+        : v === undefined
+          ? []
+          : [v];
+      checkCount(e, values.length);
+      for (const item of values) content += encodeElement(e, item, types, depth + 1);
+    }
   }
   return `${start}>${content}</${name}>`;
 }
@@ -544,7 +654,7 @@ export function decodeElement(element: Element, node: XmlNode, types: Types, dep
         ["nil", "type", "schemaLocation", "noNamespaceSchemaLocation"].includes(a.local)
       ),
   );
-  const expected = type.kind === "complex" ? type.attributes : [];
+  const expected = type.kind === "complex" || type.kind === "simpleContent" ? type.attributes : [];
   if (attributes.some((a) => !expected.some((e) => matches(a, e))))
     fail("Unexpected XML attribute");
   const nil = attr(node, "nil", XSI);
@@ -556,35 +666,69 @@ export function decodeElement(element: Element, node: XmlNode, types: Types, dep
   }
   if (type.kind === "primitive") {
     if (node.children.length) fail("Unexpected element in primitive value");
-    return decodePrimitive(type, node.text);
+    return decodeScalarElement(element, type, node.text);
   }
-  if (type.kind === "simpleContent") return fail("simpleContent not yet implemented");
+  if (type.kind === "simpleContent") {
+    if (node.children.length) fail("Unexpected element in simpleContent value");
+    const base = typeAt(types, type.base);
+    if (base.kind !== "primitive") fail("simpleContent base must be primitive");
+    const result: Record<string, unknown> = Object.create(null);
+    result.$value = decodeScalarElement(element, base, node.text);
+    if (type.attributes.length) {
+      const attrs = decodeAttributes(type.attributes, attributes, types);
+      if (Object.keys(attrs).length > 0) result.$attributes = attrs;
+    }
+    return result;
+  }
   if (node.text.trim()) fail("Unexpected mixed content");
   const value: Record<string, unknown> = Object.create(null);
   if (type.attributes.length) {
-    const attrs: Record<string, unknown> = Object.create(null);
-    for (const a of type.attributes) {
-      const text = attributes.find((n) => matches(a, n))?.value;
-      if (text === undefined) {
-        if (a.required) fail(`Missing attribute ${a.local}`);
-        continue;
+    value.$attributes = decodeAttributes(type.attributes, attributes, types);
+  }
+  if (type.compositor === "choice") {
+    const allowEmpty = type.elements.length === 0 || type.elements.some((e) => e.min === 0);
+    if (node.children.length === 0) {
+      if (!allowEmpty) fail("Expected one choice branch");
+    } else {
+      const first = node.children[0]!;
+      const branch = type.elements.find((e) => matches(e, first));
+      if (!branch) fail("Unexpected element in choice");
+      const values: unknown[] = [];
+      for (const child of node.children) {
+        if (!matches(branch, child)) fail("Multiple choice branches or unexpected element");
+        values.push(decodeElement(branch, child, types, depth + 1));
       }
-      const t = typeAt(types, a.type);
-      if (t.kind !== "primitive") fail("Non-primitive attribute");
-      attrs[a.local] = decodePrimitive(t as Scalar, text);
+      checkCount(branch, values.length);
+      value[branch.local] = repeated(branch) ? values : values[0];
     }
-    value.$attributes = attrs;
+  } else if (type.compositor === "all") {
+    const seen = new Set<string>();
+    for (const child of node.children) {
+      const e = type.elements.find((el) => matches(el, child));
+      if (!e) fail("Unexpected element in all compositor");
+      if (seen.has(e.local)) fail(`Duplicate element ${e.local} in all compositor`);
+      seen.add(e.local);
+      value[e.local] = decodeElement(e, child, types, depth + 1);
+    }
+    for (const e of type.elements) {
+      if (!seen.has(e.local)) {
+        if (e.min > 0) fail(`Missing required element ${e.local}`);
+        if (e.default !== undefined) value[e.local] = decodeDefaultElement(e, types);
+      }
+    }
+  } else {
+    let cursor = 0;
+    for (const e of type.elements) {
+      const values: unknown[] = [];
+      while (node.children[cursor] && matches(e, node.children[cursor]!))
+        values.push(decodeElement(e, node.children[cursor++]!, types, depth + 1));
+      checkCount(e, values.length);
+      if (repeated(e)) value[e.local] = values;
+      else if (values.length) value[e.local] = values[0];
+      else if (e.default !== undefined) value[e.local] = decodeDefaultElement(e, types);
+    }
+    if (cursor !== node.children.length) fail("Unexpected element or sequence order");
   }
-  let cursor = 0;
-  for (const e of type.elements) {
-    const values: unknown[] = [];
-    while (node.children[cursor] && matches(e, node.children[cursor]!))
-      values.push(decodeElement(e, node.children[cursor++]!, types, depth + 1));
-    checkCount(e, values.length);
-    if (repeated(e)) value[e.local] = values;
-    else if (values.length) value[e.local] = values[0];
-  }
-  if (cursor !== node.children.length) fail("Unexpected element or sequence order");
   return value;
 }
 

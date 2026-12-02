@@ -245,3 +245,259 @@ describe("structured XML", () => {
     ).toThrow();
   });
 });
+
+describe("simpleContent, choice, all, default and fixed", () => {
+  it("encodes and decodes simpleContent with and without attributes", () => {
+    const types: Record<string, Type> = {
+      dec: { kind: "primitive", primitive: "decimal" },
+      str: { kind: "primitive", primitive: "string" },
+      price: {
+        kind: "simpleContent",
+        base: "dec",
+        attributes: [
+          { namespace: "", local: "currency", type: "str", required: true },
+          { namespace: "urn:meta", local: "note", type: "str", required: false },
+        ],
+      },
+      optPrice: {
+        kind: "simpleContent",
+        base: "dec",
+        attributes: [{ namespace: "", local: "currency", type: "str", required: false }],
+      },
+    };
+    const priceEl: Element = {
+      namespace: "urn:test",
+      local: "price",
+      type: "price",
+      min: 1,
+      max: 1,
+      nillable: false,
+    };
+    const optPriceEl: Element = { ...priceEl, type: "optPrice", nillable: true };
+
+    const val = { $value: "19.99", $attributes: { currency: "USD", note: "sale" } };
+    const xml = encodeElement(priceEl, val, types);
+    expect(decodeElement(priceEl, parseXml(xml), types)).toEqual(val);
+
+    // Optional attributes omitted -> $attributes omitted on decode
+    const bare = { $value: "5.00" };
+    expect(
+      decodeElement(optPriceEl, parseXml(encodeElement(optPriceEl, bare, types)), types),
+    ).toEqual(bare);
+
+    // Nillable simpleContent
+    expect(decodeElement(optPriceEl, parseXml(encodeElement(optPriceEl, null, types)), types)).toBe(
+      null,
+    );
+
+    // Missing required attribute or missing $value or unexpected child
+    expect(() => encodeElement(priceEl, { $value: "1.00" }, types)).toThrow("Missing attribute");
+    expect(() => encodeElement(priceEl, { $attributes: { currency: "USD" } }, types)).toThrow(
+      "Missing $value",
+    );
+    expect(() =>
+      decodeElement(
+        priceEl,
+        parseXml('<price xmlns="urn:test" currency="USD"><child/></price>'),
+        types,
+      ),
+    ).toThrow("Unexpected element");
+  });
+
+  it("validates choice compositor on encode and decode", () => {
+    const types: Record<string, Type> = {
+      ...scalar("string"),
+      reqChoice: {
+        kind: "complex",
+        compositor: "choice",
+        elements: [
+          { ...element, namespace: "", local: "a", min: 1, max: 1 },
+          { ...element, namespace: "", local: "b", min: 1, max: 2 },
+        ],
+        attributes: [],
+      },
+      optChoice: {
+        kind: "complex",
+        compositor: "choice",
+        elements: [
+          { ...element, namespace: "", local: "a", min: 0, max: 1 },
+          { ...element, namespace: "", local: "b", min: 0, max: 1 },
+        ],
+        attributes: [],
+      },
+    };
+    const reqEl: Element = { ...element, type: "reqChoice" };
+    const optEl: Element = { ...element, type: "optChoice" };
+
+    expect(
+      decodeElement(reqEl, parseXml(encodeElement(reqEl, { a: "hello" }, types)), types),
+    ).toEqual({ a: "hello" });
+    expect(
+      decodeElement(reqEl, parseXml(encodeElement(reqEl, { b: ["x", "y"] }, types)), types),
+    ).toEqual({ b: ["x", "y"] });
+
+    // 0 branches on required choice fails; 2 branches fails
+    expect(() => encodeElement(reqEl, {}, types)).toThrow("choice");
+    expect(() => encodeElement(reqEl, { a: "x", b: ["y"] }, types)).toThrow("choice");
+    expect(() => decodeElement(reqEl, parseXml('<value xmlns="urn:test"/>'), types)).toThrow(
+      "choice",
+    );
+    expect(() =>
+      decodeElement(
+        reqEl,
+        parseXml('<value xmlns="urn:test"><a xmlns="">1</a><b xmlns="">2</b></value>'),
+        types,
+      ),
+    ).toThrow("choice");
+    expect(() =>
+      decodeElement(reqEl, parseXml('<value xmlns="urn:test"><c xmlns="">1</c></value>'), types),
+    ).toThrow("Unexpected element");
+
+    // Optional choice allows 0 or 1 branch, rejects 2
+    expect(decodeElement(optEl, parseXml(encodeElement(optEl, {}, types)), types)).toEqual({});
+    expect(decodeElement(optEl, parseXml(encodeElement(optEl, { b: "ok" }, types)), types)).toEqual(
+      { b: "ok" },
+    );
+    expect(() => encodeElement(optEl, { a: "1", b: "2" }, types)).toThrow("choice");
+  });
+
+  it("decodes all compositor in any order and enforces cardinality", () => {
+    const types: Record<string, Type> = {
+      ...scalar("string"),
+      allType: {
+        kind: "complex",
+        compositor: "all",
+        elements: [
+          { ...element, namespace: "", local: "a", min: 1, max: 1 },
+          { ...element, namespace: "", local: "b", min: 1, max: 1 },
+          { ...element, namespace: "", local: "c", min: 0, max: 1, default: "def" },
+        ],
+        attributes: [],
+      },
+    };
+    const allEl: Element = { ...element, type: "allType" };
+
+    // Out-of-order XML with omitted optional defaulted element
+    expect(
+      decodeElement(
+        allEl,
+        parseXml('<value xmlns="urn:test"><b xmlns="">2</b><a xmlns="">1</a></value>'),
+        types,
+      ),
+    ).toEqual({ b: "2", a: "1", c: "def" });
+
+    // Round-trip
+    const full = { a: "1", b: "2", c: "3" };
+    expect(decodeElement(allEl, parseXml(encodeElement(allEl, full, types)), types)).toEqual(full);
+
+    // Reject missing required, duplicate, unknown
+    expect(() =>
+      decodeElement(allEl, parseXml('<value xmlns="urn:test"><a xmlns="">1</a></value>'), types),
+    ).toThrow("Missing required");
+    expect(() =>
+      decodeElement(
+        allEl,
+        parseXml(
+          '<value xmlns="urn:test"><a xmlns="">1</a><a xmlns="">2</a><b xmlns="">3</b></value>',
+        ),
+        types,
+      ),
+    ).toThrow("Duplicate");
+    expect(() =>
+      decodeElement(
+        allEl,
+        parseXml(
+          '<value xmlns="urn:test"><a xmlns="">1</a><b xmlns="">2</b><x xmlns="">3</x></value>',
+        ),
+        types,
+      ),
+    ).toThrow("Unexpected");
+  });
+
+  it("applies default values on missing decode and validates fixed values on encode/decode", () => {
+    const types: Record<string, Type> = {
+      str: { kind: "primitive", primitive: "string" },
+      int: { kind: "primitive", primitive: "int" },
+      dec: { kind: "primitive", primitive: "decimal" },
+      box: {
+        kind: "complex",
+        elements: [
+          {
+            namespace: "",
+            local: "label",
+            type: "str",
+            min: 0,
+            max: 1,
+            nillable: false,
+            default: "untitled",
+          },
+          {
+            namespace: "",
+            local: "version",
+            type: "dec",
+            min: 1,
+            max: 1,
+            nillable: false,
+            fixed: "1.0",
+          },
+        ],
+        attributes: [
+          { namespace: "", local: "lang", type: "str", required: false, default: "en" },
+          { namespace: "", local: "code", type: "int", required: false, fixed: "42" },
+        ],
+      },
+    };
+    const boxEl: Element = { ...element, type: "box" };
+
+    // Missing optional element + missing optional attributes get default/fixed
+    expect(
+      decodeElement(
+        boxEl,
+        parseXml('<value xmlns="urn:test"><version xmlns="">1.00</version></value>'),
+        types,
+      ),
+    ).toEqual({
+      label: "untitled",
+      version: "1.00",
+      $attributes: { lang: "en", code: 42 },
+    });
+
+    // Empty element <label/> gets default
+    expect(
+      decodeElement(
+        boxEl,
+        parseXml(
+          '<value xmlns="urn:test"><label xmlns=""/><version xmlns="">1.0</version></value>',
+        ),
+        types,
+      ),
+    ).toEqual({
+      label: "untitled",
+      version: "1.0",
+      $attributes: { lang: "en", code: 42 },
+    });
+
+    // Fixed value validation on encode and decode
+    expect(() =>
+      encodeElement(boxEl, { version: "1.00", $attributes: { code: 42 } }, types),
+    ).not.toThrow();
+    expect(() => encodeElement(boxEl, { version: "2.0" }, types)).toThrow("fixed");
+    expect(() =>
+      encodeElement(boxEl, { version: "1.0", $attributes: { code: 99 } }, types),
+    ).toThrow("fixed");
+    expect(() =>
+      decodeElement(
+        boxEl,
+        parseXml('<value xmlns="urn:test"><version xmlns="">2.0</version></value>'),
+        types,
+      ),
+    ).toThrow("fixed");
+    expect(() =>
+      decodeElement(
+        boxEl,
+        parseXml('<value xmlns="urn:test" code="99"><version xmlns="">1.0</version></value>'),
+        types,
+      ),
+    ).toThrow("fixed");
+  });
+});

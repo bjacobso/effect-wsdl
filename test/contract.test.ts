@@ -111,11 +111,6 @@ describe("XML and contracts", () => {
       "header",
     ],
     ["<xs:complexType>", '<xs:complexType mixed="true">', "Mixed"],
-    [
-      'name="orderId" type="xs:string"',
-      'name="orderId" type="xs:string" default="secret"',
-      "default",
-    ],
   ])("rejects unsupported %s → %s", async (from, to, message) => {
     const changed = wsdl.replace(from, to);
     if (message === "Malformed") {
@@ -252,5 +247,261 @@ describe("XML and contracts", () => {
     } finally {
       await rm(temp, { recursive: true, force: true });
     }
+  });
+
+  it("resolves complexContent extension chains, attribute overrides, and detects cycles", async () => {
+    const extWsdl = wsdl
+      .replace(
+        '<xs:element name="orderId" type="xs:string"/>',
+        '<xs:element name="item" type="tns:GrandChild"/>',
+      )
+      .replace(
+        '<xs:simpleType name="Status">',
+        `<xs:complexType name="Base">
+          <xs:sequence><xs:element name="id" type="xs:int"/></xs:sequence>
+          <xs:attribute name="version" type="xs:string" default="1"/>
+          <xs:attribute name="tag" type="xs:string"/>
+        </xs:complexType>
+        <xs:complexType name="Child">
+          <xs:complexContent>
+            <xs:extension base="tns:Base">
+              <xs:sequence><xs:element name="name" type="xs:string"/></xs:sequence>
+              <xs:attribute name="version" type="xs:string" use="required"/>
+            </xs:extension>
+          </xs:complexContent>
+        </xs:complexType>
+        <xs:complexType name="GrandChild">
+          <xs:complexContent>
+            <xs:extension base="tns:Child">
+              <xs:sequence><xs:element name="extra" type="xs:boolean"/></xs:sequence>
+            </xs:extension>
+          </xs:complexContent>
+        </xs:complexType>
+        <xs:simpleType name="Status">`,
+      );
+    const c = await contract(extWsdl);
+    expect(c.ports[0]?.diagnostics).toEqual([]);
+    const gcType = c.types["{urn:orders}GrandChild"];
+    expect(gcType?.kind).toBe("complex");
+    if (gcType?.kind === "complex") {
+      expect(gcType.elements.map((e) => e.local)).toEqual(["id", "name", "extra"]);
+      expect(gcType.attributes.map((a) => [a.local, a.required])).toEqual([
+        ["version", true],
+        ["tag", false],
+      ]);
+    }
+    const inputEl = c.ports[0]!.operations[0]!.input;
+    const payload = {
+      item: { id: 1, name: "widget", extra: true, $attributes: { version: "2", tag: "a" } },
+    };
+    expect(
+      decodeElement(inputEl, parseXml(encodeElement(inputEl, payload, c.types)), c.types),
+    ).toEqual(payload);
+
+    // Cycle detection in base type chain
+    const cyclicWsdl = wsdl
+      .replace(
+        '<xs:element name="orderId" type="xs:string"/>',
+        '<xs:element name="item" type="tns:A"/>',
+      )
+      .replace(
+        '<xs:simpleType name="Status">',
+        `<xs:complexType name="A">
+          <xs:complexContent><xs:extension base="tns:B"/></xs:complexContent>
+        </xs:complexType>
+        <xs:complexType name="B">
+          <xs:complexContent><xs:extension base="tns:A"/></xs:complexContent>
+        </xs:complexType>
+        <xs:simpleType name="Status">`,
+      );
+    const cyc = await contract(cyclicWsdl);
+    expect(cyc.ports[0]?.diagnostics[0]?.code).toBe("ResolutionError");
+    expect(cyc.ports[0]?.diagnostics[0]?.message).toContain("Circular");
+  });
+
+  it("resolves complexContent restriction and rejects invalid widening", async () => {
+    const resWsdl = wsdl
+      .replace(
+        '<xs:element name="orderId" type="xs:string"/>',
+        '<xs:element name="item" type="tns:StrictBox"/>',
+      )
+      .replace(
+        '<xs:simpleType name="Status">',
+        `<xs:complexType name="FlexBox">
+          <xs:sequence>
+            <xs:element name="a" type="xs:string" minOccurs="0" maxOccurs="5"/>
+            <xs:element name="b" type="xs:int" minOccurs="0"/>
+          </xs:sequence>
+          <xs:attribute name="opt" type="xs:string"/>
+          <xs:attribute name="keep" type="xs:string"/>
+        </xs:complexType>
+        <xs:complexType name="StrictBox">
+          <xs:complexContent>
+            <xs:restriction base="tns:FlexBox">
+              <xs:sequence>
+                <xs:element name="a" type="xs:string" minOccurs="1" maxOccurs="2"/>
+              </xs:sequence>
+              <xs:attribute name="opt" type="xs:string" use="prohibited"/>
+              <xs:attribute name="keep" type="xs:string" use="required"/>
+            </xs:restriction>
+          </xs:complexContent>
+        </xs:complexType>
+        <xs:simpleType name="Status">`,
+      );
+    const c = await contract(resWsdl);
+    expect(c.ports[0]?.diagnostics).toEqual([]);
+    const t = c.types["{urn:orders}StrictBox"];
+    expect(t?.kind).toBe("complex");
+    if (t?.kind === "complex") {
+      expect(t.elements.map((e) => [e.local, e.min, e.max])).toEqual([["a", 1, 2]]);
+      expect(t.attributes.map((a) => [a.local, a.required])).toEqual([["keep", true]]);
+    }
+
+    // Widening maxOccurs in restriction must fail
+    const badRes = resWsdl.replace('maxOccurs="2"', 'maxOccurs="10"');
+    const bad = await contract(badRes);
+    expect(bad.ports[0]?.diagnostics[0]?.code).toBe("ResolutionError");
+    expect(bad.ports[0]?.diagnostics[0]?.message).toContain("widens");
+  });
+
+  it("resolves simpleContent extension and restriction with facets and codec round-trip", async () => {
+    const scWsdl = wsdl
+      .replace(
+        '<xs:element name="orderId" type="xs:string"/>',
+        '<xs:element name="amount" type="tns:RestrictedMoney"/>',
+      )
+      .replace(
+        '<xs:simpleType name="Status">',
+        `<xs:complexType name="Money">
+          <xs:annotation><xs:documentation>Monetary amount</xs:documentation></xs:annotation>
+          <xs:simpleContent>
+            <xs:extension base="xs:decimal">
+              <xs:attribute name="currency" type="xs:string" use="required"/>
+            </xs:extension>
+          </xs:simpleContent>
+        </xs:complexType>
+        <xs:complexType name="RestrictedMoney">
+          <xs:simpleContent>
+            <xs:restriction base="tns:Money">
+              <xs:minInclusive value="0"/>
+              <xs:fractionDigits value="2"/>
+            </xs:restriction>
+          </xs:simpleContent>
+        </xs:complexType>
+        <xs:simpleType name="Status">`,
+      );
+    const c = await contract(scWsdl);
+    expect(c.ports[0]?.diagnostics).toEqual([]);
+    const money = c.types["{urn:orders}Money"];
+    expect(money).toMatchObject({
+      kind: "simpleContent",
+      base: "{http://www.w3.org/2001/XMLSchema}decimal",
+      documentation: "Monetary amount",
+    });
+    const inputEl = c.ports[0]!.operations[0]!.input;
+    const valid = { amount: { $value: "12.50", $attributes: { currency: "USD" } } };
+    expect(
+      decodeElement(inputEl, parseXml(encodeElement(inputEl, valid, c.types)), c.types),
+    ).toEqual(valid);
+    expect(() =>
+      encodeElement(
+        inputEl,
+        { amount: { $value: "-1.00", $attributes: { currency: "USD" } } },
+        c.types,
+      ),
+    ).toThrow("minInclusive");
+  });
+
+  it("resolves choice, all, nested sequences, attribute ref, default/fixed, and documentation", async () => {
+    const richWsdl = wsdl
+      .replace(
+        '<xs:element name="orderId" type="xs:string"/>',
+        `<xs:sequence>
+          <xs:element name="choiceField" type="tns:ChoiceType">
+            <xs:annotation><xs:documentation>Pick one</xs:documentation></xs:annotation>
+          </xs:element>
+          <xs:element name="allField" type="tns:AllType"/>
+          <xs:element name="tag" type="xs:string" minOccurs="0" default="defaultTag"/>
+          <xs:element name="ver" type="xs:int" fixed="2"/>
+        </xs:sequence>`,
+      )
+      .replace(
+        "</xs:sequence></xs:complexType>",
+        '</xs:sequence><xs:attribute ref="ext:locale" default="en-US"/></xs:complexType>',
+      )
+      .replace(
+        '<xs:schema targetNamespace="urn:orders" elementFormDefault="qualified">',
+        '<xs:schema targetNamespace="urn:orders" xmlns:ext="urn:ext" elementFormDefault="qualified"><xs:import namespace="urn:ext" schemaLocation="ext.xsd"/>',
+      )
+      .replace(
+        '<xs:simpleType name="Status">',
+        `<xs:complexType name="ChoiceType">
+          <xs:choice minOccurs="0">
+            <xs:element name="byId" type="xs:string"/>
+            <xs:element name="byCode" type="xs:int"/>
+          </xs:choice>
+        </xs:complexType>
+        <xs:complexType name="AllType">
+          <xs:all>
+            <xs:element name="first" type="xs:string"/>
+            <xs:element name="second" type="xs:int" minOccurs="0"/>
+          </xs:all>
+        </xs:complexType>
+        <xs:simpleType name="Status">`,
+      );
+    const extXsd = `<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" targetNamespace="urn:ext">
+      <xs:attribute name="locale" type="xs:string">
+        <xs:annotation><xs:documentation>BCP 47 locale</xs:documentation></xs:annotation>
+      </xs:attribute>
+    </xs:schema>`;
+    const c = await contract(richWsdl, { "file:///contracts/ext.xsd": extXsd });
+    expect(c.ports[0]?.diagnostics).toEqual([]);
+
+    const inputEl = c.ports[0]!.operations[0]!.input;
+    const inputType = c.types[inputEl.type];
+    expect(inputType?.kind).toBe("complex");
+    if (inputType?.kind === "complex") {
+      // Nested sequence flattened
+      expect(inputType.elements.map((e) => e.local)).toEqual([
+        "choiceField",
+        "allField",
+        "tag",
+        "ver",
+      ]);
+      expect(inputType.elements[0]?.documentation).toBe("Pick one");
+      expect(inputType.elements[2]?.default).toBe("defaultTag");
+      expect(inputType.elements[3]?.fixed).toBe("2");
+      expect(inputType.attributes[0]).toMatchObject({
+        namespace: "urn:ext",
+        local: "locale",
+        default: "en-US",
+        documentation: "BCP 47 locale",
+      });
+    }
+
+    expect(c.types["{urn:orders}ChoiceType"]).toMatchObject({
+      kind: "complex",
+      compositor: "choice",
+    });
+    expect(c.types["{urn:orders}AllType"]).toMatchObject({
+      kind: "complex",
+      compositor: "all",
+    });
+
+    // Decode with out-of-order xs:all, empty optional choice, missing defaulted element & attribute ref
+    const decoded = decodeElement(
+      inputEl,
+      parseXml(
+        '<GetOrder xmlns="urn:orders"><choiceField/><allField><second>7</second><first>hi</first></allField><ver>2</ver></GetOrder>',
+      ),
+      c.types,
+    );
+    expect(decoded).toEqual({
+      choiceField: {},
+      allField: { second: 7, first: "hi" },
+      tag: "defaultTag",
+      ver: 2,
+      $attributes: { locale: "en-US" },
+    });
   });
 });
