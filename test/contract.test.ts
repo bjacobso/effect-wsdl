@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Effect, Result } from "effect";
 import { describe, expect, it } from "vitest";
+import { makeHttpApi } from "../src/http-api/index.js";
 import { generate, inspect, load, memoryLoader, nodeLoader } from "../src/index.js";
 import { decodeElement, encodeElement } from "../src/runtime/codec.js";
 import { parseXml } from "../src/xml.js";
@@ -107,8 +108,8 @@ describe("XML and contracts", () => {
     ],
     [
       '<soap:body use="literal"/>',
-      '<soap:header message="tns:GetOrderInput" part="body" use="literal"/><soap:body use="literal"/>',
-      "header",
+      '<soap:header message="tns:GetOrderInput" part="body" use="literal"><soap:headerfault message="tns:OrderNotFoundMessage" part="body" use="literal"/></soap:header><soap:body use="literal"/>',
+      "headerfault",
     ],
     ["<xs:complexType>", '<xs:complexType mixed="true">', "Mixed"],
   ])("rejects unsupported %s → %s", async (from, to, message) => {
@@ -503,5 +504,154 @@ describe("XML and contracts", () => {
       ver: 2,
       $attributes: { locale: "en-US" },
     });
+  });
+
+  it("resolves SOAP 1.2 bindings, typed SOAP headers, one-way operations, and WSDL documentation", async () => {
+    const soap12Wsdl = `<?xml version="1.0" encoding="UTF-8"?>
+<wsdl:definitions xmlns:wsdl="http://schemas.xmlsoap.org/wsdl/"
+  xmlns:soap12="http://schemas.xmlsoap.org/wsdl/soap12/"
+  xmlns:xs="http://www.w3.org/2001/XMLSchema"
+  xmlns:tns="urn:orders12"
+  targetNamespace="urn:orders12">
+  <wsdl:types>
+    <xs:schema targetNamespace="urn:orders12" elementFormDefault="qualified">
+      <xs:element name="AuthHeader">
+        <xs:complexType>
+          <xs:sequence>
+            <xs:element name="token" type="xs:string"/>
+          </xs:sequence>
+        </xs:complexType>
+      </xs:element>
+      <xs:element name="TraceHeader" type="xs:string"/>
+      <xs:element name="GetOrder">
+        <xs:complexType>
+          <xs:sequence>
+            <xs:element name="orderId" type="xs:string"/>
+          </xs:sequence>
+        </xs:complexType>
+      </xs:element>
+      <xs:element name="GetOrderResponse">
+        <xs:complexType>
+          <xs:sequence>
+            <xs:element name="status" type="xs:string"/>
+          </xs:sequence>
+        </xs:complexType>
+      </xs:element>
+      <xs:element name="NotifyEvent">
+        <xs:complexType>
+          <xs:sequence>
+            <xs:element name="eventId" type="xs:string"/>
+          </xs:sequence>
+        </xs:complexType>
+      </xs:element>
+      <xs:element name="OrderFault">
+        <xs:complexType>
+          <xs:sequence>
+            <xs:element name="code" type="xs:string"/>
+          </xs:sequence>
+        </xs:complexType>
+      </xs:element>
+    </xs:schema>
+  </wsdl:types>
+  <wsdl:message name="AuthMessage"><wsdl:part name="auth" element="tns:AuthHeader"/></wsdl:message>
+  <wsdl:message name="TraceMessage"><wsdl:part name="trace" element="tns:TraceHeader"/></wsdl:message>
+  <wsdl:message name="GetOrderInput"><wsdl:part name="body" element="tns:GetOrder"/></wsdl:message>
+  <wsdl:message name="GetOrderOutput"><wsdl:part name="body" element="tns:GetOrderResponse"/></wsdl:message>
+  <wsdl:message name="NotifyInput"><wsdl:part name="body" element="tns:NotifyEvent"/></wsdl:message>
+  <wsdl:message name="OrderFaultMessage"><wsdl:part name="detail" element="tns:OrderFault"/></wsdl:message>
+  <wsdl:portType name="Orders12PortType">
+    <wsdl:operation name="GetOrder">
+      <wsdl:documentation>Fetch order details over SOAP 1.2</wsdl:documentation>
+      <wsdl:input message="tns:GetOrderInput"/>
+      <wsdl:output message="tns:GetOrderOutput"/>
+      <wsdl:fault name="OrderFault" message="tns:OrderFaultMessage"/>
+    </wsdl:operation>
+    <wsdl:operation name="Notify">
+      <wsdl:documentation>Fire-and-forget order notification</wsdl:documentation>
+      <wsdl:input message="tns:NotifyInput"/>
+    </wsdl:operation>
+  </wsdl:portType>
+  <wsdl:binding name="Orders12Binding" type="tns:Orders12PortType">
+    <soap12:binding style="document" transport="http://schemas.xmlsoap.org/soap/http"/>
+    <wsdl:operation name="GetOrder">
+      <soap12:operation soapAction="urn:orders12/GetOrder" soapActionRequired="true"/>
+      <wsdl:input>
+        <soap12:header message="tns:AuthMessage" part="auth" use="literal"/>
+        <soap12:body use="literal"/>
+      </wsdl:input>
+      <wsdl:output>
+        <soap12:header message="tns:TraceMessage" part="trace" use="literal"/>
+        <soap12:body use="literal"/>
+      </wsdl:output>
+      <wsdl:fault name="OrderFault">
+        <soap12:fault name="OrderFault" use="literal"/>
+      </wsdl:fault>
+    </wsdl:operation>
+    <wsdl:operation name="Notify">
+      <soap12:operation/>
+      <wsdl:input>
+        <soap12:body use="literal"/>
+      </wsdl:input>
+    </wsdl:operation>
+  </wsdl:binding>
+  <wsdl:service name="Orders12">
+    <wsdl:port name="Orders12Soap" binding="tns:Orders12Binding">
+      <wsdl:documentation>Primary SOAP 1.2 endpoint</wsdl:documentation>
+      <soap12:address location="https://example.invalid/soap12"/>
+    </wsdl:port>
+  </wsdl:service>
+</wsdl:definitions>`;
+
+    const c = await contract(soap12Wsdl);
+    const port = c.ports[0]!;
+    expect(port.diagnostics).toEqual([]);
+    expect(port.soapVersion).toBe("1.2");
+    expect(port.documentation).toBe("Primary SOAP 1.2 endpoint");
+    expect(port.operations).toHaveLength(2);
+
+    const getOrder = port.operations[0]!;
+    expect(getOrder.soapVersion).toBe("1.2");
+    expect(getOrder.action).toBe("urn:orders12/GetOrder");
+    expect(getOrder.documentation).toBe("Fetch order details over SOAP 1.2");
+    expect(getOrder.oneWay).toBeUndefined();
+    expect(getOrder.inputHeaders?.map((h) => [h.name, h.element.local])).toEqual([
+      ["AuthHeader", "AuthHeader"],
+    ]);
+    expect(getOrder.outputHeaders?.map((h) => [h.name, h.element.local])).toEqual([
+      ["TraceHeader", "TraceHeader"],
+    ]);
+    expect(getOrder.faults.map((f) => f.name)).toEqual(["OrderFault"]);
+
+    const notify = port.operations[1]!;
+    expect(notify.soapVersion).toBe("1.2");
+    expect(notify.action).toBe("");
+    expect(notify.oneWay).toBe(true);
+    expect(notify.output).toBeUndefined();
+    expect(notify.documentation).toBe("Fire-and-forget order notification");
+
+    // Codegen includes header types in metadata.ts and emits JSDoc + void one-way output
+    const generated = await Effect.runPromise(generate(c));
+    expect(generated.files["metadata.ts"]).toContain("{urn:orders12}AuthHeader#type");
+    expect(generated.files["metadata.ts"]).toContain('"soapVersion": "1.2"');
+    expect(generated.files["client.ts"]).toContain("Primary SOAP 1.2 endpoint");
+    expect(generated.files["client.ts"]).toContain("Fetch order details over SOAP 1.2");
+    expect(generated.files["client.ts"]).toContain("Effect.Effect<void,");
+
+    // HttpApi reflection succeeds cleanly on SOAP 1.2 + headers + one-way + documentation
+    const httpApi = await Effect.runPromise(makeHttpApi(c));
+    expect(httpApi.routes.map((r) => r.operation)).toEqual(["GetOrder", "Notify"]);
+    expect(httpApi.openApi.info.description).toBe("Primary SOAP 1.2 endpoint");
+    expect(httpApi.openApi.paths["/soap/GetOrder"]?.post?.description).toBe(
+      "Fetch order details over SOAP 1.2",
+    );
+    expect(httpApi.openApi.paths["/soap/Notify"]?.post?.responses["204"]).toBeDefined();
+
+    // One-way operation with binding <wsdl:output> is rejected
+    const badOneWay = soap12Wsdl.replace(
+      '<wsdl:operation name="Notify">\n      <soap12:operation/>\n      <wsdl:input>\n        <soap12:body use="literal"/>\n      </wsdl:input>\n    </wsdl:operation>',
+      '<wsdl:operation name="Notify">\n      <soap12:operation/>\n      <wsdl:input><soap12:body use="literal"/></wsdl:input>\n      <wsdl:output><soap12:body use="literal"/></wsdl:output>\n    </wsdl:operation>',
+    );
+    const bad = await contract(badOneWay);
+    expect(bad.ports[0]?.diagnostics[0]?.message).toContain("One-way");
   });
 });

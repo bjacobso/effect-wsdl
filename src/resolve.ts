@@ -9,10 +9,11 @@ import {
   type Operation,
   type Port,
   type Primitive,
+  type SoapHeader,
   type Type,
 } from "./model/index.js";
 import { decodePrimitive, lexicalPrimitives, parsePrimitive } from "./runtime/codec.js";
-import { attr, children, qname, SOAP, WSDL, type XmlNode, XSD } from "./xml.js";
+import { attr, children, qname, SOAP, SOAP12, WSDL, type XmlNode, XSD } from "./xml.js";
 
 const primitives = new Set<string>([
   "string",
@@ -112,6 +113,14 @@ const extractDoc = (node: XmlNode): string | undefined => {
       const text = doc.text.trim();
       if (text) docs.push(text);
     }
+  }
+  return docs.length ? docs.join("\n") : undefined;
+};
+const extractWsdlDoc = (node: XmlNode): string | undefined => {
+  const docs: string[] = [];
+  for (const doc of children(node, WSDL, "documentation")) {
+    const text = doc.text.trim();
+    if (text) docs.push(text);
   }
   return docs.length ? docs.join("\n") : undefined;
 };
@@ -896,12 +905,27 @@ export function compile(
     if (!def) return invalid(part, `Unknown message element ${id}`);
     return element(def.node, def.schema, `${id}#type`, true);
   };
+  const messagePartElement = (message: XmlNode, partName: string, origin: XmlNode): Element => {
+    allowed(message, WSDL, ["documentation", "part"]);
+    const parts = children(message, WSDL, "part");
+    for (const part of parts) required(part, "name");
+    const chosen = parts.filter((p) => required(p, "name") === partName);
+    if (chosen.length !== 1) return invalid(origin, `Unknown message part ${partName}`);
+    const part = chosen[0]!;
+    if (attr(part, "type")) unsupported(part, "Type-based message parts are unsupported");
+    const id = refId(part, required(part, "element"));
+    const def = elementDefs.get(id);
+    if (!def) return invalid(part, `Unknown message element ${id}`);
+    return element(def.node, def.schema, `${id}#type`, true);
+  };
   const ports: Port[] = [];
   for (const service of services)
     for (const port of children(service.node, WSDL, "port")) {
       const operations: Operation[] = [];
       const diagnostics: Port["diagnostics"][number][] = [];
       let endpoint = "";
+      let soapVersion: "1.1" | "1.2" | undefined;
+      const portDoc = extractWsdlDoc(port);
       try {
         for (const d of documents)
           if (d.root.namespace === WSDL)
@@ -916,7 +940,13 @@ export function compile(
             ]);
         allowed(service.node, WSDL, ["documentation", "port"]);
         allowed(port, WSDL, ["documentation"]);
-        const address = one(port, SOAP, "address");
+        const soap11Addr = children(port, SOAP, "address");
+        const soap12Addr = children(port, SOAP12, "address");
+        if (soap11Addr.length + soap12Addr.length !== 1)
+          invalid(port, "Expected exactly one address");
+        const soapNs = soap12Addr.length === 1 ? SOAP12 : SOAP;
+        soapVersion = soapNs === SOAP12 ? "1.2" : "1.1";
+        const address = (soap12Addr[0] ?? soap11Addr[0])!;
         endpoint = required(address, "location");
         let url: URL;
         try {
@@ -928,8 +958,12 @@ export function compile(
           unsupported(address, "SOAP endpoint must be HTTP(S) without credentials");
         const binding = get(bindings, port, required(port, "binding"));
         allowed(binding, WSDL, ["documentation", "operation"]);
-        const wire = one(binding, SOAP, "binding");
-        if (attr(wire, "transport") !== "http://schemas.xmlsoap.org/soap/http")
+        const wire = one(binding, soapNs, "binding");
+        const transport = attr(wire, "transport");
+        if (
+          transport !== "http://schemas.xmlsoap.org/soap/http" &&
+          !(soapVersion === "1.2" && transport === "http://www.w3.org/2003/05/soap/bindings/HTTP/")
+        )
           unsupported(wire, "Only SOAP HTTP transport is supported");
         const portType = get(portTypes, binding, required(binding, "type"));
         allowed(portType, WSDL, ["documentation", "operation"]);
@@ -948,56 +982,114 @@ export function compile(
           const io = abstractOp.children.filter(
             (n) => n.namespace === WSDL && ["input", "output"].includes(n.local),
           );
-          if (io.length !== 2 || io[0]?.local !== "input" || io[1]?.local !== "output")
-            unsupported(op, "Only request/response operations are supported");
-          const wireOp = one(op, SOAP, "operation");
+          const isRequestResponse =
+            io.length === 2 && io[0]?.local === "input" && io[1]?.local === "output";
+          const isOneWay = io.length === 1 && io[0]?.local === "input";
+          if (!isRequestResponse && !isOneWay)
+            unsupported(op, "Only request/response and one-way operations are supported");
+          const wireOp = one(op, soapNs, "operation");
           if ((attr(wireOp, "style") ?? attr(wire, "style") ?? "document") !== "document")
             unsupported(wireOp, "Only document style is supported");
-          const bodyElement = (direction: string): Element => {
+          if (soapVersion === "1.2" && attr(wireOp, "soapActionRequired") !== undefined)
+            booleanAttr(wireOp, "soapActionRequired");
+          const action =
+            soapVersion === "1.2"
+              ? (attr(wireOp, "soapAction") ?? "")
+              : required(wireOp, "soapAction");
+          const bindDirection = (
+            direction: "input" | "output",
+          ): { element: Element; headers: SoapHeader[] } => {
             const bound = one(op, WSDL, direction);
             if (
               bound.children.some(
-                (n) => n.namespace !== WSDL && !(n.namespace === SOAP && n.local === "body"),
+                (n) =>
+                  n.namespace !== WSDL &&
+                  !(n.namespace === soapNs && (n.local === "body" || n.local === "header")),
               )
             )
-              unsupported(bound, "SOAP header/extension bindings are unsupported");
-            const body = one(bound, SOAP, "body");
+              unsupported(bound, "Unsupported SOAP binding extension");
+            const headers: SoapHeader[] = [];
+            for (const headerNode of children(bound, soapNs, "header")) {
+              for (const child of headerNode.children) {
+                if (child.namespace === soapNs && child.local === "headerfault")
+                  unsupported(child, "SOAP headerfault bindings are unsupported");
+                unsupported(child, `Unsupported SOAP header child ${expanded(child)}`);
+              }
+              if (attr(headerNode, "use") !== "literal" || attr(headerNode, "encodingStyle"))
+                unsupported(headerNode, "Only literal SOAP headers are supported");
+              const headerMsg = get(messages, headerNode, required(headerNode, "message"));
+              const headerEl = messagePartElement(
+                headerMsg,
+                required(headerNode, "part"),
+                headerNode,
+              );
+              headers.push({ name: headerEl.local, element: headerEl });
+            }
+            const body = one(bound, soapNs, "body");
             if (attr(body, "use") !== "literal" || attr(body, "encodingStyle"))
               unsupported(body, "Only literal SOAP bodies are supported");
             const abstractIo = one(abstractOp, WSDL, direction);
-            return messageElement(get(messages, abstractIo, required(abstractIo, "message")), body);
-          };
-          const faults = children(op, WSDL, "fault").map((fault) => {
-            const name = required(fault, "name");
-            if (name === "UnknownFault")
-              unsupported(fault, "UnknownFault is reserved for generic runtime faults");
-            const wireFault = one(fault, SOAP, "fault");
-            if (
-              attr(wireFault, "use") !== "literal" ||
-              attr(wireFault, "encodingStyle") ||
-              required(wireFault, "name") !== name
-            )
-              unsupported(fault, "Only matching literal fault bindings are supported");
-            const abs = children(abstractOp, WSDL, "fault").filter((f) => attr(f, "name") === name);
-            if (abs.length !== 1) invalid(fault, "Fault declaration not found");
             return {
-              name,
-              element: messageElement(get(messages, abs[0]!, required(abs[0]!, "message"))),
+              element: messageElement(
+                get(messages, abstractIo, required(abstractIo, "message")),
+                body,
+              ),
+              headers,
             };
-          });
-          if (
-            faults.length !== children(abstractOp, WSDL, "fault").length ||
-            new Set(faults.map((f) => f.name)).size !== faults.length
-          )
-            invalid(op, "Incomplete or duplicate fault bindings");
-          if (new Set(faults.map((f) => expanded(f.element))).size !== faults.length)
-            unsupported(op, "Fault detail names must be unambiguous");
+          };
+          const boundInput = bindDirection("input");
+          let boundOutput: { element: Element; headers: SoapHeader[] } | undefined;
+          let faults: { readonly name: string; readonly element: Element }[] = [];
+          if (isOneWay) {
+            if (children(op, WSDL, "output").length > 0)
+              invalid(op, "One-way binding operation must not declare output");
+            if (
+              children(abstractOp, WSDL, "fault").length > 0 ||
+              children(op, WSDL, "fault").length > 0
+            )
+              invalid(op, "One-way operations cannot declare faults");
+          } else {
+            boundOutput = bindDirection("output");
+            faults = children(op, WSDL, "fault").map((fault) => {
+              const name = required(fault, "name");
+              if (name === "UnknownFault")
+                unsupported(fault, "UnknownFault is reserved for generic runtime faults");
+              const wireFault = one(fault, soapNs, "fault");
+              if (
+                attr(wireFault, "use") !== "literal" ||
+                attr(wireFault, "encodingStyle") ||
+                required(wireFault, "name") !== name
+              )
+                unsupported(fault, "Only matching literal fault bindings are supported");
+              const abs = children(abstractOp, WSDL, "fault").filter(
+                (f) => attr(f, "name") === name,
+              );
+              if (abs.length !== 1) invalid(fault, "Fault declaration not found");
+              return {
+                name,
+                element: messageElement(get(messages, abs[0]!, required(abs[0]!, "message"))),
+              };
+            });
+            if (
+              faults.length !== children(abstractOp, WSDL, "fault").length ||
+              new Set(faults.map((f) => f.name)).size !== faults.length
+            )
+              invalid(op, "Incomplete or duplicate fault bindings");
+            if (new Set(faults.map((f) => expanded(f.element))).size !== faults.length)
+              unsupported(op, "Fault detail names must be unambiguous");
+          }
+          const opDoc = extractWsdlDoc(abstractOp) ?? extractWsdlDoc(op);
           operations.push({
             name,
-            action: required(wireOp, "soapAction"),
-            input: bodyElement("input"),
-            output: bodyElement("output"),
+            action,
+            input: boundInput.element,
+            ...(boundOutput ? { output: boundOutput.element } : {}),
             faults,
+            ...(soapVersion === "1.2" ? { soapVersion: "1.2" as const } : {}),
+            ...(isOneWay ? { oneWay: true } : {}),
+            ...(boundInput.headers.length ? { inputHeaders: boundInput.headers } : {}),
+            ...(boundOutput?.headers.length ? { outputHeaders: boundOutput.headers } : {}),
+            ...(opDoc ? { documentation: opDoc } : {}),
           });
         }
         if (
@@ -1026,6 +1118,8 @@ export function compile(
           checkElement(operation.input);
           if (operation.output) checkElement(operation.output);
           for (const fault of operation.faults) checkElement(fault.element);
+          for (const header of operation.inputHeaders ?? []) checkElement(header.element);
+          for (const header of operation.outputHeaders ?? []) checkElement(header.element);
         }
       } catch (e) {
         if (e instanceof ResolutionError || e instanceof UnsupportedFeatureError)
@@ -1038,6 +1132,8 @@ export function compile(
         endpoint,
         operations,
         diagnostics,
+        ...(soapVersion === "1.2" ? { soapVersion: "1.2" as const } : {}),
+        ...(portDoc ? { documentation: portDoc } : {}),
       });
     }
   if (!ports.length)

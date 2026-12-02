@@ -480,6 +480,8 @@ export function generate(
         visit(op.input.type);
         if (op.output && !op.oneWay) visit(op.output.type);
         for (const f of op.faults) visit(f.element.type);
+        for (const h of op.inputHeaders ?? []) visit(h.element.type);
+        for (const h of op.outputHeaders ?? []) visit(h.element.type);
       }
       const types = Object.fromEntries(
         [...reachable].sort().map((id) => [id, contract.types[id]!]),

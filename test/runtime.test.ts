@@ -3,7 +3,7 @@ import { createServer, type Server } from "node:http";
 import { Duration, Effect, Fiber, Metric, Redacted, Result, Schema, Tracer } from "effect";
 import { FetchHttpClient, HttpClient } from "effect/http";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { load, memoryLoader } from "../src/index.js";
+import { load, makeClient, memoryLoader } from "../src/index.js";
 import type { Operation } from "../src/model/index.js";
 import {
   type ClientConfig,
@@ -993,5 +993,90 @@ describe("WS-Security UsernameToken", () => {
     expect(header.children.some((c) => c.namespace === "urn:headers" && c.local === "Count")).toBe(
       true,
     );
+  });
+
+  it("loads a real SOAP 1.2 WSDL with typed headers and one-way operation and invokes end-to-end", async () => {
+    const soap12Wsdl = `<?xml version="1.0" encoding="UTF-8"?>
+<wsdl:definitions xmlns:wsdl="http://schemas.xmlsoap.org/wsdl/"
+  xmlns:soap12="http://schemas.xmlsoap.org/wsdl/soap12/"
+  xmlns:xs="http://www.w3.org/2001/XMLSchema"
+  xmlns:tns="urn:orders"
+  targetNamespace="urn:orders">
+  <wsdl:types>
+    <xs:schema targetNamespace="urn:orders" elementFormDefault="qualified">
+      <xs:element name="TraceId" type="xs:string"/>
+      <xs:element name="GetOrder"><xs:complexType><xs:sequence><xs:element name="orderId" type="xs:string"/></xs:sequence></xs:complexType></xs:element>
+      <xs:element name="GetOrderResponse"><xs:complexType><xs:sequence><xs:element name="orderId" type="xs:string"/><xs:element name="status" type="xs:string"/><xs:element name="total" type="xs:decimal"/></xs:sequence></xs:complexType></xs:element>
+      <xs:element name="Ping"><xs:complexType><xs:sequence><xs:element name="id" type="xs:string"/></xs:sequence></xs:complexType></xs:element>
+    </xs:schema>
+  </wsdl:types>
+  <wsdl:message name="TraceMsg"><wsdl:part name="hdr" element="tns:TraceId"/></wsdl:message>
+  <wsdl:message name="GetOrderIn"><wsdl:part name="body" element="tns:GetOrder"/></wsdl:message>
+  <wsdl:message name="GetOrderOut"><wsdl:part name="body" element="tns:GetOrderResponse"/></wsdl:message>
+  <wsdl:message name="PingIn"><wsdl:part name="body" element="tns:Ping"/></wsdl:message>
+  <wsdl:portType name="OrdersPT">
+    <wsdl:operation name="GetOrder">
+      <wsdl:input message="tns:GetOrderIn"/>
+      <wsdl:output message="tns:GetOrderOut"/>
+    </wsdl:operation>
+    <wsdl:operation name="Ping">
+      <wsdl:input message="tns:PingIn"/>
+    </wsdl:operation>
+  </wsdl:portType>
+  <wsdl:binding name="Orders12Binding" type="tns:OrdersPT">
+    <soap12:binding style="document" transport="http://schemas.xmlsoap.org/soap/http"/>
+    <wsdl:operation name="GetOrder">
+      <soap12:operation soapAction="urn:orders/GetOrder"/>
+      <wsdl:input>
+        <soap12:header message="tns:TraceMsg" part="hdr" use="literal"/>
+        <soap12:body use="literal"/>
+      </wsdl:input>
+      <wsdl:output>
+        <soap12:header message="tns:TraceMsg" part="hdr" use="literal"/>
+        <soap12:body use="literal"/>
+      </wsdl:output>
+    </wsdl:operation>
+    <wsdl:operation name="Ping">
+      <soap12:operation/>
+      <wsdl:input><soap12:body use="literal"/></wsdl:input>
+    </wsdl:operation>
+  </wsdl:binding>
+  <wsdl:service name="Orders12">
+    <wsdl:port name="Orders12Port" binding="tns:Orders12Binding">
+      <soap12:address location="${endpoint}/soap12"/>
+    </wsdl:port>
+  </wsdl:service>
+</wsdl:definitions>`;
+
+    const loaded = await Effect.runPromise(
+      load("file:///orders12.wsdl").pipe(
+        Effect.provide(memoryLoader({ "file:///orders12.wsdl": soap12Wsdl })),
+      ),
+    );
+    expect(loaded.ports[0]?.diagnostics).toEqual([]);
+
+    const result = await Effect.runPromise(
+      Effect.gen(function* () {
+        const client = yield* makeClient(loaded);
+        const order = yield* client.call(
+          "GetOrder",
+          { orderId: "123" },
+          { soapHeaders: { TraceId: "trace-e2e" } },
+        );
+        const ping = yield* client.call(
+          "Ping",
+          { id: "p-1" },
+          { endpoint: `${endpoint}/oneway-202` },
+        );
+        return { order, ping };
+      }).pipe(Effect.provide(FetchHttpClient.layer)),
+    );
+    expect(result.order).toEqual({
+      orderId: "123",
+      status: "shipped",
+      total: "12345678901234567890.001",
+    });
+    expect(result.ping).toBeUndefined();
+    expect(lastHeaders["content-type"]).toBe("application/soap+xml; charset=utf-8");
   });
 });
