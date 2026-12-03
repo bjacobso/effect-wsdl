@@ -1,4 +1,6 @@
-import { Clock, Duration, Effect, Option, Redacted } from "effect";
+import { Clock, Duration, Effect, Layer, Option, Redacted } from "effect";
+import { Digest, SecureRandom } from "effect/crypto";
+import { Base64 } from "effect/encoding";
 import { escapeXml } from "../xml.js";
 import type { RawSoapHeader } from "./invoke.js";
 
@@ -21,22 +23,15 @@ export interface WsseUsernameTokenOptions {
 }
 
 const textEncoder = new TextEncoder();
-
-function toBase64(bytes: Uint8Array): string {
-  let binary = "";
-  for (const byte of bytes) {
-    binary += String.fromCharCode(byte);
-  }
-  return btoa(binary);
-}
+const wsseCryptoLayer = Layer.merge(Digest.layerWebCrypto, SecureRandom.layerWebCrypto);
 
 /**
  * Builds an Effect producing a WS-Security `<wsse:Security>` raw SOAP header
  * containing a `<wsse:UsernameToken>` (PasswordText or PasswordDigest) and
  * an optional `<wsu:Timestamp>`.
  *
- * Uses Effect's `Clock` for timestamps and Web Crypto (`crypto.getRandomValues`
- * and `crypto.subtle.digest("SHA-1", ...)`) for portable digest generation.
+ * Uses Effect's `Clock`, `effect/crypto` (`SecureRandom`, `Digest`), and
+ * `effect/encoding` (`Base64`) for portable digest generation.
  */
 export function wsseUsernameToken(options: WsseUsernameTokenOptions): Effect.Effect<RawSoapHeader> {
   return Effect.gen(function* () {
@@ -62,22 +57,25 @@ export function wsseUsernameToken(options: WsseUsernameTokenOptions): Effect.Eff
 
     let tokenBody: string;
     if (options.digest) {
-      const nonceBytes = new Uint8Array(16);
-      globalThis.crypto.getRandomValues(nonceBytes);
-      const createdBytes = textEncoder.encode(created);
-      const passwordBytes = textEncoder.encode(rawPassword);
-      const combined = new Uint8Array(
-        nonceBytes.byteLength + createdBytes.byteLength + passwordBytes.byteLength,
-      );
-      combined.set(nonceBytes, 0);
-      combined.set(createdBytes, nonceBytes.byteLength);
-      combined.set(passwordBytes, nonceBytes.byteLength + createdBytes.byteLength);
+      const { digestBase64, nonceBase64 } = yield* Effect.gen(function* () {
+        const random = yield* SecureRandom.SecureRandom;
+        const digestSvc = yield* Digest.Digest;
+        const nonceBytes = yield* random.randomBytes(16);
+        const createdBytes = textEncoder.encode(created);
+        const passwordBytes = textEncoder.encode(rawPassword);
+        const combined = new Uint8Array(
+          nonceBytes.byteLength + createdBytes.byteLength + passwordBytes.byteLength,
+        );
+        combined.set(nonceBytes, 0);
+        combined.set(createdBytes, nonceBytes.byteLength);
+        combined.set(passwordBytes, nonceBytes.byteLength + createdBytes.byteLength);
 
-      const digestBuffer = yield* Effect.promise(() =>
-        globalThis.crypto.subtle.digest("SHA-1", combined),
-      );
-      const digestBase64 = toBase64(new Uint8Array(digestBuffer));
-      const nonceBase64 = toBase64(nonceBytes);
+        const digestBytes = yield* digestSvc.digest(Digest.sha1, combined);
+        return {
+          digestBase64: Base64.encode(digestBytes),
+          nonceBase64: Base64.encode(nonceBytes),
+        };
+      }).pipe(Effect.provide(wsseCryptoLayer));
 
       tokenBody =
         `<wsse:Username>${escapedUsername}</wsse:Username>` +

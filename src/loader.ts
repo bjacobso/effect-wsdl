@@ -1,4 +1,5 @@
 import { Context, Effect, Layer } from "effect";
+import { Digest } from "effect/crypto";
 import {
   type ContractError,
   ResolutionError,
@@ -13,10 +14,20 @@ const textEncoder = new TextEncoder();
 
 const utf8ByteLength = (text: string): number => textEncoder.encode(text).byteLength;
 
-const sha256Hex = async (text: string): Promise<string> => {
-  const digest = await globalThis.crypto.subtle.digest("SHA-256", textEncoder.encode(text));
-  return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
-};
+const sha256Hex = (text: string): Effect.Effect<string, ResourceError> =>
+  Effect.gen(function* () {
+    const digest = yield* Digest.Digest;
+    return yield* digest.digestHex(Digest.sha256, textEncoder.encode(text));
+  }).pipe(
+    Effect.provide(Digest.layerWebCrypto),
+    Effect.catchDefect((e) =>
+      Effect.fail(
+        new ResourceError({
+          message: e instanceof Error ? e.message : "Failed to hash source",
+        }),
+      ),
+    ),
+  );
 
 export class ResourceLoader extends Context.Service<
   ResourceLoader,
@@ -130,13 +141,7 @@ export function load(source: string, options: LoadOptions = {}) {
           if (size > limits.document || total > limits.total)
             return yield* new ResourceError({ message: "Source graph byte limit exceeded" });
           const root = yield* sync(() => parseXml(text, canonical, limits.xml));
-          const hash = yield* Effect.tryPromise({
-            try: () => sha256Hex(text),
-            catch: (e) =>
-              new ResourceError({
-                message: e instanceof Error ? e.message : "Failed to hash source",
-              }),
-          });
+          const hash = yield* sha256Hex(text);
           document = {
             url: canonical,
             root,
