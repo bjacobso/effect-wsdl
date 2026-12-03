@@ -3,7 +3,8 @@ import { NodeHttpServer, NodeRuntime } from "@effect/platform-node";
 import { Effect, Layer } from "effect";
 import { FetchHttpClient, HttpRouter } from "effect/http";
 import { HttpApiSwagger } from "effect/http-api";
-import { load, nodeLoader, sourceRoot } from "effect-wsdl";
+import { load } from "effect-wsdl";
+import { nodeLoader, sourceRoot } from "effect-wsdl/node";
 import { makeHttpApi } from "effect-wsdl/http-api";
 
 const source = process.argv[2];

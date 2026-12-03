@@ -3,6 +3,7 @@ import { defineConfig } from "tsdown";
 export default defineConfig({
   entry: {
     index: "src/index.ts",
+    node: "src/node.ts",
     "runtime/index": "src/runtime/index.ts",
     "model/index": "src/model/index.ts",
     "http-api/index": "src/http-api/index.ts",
