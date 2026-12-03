@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.1
+
+### Patch Changes
+
+- e850bac: Use `effect/crypto` (`Digest`, `SecureRandom`) and `effect/encoding` (`Base64`) in `load` and `wsseUsernameToken`.
+
 ## 0.2.0
 
 ### Minor Changes
