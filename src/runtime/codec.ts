@@ -191,11 +191,11 @@ function temporal(
   checkTimezone(match!.at(-1));
 }
 
-// biome-ignore lint/suspicious/noMisleadingCharacterClass: XML names permit individual combining code points after the first character.
+// oxlint-disable-next-line eslint/no-misleading-character-class -- XML names permit individual combining code points after the first character.
 const nmtokenRe = /^[_\p{L}\p{N}.:\-\u00B7\u0300-\u036F\u203F-\u2040]+$/u;
-// biome-ignore lint/suspicious/noMisleadingCharacterClass: XML names permit individual combining code points after the first character.
+// oxlint-disable-next-line eslint/no-misleading-character-class -- XML names permit individual combining code points after the first character.
 const nameRe = /^[_\p{L}:][_\p{L}\p{N}.:\-\u00B7\u0300-\u036F\u203F-\u2040]*$/u;
-// biome-ignore lint/suspicious/noMisleadingCharacterClass: XML names permit individual combining code points after the first character.
+// oxlint-disable-next-line eslint/no-misleading-character-class -- XML names permit individual combining code points after the first character.
 const ncnameRe = /^[_\p{L}][_\p{L}\p{N}.\-\u00B7\u0300-\u036F\u203F-\u2040]*$/u;
 const languageRe = /^[a-zA-Z]{1,8}(?:-[a-zA-Z0-9]{1,8})*$/;
 

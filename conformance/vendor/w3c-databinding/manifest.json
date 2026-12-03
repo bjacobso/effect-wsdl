@@ -90,17 +90,13 @@
       "id": "ImportSchemaNamespace",
       "source": "https://www.w3.org/2002/ws/databinding/examples/6/09/ImportSchemaNamespace/adapted.wsdl",
       "instances": [],
-      "issues": [
-        "External schema dependency not adapted: import http://www.w3.org/2001/XMLSchema"
-      ]
+      "issues": ["External schema dependency not adapted: import http://www.w3.org/2001/XMLSchema"]
     },
     {
       "id": "ImportNamespace",
       "source": "https://www.w3.org/2002/ws/databinding/examples/6/09/ImportNamespace/adapted.wsdl",
       "instances": [],
-      "issues": [
-        "External schema dependency not adapted: import http://example.com/a/namespace"
-      ]
+      "issues": ["External schema dependency not adapted: import http://example.com/a/namespace"]
     },
     {
       "id": "ImportSchema",
@@ -1755,9 +1751,7 @@
       "id": "IncludeRelative",
       "source": "https://www.w3.org/2002/ws/databinding/examples/6/09/IncludeRelative/adapted.wsdl",
       "instances": [],
-      "issues": [
-        "External schema dependency not adapted: include ../static/RelativeIncluded.xsd"
-      ]
+      "issues": ["External schema dependency not adapted: include ../static/RelativeIncluded.xsd"]
     },
     {
       "id": "Include",
@@ -1967,9 +1961,7 @@
     {
       "id": "Id",
       "source": "https://www.w3.org/2002/ws/databinding/examples/6/09/Id/adapted.wsdl",
-      "instances": [
-        "https://www.w3.org/2002/ws/databinding/examples/6/09/Id/IdExample01.xml"
-      ],
+      "instances": ["https://www.w3.org/2002/ws/databinding/examples/6/09/Id/IdExample01.xml"],
       "issues": []
     },
     {
@@ -2180,9 +2172,7 @@
     {
       "id": "Unique",
       "source": "https://www.w3.org/2002/ws/databinding/examples/6/09/Unique/adapted.wsdl",
-      "instances": [
-        "https://www.w3.org/2002/ws/databinding/examples/6/09/Unique/Unique01.xml"
-      ],
+      "instances": ["https://www.w3.org/2002/ws/databinding/examples/6/09/Unique/Unique01.xml"],
       "issues": []
     },
     {
@@ -2255,9 +2245,7 @@
     {
       "id": "List",
       "source": "https://www.w3.org/2002/ws/databinding/examples/6/09/List/adapted.wsdl",
-      "instances": [
-        "https://www.w3.org/2002/ws/databinding/examples/6/09/List/List01.xml"
-      ],
+      "instances": ["https://www.w3.org/2002/ws/databinding/examples/6/09/List/List01.xml"],
       "issues": []
     },
     {
@@ -2283,9 +2271,7 @@
       "instances": [
         "https://www.w3.org/2002/ws/databinding/examples/6/09/AnyAttributeOtherStrict/AnyAttributeOtherStrict01.xml"
       ],
-      "issues": [
-        "External schema dependency not adapted: import ../strict.xsd"
-      ]
+      "issues": ["External schema dependency not adapted: import ../strict.xsd"]
     },
     {
       "id": "AnyAttributeOtherLax",
@@ -2544,9 +2530,7 @@
       "instances": [
         "https://www.w3.org/2002/ws/databinding/examples/6/09/ExtendedSequenceStrictOther/ExtendedSequenceStrictOther01.xml"
       ],
-      "issues": [
-        "External schema dependency not adapted: import ../strict.xsd"
-      ]
+      "issues": ["External schema dependency not adapted: import ../strict.xsd"]
     },
     {
       "id": "AttributeFormQualified",
@@ -2586,9 +2570,7 @@
       "instances": [
         "https://www.w3.org/2002/ws/databinding/examples/6/09/SimpleContentAnyAttributeStrict/SimpleContentAnyAttributeStrict01.xml"
       ],
-      "issues": [
-        "External schema dependency not adapted: import ../strict.xsd"
-      ]
+      "issues": ["External schema dependency not adapted: import ../strict.xsd"]
     },
     {
       "id": "MixedComplexContent",
@@ -2732,9 +2714,7 @@
     {
       "id": "XmlLang",
       "source": "https://www.w3.org/2002/ws/databinding/examples/6/09/XmlLang/adapted.wsdl",
-      "instances": [
-        "https://www.w3.org/2002/ws/databinding/examples/6/09/XmlLang/XmlLang01.xml"
-      ],
+      "instances": ["https://www.w3.org/2002/ws/databinding/examples/6/09/XmlLang/XmlLang01.xml"],
       "issues": []
     },
     {
@@ -2885,12 +2865,8 @@
     {
       "id": "Redefine",
       "source": "https://www.w3.org/2002/ws/databinding/examples/6/09/Redefine/adapted.wsdl",
-      "instances": [
-        "https://www.w3.org/2002/ws/databinding/examples/6/09/Redefine/Redefine01.xml"
-      ],
-      "issues": [
-        "External schema dependency not adapted: redefine ../redefineschema.xsd"
-      ]
+      "instances": ["https://www.w3.org/2002/ws/databinding/examples/6/09/Redefine/Redefine01.xml"],
+      "issues": ["External schema dependency not adapted: redefine ../redefineschema.xsd"]
     }
   ],
   "files": [

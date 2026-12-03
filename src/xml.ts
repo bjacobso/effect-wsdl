@@ -15,7 +15,7 @@ const ROOT_NS: Readonly<Record<string, string>> = Object.freeze(
   Object.assign(Object.create(null) as Record<string, string>, { xml: XML_NS }),
 );
 
-// biome-ignore lint/suspicious/noControlCharactersInRegex: XML 1.0 Char production explicitly permits tab, LF, and CR (CR already normalized to LF before check).
+// oxlint-disable-next-line eslint/no-control-regex -- XML 1.0 Char production explicitly permits tab, LF, and CR (CR already normalized to LF before check).
 const INVALID_XML_CHAR_RE = /[^\u0009\u000A\u0020-\uD7FF\uE000-\uFFFD\u{10000}-\u{10FFFF}]/u;
 const ENC_NAME_RE = /^[A-Za-z][A-Za-z0-9._-]*$/;
 
@@ -158,7 +158,7 @@ class XmlParser {
     if (!match) return;
     let line = 1;
     let column = 1;
-    for (let i = 0; i < match.index; ) {
+    for (let i = 0; i < match.index;) {
       const code = this.input.charCodeAt(i);
       if (code === 0x0a) {
         line++;
@@ -760,7 +760,7 @@ export function qname(node: XmlNode, value: string): Name {
 }
 
 export function escapeXml(value: string): string {
-  // biome-ignore lint/suspicious/noControlCharactersInRegex: XML 1.0 explicitly permits tab, LF and CR.
+  // oxlint-disable-next-line eslint/no-control-regex -- XML 1.0 explicitly permits tab, LF and CR.
   if (/[^\u0009\u000A\u000D\u0020-\uD7FF\uE000-\uFFFD\u{10000}-\u{10FFFF}]/u.test(value))
     throw new Error("Invalid XML character");
   return value

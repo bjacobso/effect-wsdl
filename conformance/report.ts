@@ -53,7 +53,7 @@ export function render(results: readonly Result[]): string {
       `| ${result.id} | ${result.outcome} | ${cell(failure ? `${failure[0]}: ${failure[1].detail}` : "Invalid contract accepted by load/resolution; see specification link in inventory")} |`,
     );
   }
-  for (const area of [...new Set(results.map((r) => r.area))]) {
+  for (const area of new Set(results.map((r) => r.area))) {
     rows.push(
       "",
       `## ${area}`,

@@ -72,7 +72,7 @@ const required = (node: XmlNode, name: string): string => {
   const value = attr(node, name) ?? invalid(node, `Missing ${name} on ${node.local}`);
   if (
     name === "name" &&
-    // biome-ignore lint/suspicious/noMisleadingCharacterClass: XML names permit individual combining code points after the first character.
+    // oxlint-disable-next-line eslint/no-misleading-character-class -- XML names permit individual combining code points after the first character.
     !/^[_\p{L}][_\p{L}\p{N}.\-\u00B7\u0300-\u036F\u203F-\u2040]*$/u.test(value)
   )
     invalid(node, "Invalid XML local name");
@@ -477,7 +477,7 @@ export function compile(
       maxExclusive?: string;
       totalDigits?: number;
       fractionDigits?: number;
-    } = { ...(baseFacets ?? {}) };
+    } = { ...baseFacets };
     const lengthNode = singleFacet("length");
     if (lengthNode) {
       const v = nonNegInt(lengthNode, "length");

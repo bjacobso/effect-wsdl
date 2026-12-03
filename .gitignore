@@ -10,3 +10,4 @@ coverage/
 *.tgz
 .conformance-build/
 .conformance-cache/
+.turbo/

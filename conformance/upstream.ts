@@ -79,38 +79,36 @@ export function upstreamCases(): readonly Case[] {
         resources,
         ...(entry.issues.length
           ? { untested: entry.issues.join("; ") }
-          : {
-              ...(entry.instances.length
-                ? {
-                    evidence: `${entry.instances.length} upstream valid instance(s): decode/encode consistency and XML topology; no independent native-value oracle`,
-                    verify: (contract) => {
-                      const op = contract.ports[0]!.operations[0]!;
-                      for (const url of entry.instances) {
-                        assert.ok(resources[url], `Missing upstream instance: ${url}`);
-                        const xml = parseXml(resources[url]!);
-                        const native = decodeElement(op.input, xml, contract.types);
-                        const encoded = parseXml(encodeElement(op.input, native, contract.types));
-                        assert.deepEqual(
-                          shape(encoded, op.input, contract.types),
-                          shape(xml, op.input, contract.types),
-                          `XML topology changed: ${url}`,
-                        );
-                        assert.deepEqual(
-                          decodeElement(op.input, encoded, contract.types),
-                          native,
-                          `Roundtrip changed: ${url}`,
-                        );
-                        assert.ok(op.output, `Missing output element: ${url}`);
-                        assert.deepEqual(
-                          decodeElement(op.output, xml, contract.types),
-                          native,
-                          `Output differs: ${url}`,
-                        );
-                      }
-                    },
+          : entry.instances.length
+            ? {
+                evidence: `${entry.instances.length} upstream valid instance(s): decode/encode consistency and XML topology; no independent native-value oracle`,
+                verify: (contract) => {
+                  const op = contract.ports[0]!.operations[0]!;
+                  for (const url of entry.instances) {
+                    assert.ok(resources[url], `Missing upstream instance: ${url}`);
+                    const xml = parseXml(resources[url]!);
+                    const native = decodeElement(op.input, xml, contract.types);
+                    const encoded = parseXml(encodeElement(op.input, native, contract.types));
+                    assert.deepEqual(
+                      shape(encoded, op.input, contract.types),
+                      shape(xml, op.input, contract.types),
+                      `XML topology changed: ${url}`,
+                    );
+                    assert.deepEqual(
+                      decodeElement(op.input, encoded, contract.types),
+                      native,
+                      `Roundtrip changed: ${url}`,
+                    );
+                    assert.ok(op.output, `Missing output element: ${url}`);
+                    assert.deepEqual(
+                      decodeElement(op.output, xml, contract.types),
+                      native,
+                      `Output differs: ${url}`,
+                    );
                   }
-                : {}),
-            }),
+                },
+              }
+            : {}),
       }) satisfies Case,
   );
 }
