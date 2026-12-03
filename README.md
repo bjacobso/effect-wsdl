@@ -71,7 +71,8 @@ Pass HTTP authentication through `config.headers` (static values, `Redacted.Reda
 ```ts
 import { Effect } from "effect"
 import { FetchHttpClient } from "effect/http"
-import { load, makeClient, nodeLoader } from "effect-wsdl"
+import { load, makeClient } from "effect-wsdl"
+import { nodeLoader } from "effect-wsdl/node"
 
 const program = Effect.gen(function* () {
   const contract = yield* load("./contracts/orders.wsdl")
@@ -167,7 +168,8 @@ const order = await Effect.runPromise(
 
 ```ts
 import { Effect } from "effect"
-import { generate, inspect, load, nodeLoader } from "effect-wsdl"
+import { generate, inspect, load } from "effect-wsdl"
+import { nodeLoader } from "effect-wsdl/node"
 
 const program = Effect.gen(function* () {
   const contract = yield* load("./contracts/orders.wsdl")

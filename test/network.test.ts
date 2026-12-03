@@ -2,7 +2,8 @@ import { readFile } from "node:fs/promises";
 import { createServer } from "node:http";
 import { Effect } from "effect";
 import { expect, it } from "vitest";
-import { load, nodeLoader } from "../src/index.js";
+import { load } from "../src/index.js";
+import { nodeLoader } from "../src/node.js";
 import { publicAddress } from "../src/network.js";
 
 it.each([

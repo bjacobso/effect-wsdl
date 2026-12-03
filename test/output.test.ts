@@ -24,7 +24,8 @@ vi.mock("node:fs/promises", async (original) => {
 });
 
 import { writeOutput } from "../src/cli/output.js";
-import { generate, load, memoryLoader, nodeLoader } from "../src/index.js";
+import { generate, load, memoryLoader } from "../src/index.js";
+import { nodeLoader } from "../src/node.js";
 import type { Contract } from "../src/model/index.js";
 
 const fixture = new URL("./fixtures/orders.wsdl", import.meta.url).pathname;

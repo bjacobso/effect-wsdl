@@ -1,7 +1,3 @@
-import { createHash } from "node:crypto";
-import { open, realpath } from "node:fs/promises";
-import { dirname, isAbsolute, relative, resolve, sep } from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
 import { Context, Effect, Layer } from "effect";
 import {
   type ContractError,
@@ -10,9 +6,17 @@ import {
   UnsupportedFeatureError,
   XmlParseError,
 } from "./errors.js";
-import { type NetworkPolicy, readRemote } from "./network.js";
 import { compile } from "./resolve.js";
 import { attr, children, parseXml, WSDL, type XmlNode, XSD } from "./xml.js";
+
+const textEncoder = new TextEncoder();
+
+const utf8ByteLength = (text: string): number => textEncoder.encode(text).byteLength;
+
+const sha256Hex = async (text: string): Promise<string> => {
+  const digest = await globalThis.crypto.subtle.digest("SHA-256", textEncoder.encode(text));
+  return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
+};
 
 export class ResourceLoader extends Context.Service<
   ResourceLoader,
@@ -28,58 +32,11 @@ export const memoryLoader = (sources: Readonly<Record<string, string>>) =>
         try: () => {
           const text = sources[url];
           if (text === undefined) throw new Error("Source not found");
-          if (Buffer.byteLength(text) > maxBytes) throw new Error("Document byte limit exceeded");
+          if (utf8ByteLength(text) > maxBytes) throw new Error("Document byte limit exceeded");
           return text;
         },
         catch: (e) =>
           new ResourceError({ message: e instanceof Error ? e.message : "Cannot load source" }),
-      }),
-  });
-
-/** Local roots plus explicit, connection-pinned remote access. No remote access by default. */
-export const nodeLoader = (roots: readonly string[], network: NetworkPolicy = {}) =>
-  Layer.succeed(ResourceLoader, {
-    read: (url, maxBytes) =>
-      Effect.tryPromise({
-        try: async (signal) => {
-          if (new URL(url).protocol !== "file:")
-            return readRemote(new URL(url), maxBytes, network, signal);
-          const target = await realpath(fileURLToPath(url));
-          const allowed = await Promise.all(roots.map((root) => realpath(root)));
-          if (
-            !allowed.some((root) => {
-              const rel = relative(root, target);
-              return (
-                rel === "" || (!isAbsolute(rel) && rel !== ".." && !rel.startsWith(`..${sep}`))
-              );
-            })
-          )
-            throw new Error("Source is outside configured roots");
-          const handle = await open(target, "r");
-          try {
-            const stat = await handle.stat();
-            if (!stat.isFile() || stat.size > maxBytes)
-              throw new Error("Source is not a regular file or exceeds byte limit");
-            const chunks: Buffer[] = [];
-            let size = 0;
-            while (true) {
-              signal.throwIfAborted();
-              const buffer = Buffer.alloc(Math.min(65536, maxBytes - size + 1));
-              const { bytesRead } = await handle.read(buffer);
-              if (!bytesRead) break;
-              size += bytesRead;
-              if (size > maxBytes) throw new Error("Document byte limit exceeded");
-              chunks.push(buffer.subarray(0, bytesRead));
-            }
-            return new TextDecoder("utf-8", { fatal: true }).decode(Buffer.concat(chunks));
-          } finally {
-            await handle.close();
-          }
-        },
-        catch: (e) =>
-          new ResourceError({
-            message: e instanceof Error && !("code" in e) ? e.message : "Cannot read source",
-          }),
       }),
   });
 
@@ -101,9 +58,24 @@ export interface SchemaDocument {
   readonly node: XmlNode;
   readonly namespace: string;
 }
-export const sourceUrl = (source: string): string =>
-  /^[a-z][a-z\d+.-]*:/i.test(source) ? new URL(source).href : pathToFileURL(resolve(source)).href;
-export const sourceRoot = (source: string): string => dirname(fileURLToPath(sourceUrl(source)));
+
+const encodeFilePath = (filePath: string): string =>
+  filePath
+    .split("/")
+    .map((segment) => encodeURIComponent(segment))
+    .join("/");
+
+export const sourceUrl = (source: string): string => {
+  if (/^[a-z][a-z\d+.-]*:/i.test(source)) return new URL(source).href;
+  const normalized = source.replaceAll("\\", "/");
+  if (normalized.startsWith("/")) return new URL(`file://${encodeFilePath(normalized)}`).href;
+  const cwd = (globalThis as { process?: { cwd?: () => string } }).process?.cwd?.();
+  if (cwd) {
+    const base = `file://${encodeFilePath(cwd.replaceAll("\\", "/"))}/`;
+    return new URL(encodeFilePath(normalized), base).href;
+  }
+  throw new Error("Relative file paths require a URL scheme in non-Node environments");
+};
 
 export function load(source: string, options: LoadOptions = {}) {
   return Effect.gen(function* () {
@@ -153,15 +125,22 @@ export function load(source: string, options: LoadOptions = {}) {
           if (documents.size >= limits.count)
             return yield* new ResourceError({ message: "Document count limit exceeded" });
           const text = yield* loader.read(canonical, limits.document);
-          const size = Buffer.byteLength(text);
+          const size = utf8ByteLength(text);
           total += size;
           if (size > limits.document || total > limits.total)
             return yield* new ResourceError({ message: "Source graph byte limit exceeded" });
           const root = yield* sync(() => parseXml(text, canonical, limits.xml));
+          const hash = yield* Effect.tryPromise({
+            try: () => sha256Hex(text),
+            catch: (e) =>
+              new ResourceError({
+                message: e instanceof Error ? e.message : "Failed to hash source",
+              }),
+          });
           document = {
             url: canonical,
             root,
-            hash: createHash("sha256").update(text).digest("hex"),
+            hash,
           };
           documents.set(canonical, document);
         }

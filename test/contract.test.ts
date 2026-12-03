@@ -4,7 +4,8 @@ import { join } from "node:path";
 import { Effect, Result } from "effect";
 import { describe, expect, it } from "vitest";
 import { makeHttpApi } from "../src/http-api/index.js";
-import { generate, inspect, load, memoryLoader, nodeLoader } from "../src/index.js";
+import { generate, inspect, load, memoryLoader } from "../src/index.js";
+import { nodeLoader } from "../src/node.js";
 import { decodeElement, encodeElement } from "../src/runtime/codec.js";
 import { parseXml } from "../src/xml.js";
 
