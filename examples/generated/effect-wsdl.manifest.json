@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "generator": "0.1.0",
+  "generator": "0.2.0",
   "service": "{urn:orders}Orders",
   "port": "OrdersSoap",
   "sources": [
