@@ -7,7 +7,8 @@ import {
   type Primitive,
   type Type,
 } from "../model/index.js";
-import { attr, escapeXml, qname, type XmlNode, XSI } from "../xml.js";
+import { attr, escapeXml, escapeXmlAttribute, qname, type XmlNode, XSI } from "../xml.js";
+import { checkWildcard, encodeWildcard, fromXmlNode } from "./xml-element.js";
 
 export type Types = Readonly<Record<string, Type>>;
 type Scalar = Extract<Type, { kind: "primitive" }>;
@@ -513,9 +514,6 @@ const checkChoices = (type: Complex, present: ReadonlySet<string>): void => {
     }
 };
 
-const xmlAttribute = (value: string) =>
-  escapeXml(value).replaceAll("\n", "&#10;").replaceAll("\t", "&#9;");
-
 function encodeAttributes(
   attrDefs: readonly Attribute[],
   attrs: Record<string, unknown>,
@@ -537,9 +535,9 @@ function encodeAttributes(
     const formatted = formatPrimitive(t, v);
     if (a.fixed !== undefined)
       checkFixed(t, a.fixed, parsePrimitive(t.primitive, formatted), a.local);
-    const lexical = xmlAttribute(formatted);
+    const lexical = escapeXmlAttribute(formatted);
     out += a.namespace
-      ? ` xmlns:a${i}="${xmlAttribute(a.namespace)}" a${i}:${a.local}="${lexical}"`
+      ? ` xmlns:a${i}="${escapeXmlAttribute(a.namespace)}" a${i}:${a.local}="${lexical}"`
       : ` ${a.local}="${lexical}"`;
   }
   return out;
@@ -604,7 +602,7 @@ export function encodeElement(element: Element, value: unknown, types: Types, de
   const tag = `v:${element.local}`;
   // Namespace-less elements must not inherit the parent's default namespace.
   const name = element.namespace ? tag : element.local;
-  let start = `<${name}${element.namespace ? ` xmlns:v="${xmlAttribute(element.namespace)}"` : ' xmlns=""'}`;
+  let start = `<${name}${element.namespace ? ` xmlns:v="${escapeXmlAttribute(element.namespace)}"` : ' xmlns=""'}`;
   if (value === null) {
     if (!element.nillable) fail(`Non-nillable ${element.local}`);
     return `${start} xmlns:xsi="${XSI}" xsi:nil="true"/>`;
@@ -633,6 +631,7 @@ export function encodeElement(element: Element, value: unknown, types: Types, de
   known(record, [
     ...type.elements.map((e) => e.local),
     ...(type.attributes.length ? ["$attributes"] : []),
+    ...(type.any ? ["$any"] : []),
   ]);
   const attrs = record.$attributes === undefined ? {} : object(record.$attributes);
   start += encodeAttributes(type.attributes, attrs, types);
@@ -654,6 +653,8 @@ export function encodeElement(element: Element, value: unknown, types: Types, de
   } else {
     const members = choiceMembers(type);
     const present = new Set<string>();
+    // Elements a decoder could still match after the last one written.
+    let open: Element[] = [];
     for (const e of type.elements) {
       const v = Object.hasOwn(record, e.local) ? record[e.local] : undefined;
       const optionalMember = v === undefined && members.has(e.local);
@@ -666,11 +667,21 @@ export function encodeElement(element: Element, value: unknown, types: Types, de
         : v === undefined
           ? []
           : [v];
-      if (values.length) present.add(e.local);
+      if (values.length) {
+        present.add(e.local);
+        open = [];
+      }
+      if (e.max === "unbounded" || values.length < e.max) open.push(e);
       if (values.length || !members.has(e.local)) checkCount(e, values.length);
       for (const item of values) content += encodeElement(e, item, types, depth + 1);
     }
     checkChoices(type, present);
+    if (type.any) {
+      content += encodeWildcard(type.any, record.$any, depth + 1);
+      const first = (record.$any as readonly Element[])[0];
+      if (first && open.some((e) => matches(e, first)))
+        fail(`Wildcard content cannot start with declared element ${first.local}`);
+    }
   }
   return `${start}>${content}</${name}>`;
 }
@@ -757,7 +768,12 @@ export function decodeElement(element: Element, node: XmlNode, types: Types, dep
     // Particles occur at most once, so any permitted content follows document order.
     for (const e of type.elements) {
       const values: unknown[] = [];
-      while (node.children[cursor] && matches(e, node.children[cursor]!))
+      // Declared elements take priority, up to maxOccurs; a wildcard receives the rest.
+      while (
+        node.children[cursor] &&
+        matches(e, node.children[cursor]!) &&
+        !(type.any && values.length === e.max)
+      )
         values.push(decodeElement(e, node.children[cursor++]!, types, depth + 1));
       if (values.length) present.add(e.local);
       else if (members.has(e.local)) continue;
@@ -766,7 +782,11 @@ export function decodeElement(element: Element, node: XmlNode, types: Types, dep
       else if (values.length) value[e.local] = values[0];
       else if (e.default !== undefined) value[e.local] = decodeDefaultElement(e, types);
     }
-    if (cursor !== node.children.length) fail("Unexpected element or sequence order");
+    if (type.any) {
+      const rest = node.children.slice(cursor);
+      checkWildcard(type.any, rest);
+      value.$any = rest.map(fromXmlNode);
+    } else if (cursor !== node.children.length) fail("Unexpected element or sequence order");
     checkChoices(type, present);
   }
   return value;

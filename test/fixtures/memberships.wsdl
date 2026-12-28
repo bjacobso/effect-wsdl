@@ -25,7 +25,7 @@
       <xs:element name="Enrolled"><xs:complexType><xs:sequence><xs:element name="Member" type="tns:Member_Code"/><xs:element name="Address" type="tns:Postal" minOccurs="0"/></xs:sequence></xs:complexType></xs:element>
       <xs:simpleType name="Member_Code"><xs:restriction base="xs:string"><xs:minLength value="8"/></xs:restriction></xs:simpleType>
       <xs:element name="Cancel"><xs:complexType><xs:sequence><xs:element name="Member" type="xs:string"/></xs:sequence></xs:complexType></xs:element>
-      <xs:element name="Archive"><xs:complexType><xs:sequence><xs:any minOccurs="0" maxOccurs="unbounded" processContents="lax"/></xs:sequence></xs:complexType></xs:element>
+      <xs:element name="Archive"><xs:complexType><xs:sequence><xs:element name="Codes"><xs:simpleType><xs:list itemType="xs:string"/></xs:simpleType></xs:element></xs:sequence></xs:complexType></xs:element>
       <xs:element name="Rejected"><xs:complexType><xs:sequence><xs:element name="Reason" type="xs:string"/></xs:sequence></xs:complexType></xs:element>
       <xs:element name="Denied"><xs:complexType><xs:sequence><xs:element name="Realm" type="xs:string"/></xs:sequence></xs:complexType></xs:element>
     </xs:schema>

@@ -48,6 +48,7 @@ it("installs the tarball, generates and compiles a consumer, and exercises publi
       code: 3,
     });
     await run("generate", fixture, "--out", "generated");
+    await run("generate", resolve("test/fixtures/parcels.wsdl"), "--out", "parcels");
     await writeFile(
       join(temp, "consumer.ts"),
       `
@@ -62,6 +63,9 @@ import { OrdersClient, GetOrderInput } from "./generated/index.js";
 import { OrdersClientMock } from "./generated/testing.js";
 import { declaredFault } from "effect-wsdl/testing";
 import { Schema } from "effect";
+import { XmlAny } from "effect-wsdl/runtime";
+import { ParcelsClientMock } from "./parcels/testing.js";
+import { ParcelsClient } from "./parcels/index.js";
 const contract = await Effect.runPromise(load("file:///orders.wsdl").pipe(Effect.provide(memoryLoader({ "file:///orders.wsdl": ${JSON.stringify(await readFile(fixture, "utf8"))} }))));
 assert.equal(Schema.is(GetOrderInput)({ orderId: "123" }), true);
 assert.equal(Schema.is(GetOrderInput)({ orderId: 123 }), false);
@@ -143,6 +147,14 @@ try {
     }
   } else throw new Error("Expected declared fault from SoapServer");
 } finally { server.closeAllConnections(); await new Promise<void>(resolve => server.close(() => resolve())); }
+const b = XmlAny.namespace("urn:b");
+const box: XmlAny.Element = b("Box", { id: "1" }, ["a", XmlAny.element("Lid")]);
+assert.deepEqual(XmlAny.xml\`<Box xmlns="urn:b" id=\${"1"}>\${"a"}<Lid xmlns=""/></Box>\`, box);
+assert.equal(XmlAny.child(box, "Lid")._tag, "Some");
+assert.equal(XmlAny.toString(box), '<Box xmlns="urn:b" id="1">a<Lid xmlns=""/></Box>');
+const parcels = ParcelsClientMock.make({ send: (input) => Effect.succeed(input) });
+const echoed = await Effect.runPromise(Effect.gen(function* () { const client = yield* ParcelsClient; return yield* client.send({ $any: [box] }); }).pipe(Effect.provide(parcels.layer)));
+assert.deepEqual(echoed.$any, [box]);
 console.log("consumer passed");
 `,
     );

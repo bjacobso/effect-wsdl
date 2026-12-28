@@ -78,7 +78,7 @@
     "release": "pnpm build && changeset publish",
     "conformance": "tsc -p tsconfig.conformance.json && node .conformance-build/conformance/run.js",
     "prepack": "pnpm build",
-    "example": "pnpm build && node dist/cli/index.js generate test/fixtures/orders.wsdl --out examples/generated && tsc --ignoreConfig --strict --skipLibCheck --target ES2022 --module NodeNext --rootDir examples --outDir .example-build examples/demo.ts examples/mock.ts examples/serve-rest.ts && node .example-build/demo.js && node .example-build/mock.js",
+    "example": "pnpm build && node dist/cli/index.js generate test/fixtures/orders.wsdl --out examples/generated && tsc --ignoreConfig --strict --skipLibCheck --target ES2022 --module NodeNext --rootDir examples --outDir .example-build examples/demo.ts examples/mock.ts examples/xml-any.ts examples/serve-rest.ts && node .example-build/demo.js && node .example-build/mock.js && node .example-build/xml-any.js",
     "rest": "pnpm build && tsc --ignoreConfig --strict --skipLibCheck --target ES2022 --module NodeNext --rootDir examples --outDir .example-build examples/serve-rest.ts && node .example-build/serve-rest.js"
   },
   "devDependencies": {

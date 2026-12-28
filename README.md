@@ -73,6 +73,35 @@ Pass HTTP authentication through `config.headers` (static values, `Redacted.Reda
 
 Some vendors publish a placeholder such as `location="Orders"` because the real host is customer-specific. Those contracts load, and `endpoint` becomes a required option of the generated `make` and `layer`. Pass `--endpoint <url>` to generate a default instead.
 
+### Untyped XML content
+
+An `xs:any` wildcard becomes a `$any` property: a readonly array of `XmlAny.Element`, empty when there is no content. An element is plain data: a `namespace`, a `local` name, `attributes`, and `children` (elements and text, in document order). Prefixes are declared for you when encoding.
+
+```ts
+import { XmlAny } from "effect-wsdl/runtime";
+
+// Build elements in one namespace...
+const b = XmlAny.namespace("urn:boxes");
+const box = b("Box", { id: "1" }, [b("Lid", "blue"), b("Weight", "12")]);
+
+// ...or paste a payload. Interpolated strings are always text, never markup.
+const same = XmlAny.xml`<Box xmlns="urn:boxes" id=${id}><Lid>${colour}</Lid><Weight>12</Weight></Box>`;
+
+const reply = yield* client.send({ $any: [box] });
+
+XmlAny.child(box, b.name("Lid")); // Option<XmlAny.Element>
+XmlAny.text(box, b.name("Lid")); // Option.some("blue")
+XmlAny.children(box, b.name("Item")); // ReadonlyArray<XmlAny.Element>
+XmlAny.attribute(box, "id"); // Option.some("1")
+XmlAny.toString(box); // <Box xmlns="urn:boxes" id="1"><Lid>blue</Lid>...
+```
+
+Names can also be strings: `"{urn:boxes}Lid"`, or `"Lid"` for an element or attribute **without** a namespace. A bare name never means "any namespace". `XmlAny.namespace("")` builds elements without a namespace, and a namespaced attribute is written `{ "{urn:q}id": "1" }`.
+
+In `XmlAny.xml`, elements can be interpolated as children, prefixes must be declared in the template, whitespace is kept, and backslashes are literal. A malformed template throws `XmlParseError`. For XML that is not a literal, `XmlAny.parse(text)` returns a `Result`; use `Effect.fromResult` to lift it.
+
+The content is checked for well-formedness, occurrence bounds, and the wildcard's `namespace` constraint. It is not checked against its schema, even if the contract declares that element.
+
 ## Testing with mocks
 
 Generation also emits `testing.ts`. Its mock runs your handlers behind an in-memory SOAP server, so requests, headers, faults, and responses go through the real XML encoding and decoding without sockets, the WSDL file, or an endpoint:
@@ -248,12 +277,13 @@ CLI exit codes: `0` success, `1` contract/I/O failure, `2` invalid usage, `3` st
 | Declared and generic faults | SOAP 1.1 & 1.2 literal details, fault detection on 2xx and error statuses, declared faults without a binding |
 | XSD imports/includes | Relative references, chameleon includes, cyclic document graphs |
 | Complex & simple-content types | `xs:sequence` and `xs:choice` (including nested in each other), `xs:all`, `xs:simpleContent` (`$value`/`$attributes`), `xs:complexContent` extension/restriction, local & referenced attributes (`xs:attribute ref`), recursive types, global element references |
+| Wildcards | `xs:any` ending a sequence, with `processContents` `lax` or `skip`, as an untyped tree in `$any`; occurrence bounds and `namespace` constraints are enforced |
 | Values & defaults | Optional/nil/empty distinctions, readonly arrays with occurrence bounds, `default` and `fixed` element/attribute values |
 | Primitives (38 XSD 1.0 built-ins) | Strings (`string`, `normalizedString`, `token`, `language`, `NMTOKEN`, `Name`, `NCName`, `ID`, `IDREF`, `anyURI`), booleans, bounded integers, bigint integers (`integer`, `nonPositiveInteger`, `negativeInteger`, `nonNegativeInteger`, `positiveInteger`, `long`, `unsignedLong`), decimal strings, float/double, temporal lexical strings (`date`, `dateTime`, `time`, `duration`, `gYear`, `gYearMonth`, `gMonthDay`, `gDay`, `gMonth`), binary bytes (`base64Binary`, `hexBinary`) |
 | Facets & enumerations | Enumerations plus `length`, `minLength`, `maxLength`, `pattern`, `whiteSpace`, `minInclusive`, `maxInclusive`, `minExclusive`, `maxExclusive`, `totalDigits`, `fractionDigits` |
 | Documentation | WSDL & XSD `<documentation>` emitted as JSDoc and OpenAPI descriptions |
 
-Unsupported: repeated `xs:sequence`/`xs:choice`, WSDL 2.0, RPC/encoded bindings, solicit-response/notification operations, SOAP `headerfault`, WS-Policy/WS-Addressing/MTOM/MIME attachments, `mixed` content, `xs:any`/`xs:anyAttribute` wildcards, `xs:unique`/`xs:key` identity constraints, `xs:list`/`xs:union`, `xsi:type` type substitution, `substitutionGroup`, `xs:anyType`/`xs:anySimpleType`/`xs:QName`/`xs:NOTATION`, and list-derived built-ins (`NMTOKENS`, `IDREFS`, `ENTITY`, `ENTITIES`). Nillable types with required attributes and ambiguous element-property names are rejected. Nil values cannot carry attributes; `UnknownFault` is reserved. Only UTF-8 XML 1.0 is accepted.
+Unsupported: repeated `xs:sequence`/`xs:choice`, WSDL 2.0, RPC/encoded bindings, solicit-response/notification operations, SOAP `headerfault`, WS-Policy/WS-Addressing/MTOM/MIME attachments, `mixed` content, `xs:any` that is `strict` (the default), inside a choice, followed by other content, or restricted, `xs:anyAttribute`, `xs:unique`/`xs:key` identity constraints, `xs:list`/`xs:union`, `xsi:type` type substitution, `substitutionGroup`, `xs:anyType`/`xs:anySimpleType`/`xs:QName`/`xs:NOTATION`, and list-derived built-ins (`NMTOKENS`, `IDREFS`, `ENTITY`, `ENTITIES`). Nillable types with required attributes and ambiguous element-property names are rejected. Nil values cannot carry attributes; `UnknownFault` is reserved. Only UTF-8 XML 1.0 is accepted.
 
 See [SPEC.md](./SPEC.md), [PLAN.md](./PLAN.md), and [design decisions](./docs/DECISIONS.md).
 

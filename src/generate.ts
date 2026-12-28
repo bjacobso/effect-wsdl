@@ -532,7 +532,14 @@ export function generate(
       const clientShapeName = `${clientName}Shape`;
 
       const allocateMethod = names();
-      const allocateExport = names([...globalReserved, clientName, clientShapeName, "names"]);
+      const hasWildcard = Object.values(types).some((t) => t.kind === "complex" && t.any);
+      const allocateExport = names([
+        ...globalReserved,
+        ...(hasWildcard ? ["XmlAny"] : []),
+        clientName,
+        clientShapeName,
+        "names",
+      ]);
 
       const operations = port.operations.map((op) => {
         const opBase = pascalCase(op.name);
@@ -678,6 +685,7 @@ export function generate(
           .filter((e) => !members.has(e.local))
           .map((e) => elementEntry(e, e.min === 0 && e.max === 1));
         if (attrEntry) entries.push(attrEntry);
+        if (t.any) entries.push({ line: "readonly $any: ReadonlyArray<XmlAny.Element>;" });
         if (!t.choices?.length) return formatStructType(entries);
         // Excluded members stay readable as `undefined`, and supplying two branches is an error.
         const unions = t.choices.map((choice) => {
@@ -1079,6 +1087,7 @@ export function generate(
           fields.push(`${propKey(e.local)}: ${withFieldDocAnnotation(expr, e.documentation)}`);
         }
         if (attrField) fields.push(attrField);
+        if (t.any) fields.push(`$any: XmlAny.wildcard(${json(t.any)})`);
         let expr = `_strict(Schema.Struct({ ${fields.join(", ")} }))`;
         if (t.choices?.length) {
           needsChoices = true;
@@ -1151,7 +1160,7 @@ export function generate(
       if (needsTemporal) helpers.push(TEMPORAL_HELPER);
 
       const schemaSections = [
-        'import { Schema } from "effect";',
+        `import { Schema } from "effect";${hasWildcard ? '\nimport { XmlAny } from "effect-wsdl/runtime";' : ""}`,
         ...(helpers.length ? [helpers.join("\n\n")] : []),
         ...(typeDecls.length ? [typeDecls.join("\n")] : []),
         ...(opDecls.length ? [opDecls.join("\n\n")] : []),

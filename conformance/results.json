@@ -1,9 +1,9 @@
 {
   "formatVersion": 1,
   "summary": {
-    "demonstrated": 294,
+    "demonstrated": 304,
     "accepted-unverified": 0,
-    "unsupported": 119,
+    "unsupported": 112,
     "rejected-valid": 5,
     "invalid-rejected": 5,
     "invalid-accepted": 0,
@@ -1134,12 +1134,105 @@
       "title": "wildcard",
       "reference": "https://www.w3.org/TR/xmlschema-1/",
       "validity": "valid",
+      "outcome": "demonstrated",
+      "evidence": "Independent metadata or codec assertion",
+      "phases": {
+        "load": {
+          "status": "pass",
+          "detail": ""
+        },
+        "generate": {
+          "status": "pass",
+          "detail": ""
+        },
+        "runtime": {
+          "status": "pass",
+          "detail": ""
+        },
+        "httpApi": {
+          "status": "pass",
+          "detail": ""
+        },
+        "behavior": {
+          "status": "pass",
+          "detail": ""
+        }
+      }
+    },
+    {
+      "id": "xsd.wildcard-namespace",
+      "area": "XSD 1.0",
+      "title": "wildcard-namespace",
+      "reference": "https://www.w3.org/TR/xmlschema-1/",
+      "validity": "valid",
+      "outcome": "demonstrated",
+      "evidence": "Independent metadata or codec assertion",
+      "phases": {
+        "load": {
+          "status": "pass",
+          "detail": ""
+        },
+        "generate": {
+          "status": "pass",
+          "detail": ""
+        },
+        "runtime": {
+          "status": "pass",
+          "detail": ""
+        },
+        "httpApi": {
+          "status": "pass",
+          "detail": ""
+        },
+        "behavior": {
+          "status": "pass",
+          "detail": ""
+        }
+      }
+    },
+    {
+      "id": "xsd.wildcard-strict",
+      "area": "XSD 1.0",
+      "title": "wildcard-strict",
+      "reference": "https://www.w3.org/TR/xmlschema-1/",
+      "validity": "valid",
       "outcome": "unsupported",
       "evidence": "Contract acceptance/rejection only; no behavioral oracle",
       "phases": {
         "load": {
           "status": "unsupported",
-          "detail": "UnsupportedFeatureError: Unsupported any"
+          "detail": "UnsupportedFeatureError: xs:any with processContents=\"strict\" (the default) is unsupported, because its content would not be validated"
+        },
+        "generate": {
+          "status": "not-run",
+          "detail": "Prerequisite not satisfied"
+        },
+        "runtime": {
+          "status": "not-run",
+          "detail": "Prerequisite not satisfied"
+        },
+        "httpApi": {
+          "status": "not-run",
+          "detail": "Prerequisite not satisfied"
+        },
+        "behavior": {
+          "status": "not-run",
+          "detail": "Prerequisite not satisfied"
+        }
+      }
+    },
+    {
+      "id": "xsd.wildcard-not-last",
+      "area": "XSD 1.0",
+      "title": "wildcard-not-last",
+      "reference": "https://www.w3.org/TR/xmlschema-1/",
+      "validity": "valid",
+      "outcome": "unsupported",
+      "evidence": "Contract acceptance/rejection only; no behavioral oracle",
+      "phases": {
+        "load": {
+          "status": "unsupported",
+          "detail": "UnsupportedFeatureError: xs:any must be the last particle of its content"
         },
         "generate": {
           "status": "not-run",
@@ -9540,7 +9633,7 @@
       "phases": {
         "load": {
           "status": "unsupported",
-          "detail": "UnsupportedFeatureError: Unsupported any"
+          "detail": "UnsupportedFeatureError: xs:any with processContents=\"strict\" (the default) is unsupported, because its content would not be validated"
         },
         "generate": {
           "status": "not-run",
@@ -9566,28 +9659,28 @@
       "title": "ExtendedSequenceLax",
       "reference": "https://www.w3.org/2002/ws/databinding/examples/6/09/ExtendedSequenceLax/",
       "validity": "valid",
-      "outcome": "unsupported",
+      "outcome": "demonstrated",
       "evidence": "2 upstream valid instance(s): decode/encode consistency and XML topology; no independent native-value oracle",
       "phases": {
         "load": {
-          "status": "unsupported",
-          "detail": "UnsupportedFeatureError: Unsupported any"
+          "status": "pass",
+          "detail": ""
         },
         "generate": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "runtime": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "httpApi": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "behavior": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         }
       }
     },
@@ -9597,28 +9690,28 @@
       "title": "ExtendedSequenceSkip",
       "reference": "https://www.w3.org/2002/ws/databinding/examples/6/09/ExtendedSequenceSkip/",
       "validity": "valid",
-      "outcome": "unsupported",
+      "outcome": "demonstrated",
       "evidence": "2 upstream valid instance(s): decode/encode consistency and XML topology; no independent native-value oracle",
       "phases": {
         "load": {
-          "status": "unsupported",
-          "detail": "UnsupportedFeatureError: Unsupported any"
+          "status": "pass",
+          "detail": ""
         },
         "generate": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "runtime": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "httpApi": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "behavior": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         }
       }
     },
@@ -12232,28 +12325,28 @@
       "title": "GlobalElementSequenceAny",
       "reference": "https://www.w3.org/2002/ws/databinding/examples/6/09/GlobalElementSequenceAny/",
       "validity": "valid",
-      "outcome": "unsupported",
+      "outcome": "demonstrated",
       "evidence": "1 upstream valid instance(s): decode/encode consistency and XML topology; no independent native-value oracle",
       "phases": {
         "load": {
-          "status": "unsupported",
-          "detail": "UnsupportedFeatureError: Unsupported any"
+          "status": "pass",
+          "detail": ""
         },
         "generate": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "runtime": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "httpApi": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "behavior": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         }
       }
     },
@@ -12578,7 +12671,7 @@
       "phases": {
         "load": {
           "status": "unsupported",
-          "detail": "UnsupportedFeatureError: Unsupported any"
+          "detail": "UnsupportedFeatureError: xs:any with processContents=\"strict\" (the default) is unsupported, because its content would not be validated"
         },
         "generate": {
           "status": "not-run",
@@ -12604,28 +12697,28 @@
       "title": "ExtendedSequenceLaxAny",
       "reference": "https://www.w3.org/2002/ws/databinding/examples/6/09/ExtendedSequenceLaxAny/",
       "validity": "valid",
-      "outcome": "unsupported",
+      "outcome": "demonstrated",
       "evidence": "1 upstream valid instance(s): decode/encode consistency and XML topology; no independent native-value oracle",
       "phases": {
         "load": {
-          "status": "unsupported",
-          "detail": "UnsupportedFeatureError: Unsupported any"
+          "status": "pass",
+          "detail": ""
         },
         "generate": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "runtime": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "httpApi": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "behavior": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         }
       }
     },
@@ -12635,28 +12728,28 @@
       "title": "ExtendedSequenceSkipAny",
       "reference": "https://www.w3.org/2002/ws/databinding/examples/6/09/ExtendedSequenceSkipAny/",
       "validity": "valid",
-      "outcome": "unsupported",
+      "outcome": "demonstrated",
       "evidence": "1 upstream valid instance(s): decode/encode consistency and XML topology; no independent native-value oracle",
       "phases": {
         "load": {
-          "status": "unsupported",
-          "detail": "UnsupportedFeatureError: Unsupported any"
+          "status": "pass",
+          "detail": ""
         },
         "generate": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "runtime": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "httpApi": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "behavior": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         }
       }
     },
@@ -12666,28 +12759,28 @@
       "title": "ExtendedSequenceSkipOther",
       "reference": "https://www.w3.org/2002/ws/databinding/examples/6/09/ExtendedSequenceSkipOther/",
       "validity": "valid",
-      "outcome": "unsupported",
+      "outcome": "demonstrated",
       "evidence": "1 upstream valid instance(s): decode/encode consistency and XML topology; no independent native-value oracle",
       "phases": {
         "load": {
-          "status": "unsupported",
-          "detail": "UnsupportedFeatureError: Unsupported any"
+          "status": "pass",
+          "detail": ""
         },
         "generate": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "runtime": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "httpApi": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "behavior": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         }
       }
     },
@@ -12697,28 +12790,28 @@
       "title": "ExtendedSequenceLaxOther",
       "reference": "https://www.w3.org/2002/ws/databinding/examples/6/09/ExtendedSequenceLaxOther/",
       "validity": "valid",
-      "outcome": "unsupported",
+      "outcome": "demonstrated",
       "evidence": "1 upstream valid instance(s): decode/encode consistency and XML topology; no independent native-value oracle",
       "phases": {
         "load": {
-          "status": "unsupported",
-          "detail": "UnsupportedFeatureError: Unsupported any"
+          "status": "pass",
+          "detail": ""
         },
         "generate": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "runtime": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "httpApi": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "behavior": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         }
       }
     },
@@ -13074,7 +13167,7 @@
       "phases": {
         "load": {
           "status": "unsupported",
-          "detail": "UnsupportedFeatureError: Unsupported any"
+          "detail": "UnsupportedFeatureError: xs:any with processContents=\"strict\" (the default) is unsupported, because its content would not be validated"
         },
         "generate": {
           "status": "not-run",
@@ -13787,7 +13880,7 @@
       "phases": {
         "load": {
           "status": "unsupported",
-          "detail": "UnsupportedFeatureError: Unsupported any"
+          "detail": "UnsupportedFeatureError: xs:any inside xs:choice is unsupported"
         },
         "generate": {
           "status": "not-run",
@@ -13880,7 +13973,7 @@
       "phases": {
         "load": {
           "status": "unsupported",
-          "detail": "UnsupportedFeatureError: Unsupported any"
+          "detail": "UnsupportedFeatureError: xs:any inside xs:choice is unsupported"
         },
         "generate": {
           "status": "not-run",
@@ -13999,28 +14092,28 @@
       "title": "ExtendedSequenceNamespacedFinite",
       "reference": "https://www.w3.org/2002/ws/databinding/examples/6/09/ExtendedSequenceNamespacedFinite/",
       "validity": "valid",
-      "outcome": "unsupported",
+      "outcome": "demonstrated",
       "evidence": "1 upstream valid instance(s): decode/encode consistency and XML topology; no independent native-value oracle",
       "phases": {
         "load": {
-          "status": "unsupported",
-          "detail": "UnsupportedFeatureError: Unsupported any"
+          "status": "pass",
+          "detail": ""
         },
         "generate": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "runtime": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "httpApi": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         },
         "behavior": {
-          "status": "not-run",
-          "detail": "Prerequisite not satisfied"
+          "status": "pass",
+          "detail": ""
         }
       }
     },

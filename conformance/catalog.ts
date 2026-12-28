@@ -465,7 +465,39 @@ c.push(
   ),
 );
 for (const [id, contents, verify] of [
-  ["wildcard", '<xs:any minOccurs="0" maxOccurs="unbounded" processContents="lax"/>', undefined],
+  [
+    "wildcard",
+    '<xs:any minOccurs="0" maxOccurs="unbounded" processContents="lax"/>',
+    roundtrip(
+      {
+        $any: [
+          {
+            namespace: "urn:x",
+            local: "a",
+            attributes: [{ namespace: "", local: "id", value: "1" }],
+            children: ["t", { namespace: "", local: "b", attributes: [], children: [] }],
+          },
+        ],
+      },
+      '<GetOrder xmlns="urn:orders"><x:a xmlns:x="urn:x" id="1">t<b xmlns=""/></x:a></GetOrder>',
+    ),
+  ],
+  [
+    "wildcard-namespace",
+    '<xs:any namespace="##other" processContents="skip"/>',
+    (c: Contract) => {
+      const el = c.ports[0]!.operations[0]!.input;
+      const read = (child: string) =>
+        decodeElement(el, parseXml(`<GetOrder xmlns="urn:orders">${child}</GetOrder>`), c.types);
+      assert.doesNotThrow(() => read('<a xmlns="urn:x"/>'));
+      assert.throws(() => read("<a/>"));
+      assert.throws(() => read('<a xmlns=""/>'));
+      assert.throws(() => read('<a xmlns="urn:x"/><a xmlns="urn:x"/>'));
+      assert.throws(() => read(""));
+    },
+  ],
+  ["wildcard-strict", '<xs:any processContents="strict"/>', undefined],
+  ["wildcard-not-last", `<xs:any namespace="##other" processContents="lax"/>${field}`, undefined],
   ["nested-sequence", `<xs:sequence>${field}</xs:sequence>`, order],
   [
     "zero-occurs",
