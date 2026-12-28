@@ -9,6 +9,7 @@ import {
   stringPrimitives,
   type Types,
 } from "../runtime/codec.js";
+import { xmlElement } from "../runtime/xml-element.js";
 
 type Scalar = Extract<Type, { kind: "primitive" }>;
 
@@ -159,6 +160,12 @@ export function sampleElement(
             out[child.local] = member(child.local);
         }
         for (const choice of type.choices ?? []) choose(choice.alternatives);
+        if (type.any) {
+          const { namespace } = type.any;
+          const uri = Array.isArray(namespace) ? (namespace[0] as string) : "urn:sample";
+          out.$any =
+            given.$any ?? Array.from({ length: type.any.min }, () => xmlElement(`{${uri}}sample`));
+        }
       }
       for (const name of Object.keys(given)) if (!Object.hasOwn(out, name)) out[name] = given[name];
       return out;

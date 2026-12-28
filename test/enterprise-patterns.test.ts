@@ -386,15 +386,16 @@ describe("unsupported operations", () => {
     expect(summary.supported).toBe(false);
     expect(summary.operations).toEqual(["Enroll_Member", "Cancel_Member"]);
     expect(summary.diagnostics).toMatchObject([
-      { operation: "Archive_Members", message: "Unsupported any" },
+      { operation: "Archive_Members", message: "Unsupported list" },
     ]);
   });
   it("replays the original cause for later operations, including through recursion", async () => {
-    const anyParticle = '<xs:any minOccurs="0" maxOccurs="unbounded" processContents="lax"/>';
+    const unsupported =
+      '<xs:element name="Codes"><xs:simpleType><xs:list itemType="xs:string"/></xs:simpleType></xs:element>';
     // Postal fails after its member Nested, which refers back to Postal, has resolved.
     const broken = swap(
       '<xs:element name="City" type="xs:string"/>',
-      '<xs:element name="Inner" type="tns:Nested" minOccurs="0"/><xs:any/>',
+      '<xs:element name="Inner" type="tns:Nested" minOccurs="0"/><xs:element name="Marks"><xs:simpleType><xs:list itemType="xs:string"/></xs:simpleType></xs:element>',
       swap(
         '<xs:element name="Enrolled">',
         '<xs:complexType name="Nested"><xs:sequence><xs:element name="Outer" type="tns:Postal" minOccurs="0"/></xs:sequence></xs:complexType><xs:element name="Enrolled">',
@@ -402,22 +403,22 @@ describe("unsupported operations", () => {
     );
     for (const type of ["Postal", "Nested"]) {
       const c = await parse(
-        swap(anyParticle, `<xs:element name="Place" type="tns:${type}"/>`, broken),
+        swap(unsupported, `<xs:element name="Place" type="tns:${type}"/>`, broken),
       );
       expect(c.ports[0]!.diagnostics.map((d) => [d.operation, d.message])).toEqual([
-        ["Enroll_Member", "Unsupported any"],
-        ["Archive_Members", "Unsupported any"],
+        ["Enroll_Member", "Unsupported list"],
+        ["Archive_Members", "Unsupported list"],
       ]);
       expect(c.ports[0]!.operations.map((o) => o.name)).toEqual(["Cancel_Member"]);
     }
   });
   it("fails strictly by default and accepts explicit subsets", async () => {
     await expect(Effect.runPromise(generate(contract))).rejects.toThrow(
-      "Unsupported any (operation Archive_Members)",
+      "Unsupported list (operation Archive_Members)",
     );
     await expect(
       Effect.runPromise(generate(contract, { operations: ["Archive_Members"] })),
-    ).rejects.toThrow("Unsupported any");
+    ).rejects.toThrow("Unsupported list");
     await expect(
       Effect.runPromise(generate(contract, { operations: ["Missing"] })),
     ).rejects.toThrow("unknown: Missing");

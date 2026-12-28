@@ -12,6 +12,7 @@ import {
   type Types,
   temporalPrimitives,
 } from "../runtime/codec.js";
+import { xmlAny } from "../runtime/xml-element.js";
 
 type Scalar = Extract<Type, { kind: "primitive" }>;
 // Reflection cannot promise compile-time fields for a contract loaded at runtime.
@@ -153,6 +154,7 @@ export function jsonReflection(types: Types) {
         } else fields[e.local] = e.min === 0 || members.has(e.local) ? optional(schema) : schema;
       }
       if (attrField) fields.$attributes = attrField;
+      if (type.any) fields.$any = dynamic(xmlAny(type.any));
       let struct = strictStruct(fields);
       for (const choice of type.choices ?? []) struct = dynamic(struct.check(choiceFilter(choice)));
       return withDescription(struct, type.documentation);
@@ -329,6 +331,7 @@ export function jsonReflection(types: Types) {
     const allowed = new Set([
       ...type.elements.map((c) => c.local),
       ...(type.attributes.length ? ["$attributes"] : []),
+      ...(type.any ? ["$any"] : []),
     ]);
     if (Object.keys(record).some((k) => !allowed.has(k))) throw new Error("Unexpected property");
     const out: Record<string, unknown> = Object.create(null);
@@ -340,6 +343,8 @@ export function jsonReflection(types: Types) {
         out[child.local] = v.map((item) => convert(child, item, direction, depth + 1));
       } else out[child.local] = convert(child, v, direction, depth + 1);
     }
+    // XmlElement is already plain JSON, and the schema has validated it.
+    if (Object.hasOwn(record, "$any")) out.$any = record.$any;
     if (Object.hasOwn(record, "$attributes") && record.$attributes !== undefined)
       out.$attributes = convertAttributes(type.attributes, record.$attributes, direction, depth);
     return out;

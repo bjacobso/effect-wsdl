@@ -13,6 +13,7 @@ import {
   type Primitive,
   type SoapHeader,
   type Type,
+  type Wildcard,
 } from "./model/index.js";
 import { decodePrimitive, lexicalPrimitives, parsePrimitive } from "./runtime/codec.js";
 import { attr, children, qname, SOAP, SOAP12, WSDL, type XmlNode, XSD } from "./xml.js";
@@ -146,6 +147,7 @@ interface Content {
   readonly elements: readonly Element[];
   readonly compositor?: Compositor;
   readonly choices?: readonly Choice[];
+  readonly any?: Wildcard;
 }
 /** Bounds the unions emitted for one type; TypeScript multiplies independent choices. */
 const MAX_CHOICE_COMBINATIONS = 256;
@@ -283,10 +285,7 @@ export function compile(
     }
     return unsupported(node, "Explicit supported type required; implicit anyType is unsupported");
   };
-  const element = (node: XmlNode, schema: SchemaDocument, id: string, global = false): Element => {
-    allowed(node, XSD, ["annotation", "simpleType", "complexType"]);
-    if (global) rejectAttributes(node, ["ref", "minOccurs", "maxOccurs", "form"]);
-    rejectAttributes(node, ["substitutionGroup", "abstract", "block", "final"]);
+  const occurs = (node: XmlNode): { readonly min: number; readonly max: number | "unbounded" } => {
     const count = (name: string, fallback: number): number => {
       const v = attr(node, name);
       if (v === undefined) return fallback;
@@ -298,6 +297,41 @@ export function compile(
     const max = attr(node, "maxOccurs") === "unbounded" ? "unbounded" : count("maxOccurs", 1);
     if (max !== "unbounded" && (max < min || max === 0))
       unsupported(node, "Invalid or zero occurrence range");
+    return { min, max };
+  };
+  const wildcard = (node: XmlNode, schema: SchemaDocument): Wildcard => {
+    allowed(node, XSD, ["annotation"]);
+    const process = attr(node, "processContents") ?? "strict";
+    if (!["lax", "skip", "strict"].includes(process)) invalid(node, "Invalid processContents");
+    if (process === "strict")
+      unsupported(
+        node,
+        'xs:any with processContents="strict" (the default) is unsupported, because its content would not be validated',
+      );
+    // Not the attribute: a chameleon include takes the namespace of its includer.
+    const target = schema.namespace;
+    const tokens = (attr(node, "namespace") ?? "##any").trim().split(/\s+/);
+    const single = tokens.length === 1 ? tokens[0] : undefined;
+    const uris = tokens
+      .filter((t) => t !== "")
+      .map((t) => (t === "##targetNamespace" ? target : t === "##local" ? "" : t));
+    if (single !== "##any" && single !== "##other" && uris.some((u) => u.startsWith("##")))
+      invalid(node, "Invalid wildcard namespace constraint");
+    return {
+      ...occurs(node),
+      namespace:
+        single === "##any"
+          ? "##any"
+          : single === "##other"
+            ? { other: target }
+            : [...new Set(uris)],
+    };
+  };
+  const element = (node: XmlNode, schema: SchemaDocument, id: string, global = false): Element => {
+    allowed(node, XSD, ["annotation", "simpleType", "complexType"]);
+    if (global) rejectAttributes(node, ["ref", "minOccurs", "maxOccurs", "form"]);
+    rejectAttributes(node, ["substitutionGroup", "abstract", "block", "final"]);
+    const { min, max } = occurs(node);
     const defVal = attr(node, "default");
     const fixedVal = attr(node, "fixed");
     if (defVal !== undefined && fixedVal !== undefined)
@@ -638,13 +672,18 @@ export function compile(
   };
   const alternativeFor = (e: Element): Alternative =>
     e.min === 0 ? { required: [], optional: [e.local] } : { required: [e.local], optional: [] };
+  const rejectAnyInChoice = (node: XmlNode): void => {
+    const any = children(node, XSD, "any")[0];
+    if (any) unsupported(any, "xs:any inside xs:choice is unsupported");
+  };
   /** Flattens nested sequences and choices, collecting elements in document order. */
   const collectSequence = (
     root: XmlNode,
     schema: SchemaDocument,
     id: string,
-  ): { elements: Element[]; choices: Choice[] } => {
+  ): { elements: Element[]; choices: Choice[]; any?: Wildcard } => {
     const elements: Element[] = [];
+    let any: Wildcard | undefined;
     const choices: Choice[] = [];
     const add = (node: XmlNode): Element => {
       const e = element(node, schema, `${id}/element/${elements.length}`);
@@ -653,6 +692,7 @@ export function compile(
     };
     const expand = (node: XmlNode): readonly Alternative[] => {
       if (node.local === "element") return [alternativeFor(add(node))];
+      rejectAnyInChoice(node);
       allowed(node, XSD, ["annotation", "element", "sequence", "choice"]);
       const { optional } = checkOccurs(node);
       const particles = node.children.filter(
@@ -670,11 +710,14 @@ export function compile(
       return branches;
     };
     const visit = (seq: XmlNode): void => {
-      allowed(seq, XSD, ["annotation", "element", "sequence", "choice"]);
+      allowed(seq, XSD, ["annotation", "element", "sequence", "choice", "any"]);
       checkOccurs(seq);
       for (const child of seq.children) {
         if (child.namespace !== XSD) continue;
+        if (any && ["element", "choice", "any"].includes(child.local))
+          unsupported(child, "xs:any must be the last particle of its content");
         if (child.local === "element") add(child);
+        else if (child.local === "any") any = wildcard(child, schema);
         else if (child.local === "sequence") visit(child);
         else if (child.local === "choice") {
           const alternatives = expand(child);
@@ -688,7 +731,7 @@ export function compile(
       const alternatives = expand(root);
       if (alternatives.length > 1) choices.push({ alternatives });
     }
-    return { elements, choices };
+    return { elements, choices, ...(any ? { any } : {}) };
   };
   const parseCompositor = (container: XmlNode, schema: SchemaDocument, id: string): Content => {
     const compositors = container.children.filter(
@@ -707,10 +750,11 @@ export function compile(
           (c) => c.namespace === XSD && (c.local === "sequence" || c.local === "choice"),
         ))
     ) {
-      const { elements, choices } = collectSequence(comp, schema, id);
-      return { elements, ...(choices.length ? { choices } : {}) };
+      const { elements, choices, any } = collectSequence(comp, schema, id);
+      return { elements, ...(choices.length ? { choices } : {}), ...(any ? { any } : {}) };
     }
     if (comp.local === "choice") {
+      rejectAnyInChoice(comp);
       allowed(comp, XSD, ["annotation", "element"]);
       const { optional } = checkOccurs(comp);
       const elements = children(comp, XSD, "element").map((n) => {
@@ -744,7 +788,7 @@ export function compile(
       );
     if (
       new Set(elements.map((e) => e.local)).size !== elements.length ||
-      elements.some((e) => e.local === "$attributes")
+      elements.some((e) => e.local === "$attributes" || e.local === "$any")
     )
       unsupported(ownerNode, "Ambiguous element property names");
   };
@@ -918,7 +962,9 @@ export function compile(
       let elements: readonly Element[];
       let compositor: Compositor | undefined;
       let choices: readonly Choice[] | undefined;
+      const any = derived.any ?? baseType.any;
       if (isRestriction) {
+        if (any) unsupported(derivation, "Restricting content with xs:any is unsupported");
         if (baseType.choices || derived.choices)
           unsupported(derivation, "Restricting content with nested choices is unsupported");
         validateComplexRestriction(baseType, derived.elements, derived.compositor, derivation);
@@ -927,11 +973,13 @@ export function compile(
       } else {
         const baseComp = baseType.compositor;
         const derivedComp = derived.compositor;
+        if (baseType.any && (derived.elements.length || derived.any))
+          unsupported(derivation, "Extending content that ends with xs:any is unsupported");
         if (baseType.elements.length === 0) {
           elements = derived.elements;
           compositor = derivedComp;
           choices = derived.choices;
-        } else if (derived.elements.length === 0) {
+        } else if (derived.elements.length === 0 && !derived.any) {
           elements = baseType.elements;
           compositor = baseComp;
           choices = baseType.choices;
@@ -965,10 +1013,11 @@ export function compile(
         attributes,
         ...(compositor ? { compositor } : {}),
         ...(choices ? { choices } : {}),
+        ...(any ? { any } : {}),
         ...(doc ? { documentation: doc } : {}),
       };
     }
-    const { elements, compositor, choices } = parseCompositor(node, schema, id);
+    const { elements, compositor, choices, any } = parseCompositor(node, schema, id);
     checkComplexElements(elements, node, choices);
     const attributes = mergeAttributes(
       [],
@@ -984,6 +1033,7 @@ export function compile(
       attributes,
       ...(compositor ? { compositor } : {}),
       ...(choices ? { choices } : {}),
+      ...(any ? { any } : {}),
       ...(documentation ? { documentation } : {}),
     };
   };
