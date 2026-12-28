@@ -8,6 +8,7 @@ export default defineConfig({
     "model/index": "src/model/index.ts",
     "http-api/index": "src/http-api/index.ts",
     "server/index": "src/server/index.ts",
+    "testing/index": "src/testing/index.ts",
     "cli/index": "src/cli/index.ts",
   },
   format: "esm",

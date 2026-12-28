@@ -59,6 +59,8 @@ import { load, memoryLoader, makeClient } from "effect-wsdl";
 import { makeHttpApi } from "effect-wsdl/http-api";
 import { makeSoapServer, SoapServerFault } from "effect-wsdl/server";
 import { OrdersClient, GetOrderInput } from "./generated/index.js";
+import { OrdersClientMock } from "./generated/testing.js";
+import { declaredFault } from "effect-wsdl/testing";
 import { Schema } from "effect";
 const contract = await Effect.runPromise(load("file:///orders.wsdl").pipe(Effect.provide(memoryLoader({ "file:///orders.wsdl": ${JSON.stringify(await readFile(fixture, "utf8"))} }))));
 assert.equal(Schema.is(GetOrderInput)({ orderId: "123" }), true);
@@ -95,6 +97,20 @@ try {
   assert.equal(viaLayer.total, "1.00");
   const viaMock = await Effect.runPromise(Effect.gen(function* () { const client = yield* OrdersClient; return yield* client.getOrder({ orderId: "mock-1" }); }).pipe(Effect.provide(OrdersClient.layerTest({ getOrder: (input) => Effect.succeed({ orderId: input.orderId, status: "pending" as const, total: "9.99" }) }))));
   assert.equal(viaMock.status, "pending");
+  const wireMock = OrdersClientMock.make({
+    getOrder: ({ orderId }) => orderId === "missing"
+      ? Effect.fail(declaredFault("OrderNotFound", { orderId }))
+      : Effect.succeed(OrdersClientMock.sample("getOrder", { orderId })),
+  });
+  const viaWire = await Effect.runPromise(Effect.gen(function* () {
+    const client = yield* OrdersClient;
+    const ok = yield* client.getOrder({ orderId: "wire-1" });
+    const fault = yield* client.getOrder({ orderId: "missing" }).pipe(Effect.flip);
+    return { ok, fault };
+  }).pipe(Effect.provide(wireMock.layer)));
+  assert.equal(viaWire.ok.orderId, "wire-1");
+  assert.ok(viaWire.fault._tag === "SoapFault" && viaWire.fault.detail._tag === "OrderNotFound");
+  assert.equal(wireMock.callsTo("getOrder")[0]?.httpHeaders["soapaction"], '"urn:orders/GetOrder"');
   const dynamic = await Effect.runPromise(makeClient(contract, config).pipe(Effect.provide(FetchHttpClient.layer)));
   const direct = await Effect.runPromise(dynamic.call("GetOrder", { orderId: "123" }));
   assert.ok(Schema.is(Schema.Struct({ orderId: Schema.String, status: Schema.String, total: Schema.String }))(direct));
@@ -155,7 +171,7 @@ console.log("consumer passed");
       join(temp, "node_modules/effect-wsdl/dist/runtime/index.js"),
       "utf8",
     );
-    expect(runtime).not.toMatch(/node:fs|loader|generate\.js/);
+    expect(runtime).not.toMatch(/node:fs|loader|generate\.js|server|testing/);
     const installedPkg = JSON.parse(
       await readFile(join(temp, "node_modules/effect-wsdl/package.json"), "utf8"),
     ) as { dependencies?: Record<string, string> };

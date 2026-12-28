@@ -1207,10 +1207,30 @@ export function generate(
         `    Layer.succeed(${clientName}, {\n${testFields.join("\n")}${testFields.length ? "\n" : ""}    });\n` +
         `}\n`;
 
+      const mockName = `${clientName}Mock`;
+      const mockOperations = operations.map(
+        ({ op, method, inputName, outputName, faultName }) =>
+          `  readonly ${typePropKey(method)}: { readonly input: S.${inputName}; readonly output: ${op.oneWay === true || !op.output ? "void" : `S.${outputName}`}; readonly fault: S.${faultName} };`,
+      );
+      const testing =
+        `import { makeClientMock } from "effect-wsdl/testing";\n` +
+        `import { ${clientName} } from "./client.js";\n` +
+        `import { names, operations, types } from "./metadata.js";\n` +
+        `import type * as S from "./schemas.js";\n\n` +
+        `export interface ${mockName}Operations {\n${mockOperations.join("\n")}\n}\n\n` +
+        `/** In-memory SOAP server and client for tests. Import this file only from tests. */\n` +
+        `export const ${mockName} = makeClientMock<${mockName}Operations>()({\n` +
+        `  layer: (config) => ${clientName}.layer(config),\n` +
+        `  clientName: ${json(clientName)},\n` +
+        `  service: ${json(port.service)},\n` +
+        `  port: ${json(port.name)},\n` +
+        `  operations,\n  types,\n  names,\n});\n`;
+
       const files: Record<string, string> = {
         "schemas.ts": schemas,
         "metadata.ts": metadata,
         "client.ts": client,
+        "testing.ts": testing,
         "index.ts":
           'export * from "./schemas.js";\nexport * from "./client.js";\nexport { names } from "./metadata.js";\n',
       };
