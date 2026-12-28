@@ -98,6 +98,15 @@ Exit: another developer can follow the README against the published alpha withou
 - [x] Test native runtime calls, JSON-to-SOAP round trips, real Node HTTP serving, and installed-package exports.
 - [x] Document the JSON mapping and provide a Node server example with Swagger UI.
 
+## Enterprise WSDL patterns and mocks
+
+- [x] Load placeholder addresses and require a caller-supplied endpoint.
+- [x] Support absent `soapAction`, unbound portType faults, nested choices, and empty response bodies.
+- [x] Isolate unsupported constructs to the operations that reach them, with explicit opt-in to omit those operations.
+- [x] Generate a subset of operations and only the types they reach.
+- [x] Generate typed in-memory mocks with recorded calls, and provide the runtime equivalent.
+- [ ] Support `xs:any` wildcards.
+
 ## Conformance coverage extension
 
 - [x] Research W3C databinding, WSDL 2.0, XML Schema, and WS-I test resources.

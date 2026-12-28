@@ -26,7 +26,8 @@ Options:
 | `service`, `port` | Infer only if exactly one supported port exists |
 | `prefix` | `/soap`; `""` or `/` mounts at the root |
 | `operations` | All operations; an explicit list must be nonempty, unique, and valid |
-| `client` | WSDL endpoint and existing SOAP client defaults; supports endpoint/auth overrides |
+| `skipUnsupported` | `false`; rejects a port containing unsupported operations unless `operations` excludes them |
+| `client` | WSDL endpoint (required here if the WSDL publishes a placeholder) and existing SOAP client defaults; supports endpoint/auth overrides |
 | `maxRequestBytes` | 1 MiB |
 | `requestTimeoutMs` | 30 seconds for reading the REST body |
 

@@ -156,6 +156,8 @@ Generation builds and validates all files in memory before mutation. Refuse to o
 
 The implemented scope now also includes `makeClient(contract, options)` and `makeHttpApi(contract, options)`. Runtime clients interpret the resolved contract using the same SOAP invocation path as source-generated clients. HttpApi reflection exposes selected operations as JSON POST endpoints with structural schemas and OpenAPI metadata. WSDL resource loading remains a startup concern; incoming requests cannot supply a WSDL URL or upstream endpoint. See [docs/REST.md](./docs/REST.md) for the normative JSON mapping, status policy, request budgets, and API/lifecycle contract. SOAP server generation remains outside scope.
 
+The supported profile also covers placeholder addresses, absent `soapAction`, declared faults without a binding, nested choices, and empty response bodies. Unsupported constructs are diagnosed per operation, and generated output includes `testing.ts`, a typed in-memory mock. [docs/DECISIONS.md](./docs/DECISIONS.md) records the semantics. Where these differ from sections 4 and 5, this section applies.
+
 ## 11. Reference material
 
 Conformance evidence is tracked separately in [docs/CONFORMANCE.md](./docs/CONFORMANCE.md), with the executable catalog and upstream provenance in [conformance/README.md](./conformance/README.md). Expected unsupported-feature rejections and untested areas are gaps, not conformance passes. The current suite is not exhaustive specification validation or certification.

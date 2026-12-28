@@ -19,6 +19,7 @@ pnpm exec effect-wsdl inspect ./contracts/orders.wsdl --json
 pnpm exec effect-wsdl generate ./contracts/orders.wsdl --out ./src/generated
 pnpm exec effect-wsdl generate ./contracts/orders.wsdl --out ./src/generated --check
 pnpm exec effect-wsdl generate ./contracts/orders.wsdl --out ./src/generated --watch
+pnpm exec effect-wsdl generate ./contracts/orders.wsdl --out ./src/generated --operation GetOrder
 pnpm exec effect-wsdl serve ./contracts/orders.wsdl --port 3000
 ```
 
@@ -65,6 +66,43 @@ Generated files include readable request/response/fault schemas (`GetOrderInput`
 Errors distinguish input validation, transport, timeouts, HTTP status, response decoding, and SOAP 1.1/1.2 faults. Handle a declared fault through `error._tag === "SoapFault"`, then narrow `error.detail._tag` to its WSDL fault name. Unmatched details use `UnknownFault`. Default timeout is 30 seconds and response limit is 10 MiB. Requests support Effect interruption, per-call `InvokeOptions` (`endpoint`, `timeout`, `headers`, `soapHeaders`), and payload-safe metrics (`soapRequestsTotal`, `soapFaultsTotal`, `soapDurationMs`), and do not retry automatically.
 
 Pass HTTP authentication through `config.headers` (static values, `Redacted.Redacted<string>`, or an `Effect`) or your injected `HttpClient`. Pass SOAP headers through `config.soapHeaders` or per-call `soapHeaders` using typed records, `typedSoapHeader`, `rawSoapHeader`, or `wsseUsernameToken` (WS-Security `UsernameToken` with `PasswordText` or `PasswordDigest`). SOAP protocol HTTP headers are reserved. The runtime disables platform HTTP tracing for these requests to avoid automatically capturing sensitive URLs and headers.
+
+### Large contracts and placeholder addresses
+
+`--operation <name>` (repeatable; `operations` in the library) generates only the named operations and the types they reach. One unsupported construct disables only the operations that reach it: `inspect --json` lists them in `diagnostics`, each with its `operation`. Generation, `makeClient`, `makeHttpApi`, and `makeSoapServer` still reject a port containing unsupported operations unless you name supported ones or pass `--skip-unsupported` (`skipUnsupported: true`).
+
+Some vendors publish a placeholder such as `location="Orders"` because the real host is customer-specific. Those contracts load, and `endpoint` becomes a required option of the generated `make` and `layer`. Pass `--endpoint <url>` to generate a default instead.
+
+## Testing with mocks
+
+Generation also emits `testing.ts`. Its mock runs your handlers behind an in-memory SOAP server, so requests, headers, faults, and responses go through the real XML encoding and decoding without sockets, the WSDL file, or an endpoint:
+
+```ts
+import { Effect } from "effect"
+import { declaredFault } from "effect-wsdl/testing"
+import { OrdersClientMock } from "./generated/testing.js"
+
+const mock = OrdersClientMock.make({
+  getOrder: ({ orderId }) =>
+    orderId === "missing"
+      ? Effect.fail(declaredFault("OrderNotFound", { orderId }))
+      : Effect.succeed({ orderId, status: "shipped", total: "19.99" })
+})
+
+await Effect.runPromise(program.pipe(Effect.provide(mock.layer)))
+mock.callsTo("getOrder")[0]?.input.orderId // also soapHeaders, httpHeaders, requestXml
+```
+
+`OrdersClientMock.layer(handlers)` is the one-line form when you do not need the recorded calls. Handler inputs, outputs, and faults are typed per operation. An unmocked operation fails with a SOAP fault that names it, and so does a handler that returns an invalid value. `OrdersClientMock.sample("getOrder", overrides)` returns the smallest valid output; it throws for values it cannot derive, such as those with a pattern facet.
+
+| Use | When |
+| --- | --- |
+| `OrdersClientMock` | Default. Exercises encoding, validation, headers, and fault mapping |
+| `OrdersClient.layerTest` | Stub the service directly, including errors the wire cannot produce, such as `TimeoutError` |
+| `mock.server` | Serve the mock over HTTP with `handleWebRequest` or `httpApp` |
+| `makeRuntimeMock(contract, handlers)` | Contracts loaded at runtime; handlers use WSDL operation names |
+
+To test your own client configuration, provide `mock.httpClientLayer` to `OrdersClient.layer(config)`. Recorded calls contain credentials exactly as sent. `testing.ts` is not exported from the generated `index.ts`, which keeps the server out of production bundles. See [the mock example](./examples/mock.ts).
 
 ## Runtime client — no generated files
 
@@ -182,7 +220,7 @@ const program = Effect.gen(function* () {
 }).pipe(Effect.provide(nodeLoader(["./contracts"])))
 ```
 
-Generation returns files in memory; it does not write or start a runtime. `ResourceLoader` is an injectable Effect service. `memoryLoader` accepts a map keyed by absolute source URLs for tests. The runtime subpath (`effect-wsdl/runtime`) has no filesystem, source-loader, or generator imports.
+Generation returns files in memory; it does not write or start a runtime. `ResourceLoader` is an injectable Effect service. `memoryLoader` accepts a map keyed by absolute source URLs for tests. The runtime subpath (`effect-wsdl/runtime`) has no filesystem, source-loader, generator, or server imports.
 
 ## Sources and output
 
@@ -205,17 +243,17 @@ CLI exit codes: `0` success, `1` contract/I/O failure, `2` invalid usage, `3` st
 
 | Supported | Boundary |
 | --- | --- |
-| WSDL 1.1, SOAP 1.1 & SOAP 1.2 over HTTP | Document/literal request-response and one-way operations, one element-based body part, typed & raw SOAP headers, WS-Security `UsernameToken` |
+| WSDL 1.1, SOAP 1.1 & SOAP 1.2 over HTTP | Document/literal request-response and one-way operations, one element-based body part (responses may have none), absent `soapAction`, placeholder addresses, typed & raw SOAP headers, WS-Security `UsernameToken` |
 | Wrapped and bare elements | Preserve schema value shape; no automatic wrapper flattening |
-| Declared and generic faults | SOAP 1.1 & 1.2 literal details, fault detection on 2xx and error statuses |
+| Declared and generic faults | SOAP 1.1 & 1.2 literal details, fault detection on 2xx and error statuses, declared faults without a binding |
 | XSD imports/includes | Relative references, chameleon includes, cyclic document graphs |
-| Complex & simple-content types | `xs:sequence` (including nested), `xs:choice`, `xs:all`, `xs:simpleContent` (`$value`/`$attributes`), `xs:complexContent` extension/restriction, local & referenced attributes (`xs:attribute ref`), recursive types, global element references |
+| Complex & simple-content types | `xs:sequence` and `xs:choice` (including nested in each other), `xs:all`, `xs:simpleContent` (`$value`/`$attributes`), `xs:complexContent` extension/restriction, local & referenced attributes (`xs:attribute ref`), recursive types, global element references |
 | Values & defaults | Optional/nil/empty distinctions, readonly arrays with occurrence bounds, `default` and `fixed` element/attribute values |
 | Primitives (38 XSD 1.0 built-ins) | Strings (`string`, `normalizedString`, `token`, `language`, `NMTOKEN`, `Name`, `NCName`, `ID`, `IDREF`, `anyURI`), booleans, bounded integers, bigint integers (`integer`, `nonPositiveInteger`, `negativeInteger`, `nonNegativeInteger`, `positiveInteger`, `long`, `unsignedLong`), decimal strings, float/double, temporal lexical strings (`date`, `dateTime`, `time`, `duration`, `gYear`, `gYearMonth`, `gMonthDay`, `gDay`, `gMonth`), binary bytes (`base64Binary`, `hexBinary`) |
 | Facets & enumerations | Enumerations plus `length`, `minLength`, `maxLength`, `pattern`, `whiteSpace`, `minInclusive`, `maxInclusive`, `minExclusive`, `maxExclusive`, `totalDigits`, `fractionDigits` |
 | Documentation | WSDL & XSD `<documentation>` emitted as JSDoc and OpenAPI descriptions |
 
-Unsupported: WSDL 2.0, RPC/encoded bindings, solicit-response/notification operations, SOAP `headerfault`, WS-Policy/WS-Addressing/MTOM/MIME attachments, SOAP server generation, `mixed` content, `xs:any`/`xs:anyAttribute` wildcards, `xs:unique`/`xs:key` identity constraints, `xs:list`/`xs:union`, `xsi:type` type substitution, `substitutionGroup`, `xs:anyType`/`xs:anySimpleType`/`xs:QName`/`xs:NOTATION`, and list-derived built-ins (`NMTOKENS`, `IDREFS`, `ENTITY`, `ENTITIES`). Nillable types with required attributes and ambiguous element-property names are rejected. Nil values cannot carry attributes; `UnknownFault` is reserved. Only UTF-8 XML 1.0 is accepted.
+Unsupported: repeated `xs:sequence`/`xs:choice`, WSDL 2.0, RPC/encoded bindings, solicit-response/notification operations, SOAP `headerfault`, WS-Policy/WS-Addressing/MTOM/MIME attachments, `mixed` content, `xs:any`/`xs:anyAttribute` wildcards, `xs:unique`/`xs:key` identity constraints, `xs:list`/`xs:union`, `xsi:type` type substitution, `substitutionGroup`, `xs:anyType`/`xs:anySimpleType`/`xs:QName`/`xs:NOTATION`, and list-derived built-ins (`NMTOKENS`, `IDREFS`, `ENTITY`, `ENTITIES`). Nillable types with required attributes and ambiguous element-property names are rejected. Nil values cannot carry attributes; `UnknownFault` is reserved. Only UTF-8 XML 1.0 is accepted.
 
 See [SPEC.md](./SPEC.md), [PLAN.md](./PLAN.md), and [design decisions](./docs/DECISIONS.md).
 
