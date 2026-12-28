@@ -11,7 +11,7 @@ import { makeHttpApi } from "../src/http-api/index.js";
 import { generate, load, memoryLoader } from "../src/index.js";
 import type { Contract } from "../src/model/index.js";
 import { decodeElement, encodeElement } from "../src/runtime/codec.js";
-import { XmlElement, xmlAny, xmlElement, xmlToString } from "../src/runtime/index.js";
+import { XmlAny } from "../src/runtime/index.js";
 import { makeRuntimeMock } from "../src/testing/index.js";
 import { sampleElement } from "../src/testing/sample.js";
 import { parseXml } from "../src/xml.js";
@@ -169,7 +169,7 @@ describe("wire format", () => {
   it("survives the envelope's own prefixes meaning something else", async () => {
     const received =
       '<s:A xmlns:s="urn:s" xmlns:v="urn:v" v:x="1" ref="v:thing"><v:B>s:thing</v:B></s:A>';
-    const { $any } = decode(open, received) as { $any: readonly XmlElement[] };
+    const { $any } = decode(open, received) as { $any: readonly XmlAny.Element[] };
     expect($any[0]!.prefixes).toEqual([{ prefix: "v", namespace: "urn:v" }]);
     const mock = await Effect.runPromise(
       makeRuntimeMock(open, { Send: (input: unknown) => Effect.succeed(input) }),
@@ -183,14 +183,14 @@ describe("wire format", () => {
     expect(() => decode(open, nested(128))).toThrow("depth limit");
     expect(() => decode(open, '<a xmlns="">&custom;</a>')).toThrow("Unsupported entity");
     expect(() => decode(open, "<!DOCTYPE a><a/>")).toThrow("DTDs");
-    let deep = xmlElement("a");
-    for (let i = 0; i < 200; i++) deep = xmlElement("a", {}, [deep]);
+    let deep = XmlAny.element("a");
+    for (let i = 0; i < 200; i++) deep = XmlAny.element("a", {}, [deep]);
     expect(() => encode(open, { $any: [deep] })).toThrow("nesting limit");
   });
 });
 
 describe("invalid content", () => {
-  const box = xmlElement("{urn:b}Box");
+  const box = XmlAny.element("{urn:b}Box");
   it.each<[string, unknown, string]>([
     ["a missing property", {}, "Expected array $any"],
     ["a non-array", { $any: box }, "Expected array $any"],
@@ -201,7 +201,7 @@ describe("invalid content", () => {
     ["an invalid character", { $any: [{ ...box, children: ["\u0000"] }] }, "Invalid XML char"],
     [
       "a namespace declaration as an attribute",
-      { $any: [xmlElement("a", { xmlns: "urn:x" })] },
+      { $any: [XmlAny.element("a", { xmlns: "urn:x" })] },
       "not attributes",
     ],
     [
@@ -219,7 +219,9 @@ describe("invalid content", () => {
     [
       "an undeclared xsi:type prefix",
       {
-        $any: [xmlElement("a", { "{http://www.w3.org/2001/XMLSchema-instance}type": "k:Crate" })],
+        $any: [
+          XmlAny.element("a", { "{http://www.w3.org/2001/XMLSchema-instance}type": "k:Crate" }),
+        ],
       },
       "undeclared prefix k",
     ],
@@ -253,13 +255,13 @@ describe("invalid content", () => {
   ])("enforces %s in both directions", async (constraint, admitted, refused) => {
     const c = await any(constraint);
     for (const namespace of admitted) {
-      const value = { $any: [xmlElement(`{${namespace}}Box`)] };
+      const value = { $any: [XmlAny.element(`{${namespace}}Box`)] };
       expect(decode(c, `<Box xmlns="${namespace}"/>`)).toEqual(value);
       expect(encode(c, value)).toBe(wrap(`<Box xmlns="${namespace}"/>`));
     }
     for (const namespace of refused) {
       expect(() => decode(c, `<Box xmlns="${namespace}"/>`)).toThrow("Wildcard does not permit");
-      expect(() => encode(c, { $any: [xmlElement(`{${namespace}}Box`)] })).toThrow(
+      expect(() => encode(c, { $any: [XmlAny.element(`{${namespace}}Box`)] })).toThrow(
         "Wildcard does not permit",
       );
     }
@@ -275,7 +277,7 @@ describe("invalid content", () => {
     const wildcard = Object.values(c.types).flatMap((t) =>
       t.kind === "complex" && t.any ? [t.any] : [],
     )[0]!;
-    const valid = Schema.is(xmlAny(wildcard));
+    const valid = Schema.is(XmlAny.wildcard(wildcard));
     const items = (n: number) => Array.from({ length: n }, () => box);
     for (const n of admitted) {
       expect(decode(c, '<Box xmlns="urn:b"/>'.repeat(n))).toEqual({ $any: items(n) });
@@ -306,23 +308,23 @@ describe("invalid content", () => {
 
 describe("placement", () => {
   const note = '<xs:element name="Note" type="xs:string" minOccurs="0"/>';
-  const optionalNote = { $any: [xmlElement("{urn:b}Box")] };
+  const optionalNote = { $any: [XmlAny.element("{urn:b}Box")] };
 
   it("matches declared elements first, and gives the wildcard the rest", async () => {
     const c = await compile(sequence(note + LAX));
     expect(decode(c, '<Box xmlns="urn:b"/>')).toEqual(optionalNote);
     expect(decode(c, "<Note>a</Note><Note>b</Note>")).toEqual({
       Note: "a",
-      $any: [xmlElement("{urn:parcels}Note", {}, "b")],
+      $any: [XmlAny.element("{urn:parcels}Note", {}, "b")],
     });
     expect(decode(c, '<Box xmlns="urn:b"/><Note>b</Note>')).toEqual({
-      $any: [xmlElement("{urn:b}Box"), xmlElement("{urn:parcels}Note", {}, "b")],
+      $any: [XmlAny.element("{urn:b}Box"), XmlAny.element("{urn:parcels}Note", {}, "b")],
     });
   });
 
   it("refuses to send wildcard content that would be read as a declared element", async () => {
     const c = await compile(sequence(note + LAX));
-    const $any = [xmlElement("{urn:parcels}Note", {}, "b")];
+    const $any = [XmlAny.element("{urn:parcels}Note", {}, "b")];
     expect(() => encode(c, { $any })).toThrow("cannot start with declared element Note");
     expect(decode(c, "<Note>a</Note><Note>b</Note>")).toEqual({ Note: "a", $any });
     expect(encode(c, { Note: "a", $any })).toBe(
@@ -340,7 +342,7 @@ describe("placement", () => {
         `<xs:complexType name="Base">${choice}</xs:complexType>`,
       ),
     ]) {
-      const value = { B: "b", $any: [xmlElement("{urn:b}Box")] };
+      const value = { B: "b", $any: [XmlAny.element("{urn:b}Box")] };
       expect(decode(c, '<B>b</B><Box xmlns="urn:b"/>')).toEqual(value);
       expect(encode(c, value)).toBe(wrap('<v:B xmlns:v="urn:parcels">b</v:B><Box xmlns="urn:b"/>'));
       expect(() => decode(c, '<Box xmlns="urn:b"/>')).toThrow("choice");
@@ -438,7 +440,7 @@ describe("arbitrary trees", () => {
     .string({ unit: "grapheme" })
     .filter((s) => !/[^\t\n\r\u0020-\uD7FF\uE000-\uFFFD\u{10000}-\u{10FFFF}]/u.test(s))
     .map((s) => s.replaceAll(":", ";"));
-  const { tree } = fc.letrec<{ tree: XmlElement }>((tie) => ({
+  const { tree } = fc.letrec<{ tree: XmlAny.Element }>((tie) => ({
     tree: fc.record({
       namespace,
       local: name,
@@ -452,7 +454,7 @@ describe("arbitrary trees", () => {
         })
         // Text has no boundaries on the wire, so the canonical form merges neighbours.
         .map((items) =>
-          items.reduce<(XmlElement | string)[]>((out, item) => {
+          items.reduce<(XmlAny.Element | string)[]>((out, item) => {
             const previous = out.at(-1);
             if (item === "") return out;
             if (typeof item === "string" && typeof previous === "string")
@@ -464,7 +466,7 @@ describe("arbitrary trees", () => {
     }),
   }));
   it("survive encoding, parsing, and the schema", () => {
-    const valid = Schema.is(XmlElement);
+    const valid = Schema.is(XmlAny.Element);
     fc.assert(
       fc.property(fc.array(tree, { maxLength: 3 }), ($any) => {
         expect($any.every((e) => valid(e))).toBe(true);
@@ -478,33 +480,10 @@ describe("arbitrary trees", () => {
   });
 });
 
-describe("helpers", () => {
-  it("builds and serializes elements", () => {
-    const element = xmlElement("{urn:b}Box", { size: "2", "{urn:q}id": "x" }, [
-      "a",
-      xmlElement("Lid", {}, "<b>"),
-    ]);
-    expect(element).toEqual({
-      namespace: "urn:b",
-      local: "Box",
-      attributes: [
-        { namespace: "", local: "size", value: "2" },
-        { namespace: "urn:q", local: "id", value: "x" },
-      ],
-      children: ["a", { namespace: "", local: "Lid", attributes: [], children: ["<b>"] }],
-    });
-    expect(xmlToString(element)).toBe(
-      '<Box xmlns="urn:b" xmlns:n0="urn:q" size="2" n0:id="x">a<Lid xmlns="">&lt;b&gt;</Lid></Box>',
-    );
-    for (const bad of ["", "a:b", "{urn:b}", "{urn:b", "1a"])
-      expect(() => xmlElement(bad)).toThrow("Invalid XML name");
-  });
-});
-
 describe("surfaces", () => {
   const $any = [
-    xmlElement("{urn:b}Box", { id: "1" }, [" a ", xmlElement("Lid", {}, "<&>"), "b"]),
-    xmlElement("Loose"),
+    XmlAny.element("{urn:b}Box", { id: "1" }, [" a ", XmlAny.element("Lid", {}, "<&>"), "b"]),
+    XmlAny.element("Loose"),
   ];
 
   it("samples an empty wildcard, or the fewest elements it needs", async () => {
@@ -515,7 +494,7 @@ describe("surfaces", () => {
       sequence('<xs:any processContents="lax" minOccurs="2" maxOccurs="2" namespace="urn:b"/>'),
     );
     expect(sampleElement(root(c), c.types)).toEqual({
-      $any: [xmlElement("{urn:b}sample"), xmlElement("{urn:b}sample")],
+      $any: [XmlAny.element("{urn:b}sample"), XmlAny.element("{urn:b}sample")],
     });
   });
 
@@ -563,16 +542,14 @@ describe("surfaces", () => {
     try {
       const contract = await compile(
         sequence(
-          `<xs:element name="XmlElement" type="t:XmlElement"/><xs:any namespace="##other" processContents="lax" minOccurs="0" maxOccurs="2"/>`,
+          `<xs:element name="XmlAny" type="t:XmlAny"/><xs:any namespace="##other" processContents="lax" minOccurs="0" maxOccurs="2"/>`,
         ),
-        '<xs:complexType name="XmlElement"><xs:sequence/></xs:complexType>',
+        '<xs:complexType name="XmlAny"><xs:sequence/></xs:complexType>',
       );
       const { files } = await Effect.runPromise(generate(contract));
-      expect(files["schemas.ts"]).toContain(
-        'import { xmlAny, type XmlElement } from "effect-wsdl/runtime";',
-      );
-      expect(files["schemas.ts"]).toContain("readonly $any: ReadonlyArray<XmlElement>;");
-      expect(files["schemas.ts"]).toContain("export type XmlElement_2 =");
+      expect(files["schemas.ts"]).toContain('import { XmlAny } from "effect-wsdl/runtime";');
+      expect(files["schemas.ts"]).toContain("readonly $any: ReadonlyArray<XmlAny.Element>;");
+      expect(files["schemas.ts"]).toContain("export type XmlAny_2 =");
       await mkdir(join(temp, "gen"));
       await mkdir(join(temp, "node_modules"));
       for (const [path, text] of Object.entries(files))
@@ -584,20 +561,20 @@ describe("surfaces", () => {
       await writeFile(
         join(temp, "use.ts"),
         `import { Effect, Schema } from "effect";
-import { xmlElement } from "effect-wsdl/runtime";
+import { XmlAny } from "effect-wsdl/runtime";
 import { ParcelsClient, SendInput } from "./gen/index.js";
 import { ParcelsClientMock } from "./gen/testing.js";
-const box = xmlElement("{urn:b}Box", { id: "1" }, "hi");
+const box = XmlAny.element("{urn:b}Box", { id: "1" }, "hi");
 const mock = ParcelsClientMock.make({ send: (input) => Effect.succeed({ ...input, $any: [...input.$any, box] }) });
 const reply = await Effect.runPromise(Effect.gen(function* () {
   const client = yield* ParcelsClient;
-  return yield* client.send({ XmlElement: {}, $any: [box] });
+  return yield* client.send({ XmlAny: {}, $any: [box] });
 }).pipe(Effect.provide(mock.layer)));
 // @ts-expect-error text is not an element
-const bad: SendInput = { XmlElement: {}, $any: ["text"] };
+const bad: SendInput = { XmlAny: {}, $any: ["text"] };
 const is = Schema.is(SendInput);
 console.log(JSON.stringify([reply.$any.map((e) => e.children), ParcelsClientMock.sample("send").$any, is(reply), is(bad),
-  is({ XmlElement: {}, $any: [xmlElement("Local")] }), is({ XmlElement: {}, $any: [box, box, box] })]));
+  is({ XmlAny: {}, $any: [XmlAny.element("Local")] }), is({ XmlAny: {}, $any: [box, box, box] })]));
 `,
       );
       await exec(

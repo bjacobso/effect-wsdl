@@ -9,7 +9,7 @@ import {
   stringPrimitives,
   type Types,
 } from "../runtime/codec.js";
-import { xmlElement } from "../runtime/xml-element.js";
+import { element as xmlElement } from "../runtime/xml-any.js";
 
 type Scalar = Extract<Type, { kind: "primitive" }>;
 

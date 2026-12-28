@@ -26,14 +26,8 @@ export {
   type TypedSoapHeader,
   typedSoapHeader,
 } from "./invoke.js";
-export {
-  type XmlAttribute,
-  XmlElement,
-  xmlAny,
-  xmlElement,
-  type XmlPrefix,
-  xmlToString,
-} from "./xml-element.js";
+export { XmlParseError } from "../errors.js";
+export * as XmlAny from "./xml-any.js";
 export {
   WSSE_BASE64_ENCODING,
   WSSE_NS,

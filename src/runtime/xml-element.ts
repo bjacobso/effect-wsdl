@@ -10,14 +10,14 @@ import {
   XSI,
 } from "../xml.js";
 
-/** An attribute of an {@link XmlElement}. `namespace` is `""` for an unprefixed attribute. */
-export interface XmlAttribute {
+/** An attribute of an {@link Element}. `namespace` is `""` for an unprefixed attribute. */
+export interface Attribute {
   readonly namespace: string;
   readonly local: string;
   readonly value: string;
 }
 /** A namespace prefix that an attribute value or text refers to. `""` is the default namespace. */
-export interface XmlPrefix {
+export interface Prefix {
   readonly prefix: string;
   readonly namespace: string;
 }
@@ -25,16 +25,16 @@ export interface XmlPrefix {
  * An element of unknown type: the content of an `xs:any` wildcard. Names are expanded, so
  * `namespace` is `""` for no namespace. `children` holds elements and text in document order.
  */
-export interface XmlElement {
+export interface Element {
   readonly namespace: string;
   readonly local: string;
-  readonly attributes: ReadonlyArray<XmlAttribute>;
-  readonly children: ReadonlyArray<XmlElement | string>;
+  readonly attributes: ReadonlyArray<Attribute>;
+  readonly children: ReadonlyArray<Element | string>;
   /**
    * Bindings needed by prefixes inside values, such as `xsi:type="p:Order"`. Element and
    * attribute names never need an entry; their prefixes are chosen when encoding.
    */
-  readonly prefixes?: ReadonlyArray<XmlPrefix>;
+  readonly prefixes?: ReadonlyArray<Prefix>;
 }
 
 const strict = <F extends Schema.Struct.Fields>(
@@ -47,15 +47,15 @@ const strict = <F extends Schema.Struct.Fields>(
   );
 };
 
-/** Structure of an {@link XmlElement}. Names and prefixes are also validated when encoding. */
-export const XmlElement: Schema.Codec<XmlElement> = Schema.suspend((): Schema.Codec<XmlElement> =>
+/** Structure of an {@link Element}. Names and prefixes are also validated when encoding. */
+export const Element: Schema.Codec<Element> = Schema.suspend((): Schema.Codec<Element> =>
   strict({
     namespace: Schema.String,
     local: Schema.String,
     attributes: Schema.Array(
       strict({ namespace: Schema.String, local: Schema.String, value: Schema.String }),
     ),
-    children: Schema.Array(Schema.Union([Schema.String, XmlElement])),
+    children: Schema.Array(Schema.Union([Schema.String, Element])),
     prefixes: Schema.optionalKey(
       Schema.Array(strict({ prefix: Schema.String, namespace: Schema.String })),
     ),
@@ -65,27 +65,6 @@ export const XmlElement: Schema.Codec<XmlElement> = Schema.suspend((): Schema.Co
 const fail = (message: string): never => {
   throw new Error(message);
 };
-
-const parseName = (name: string): { namespace: string; local: string } => {
-  const match = /^(?:\{([^}]*)\})?([^{}]+)$/.exec(name);
-  if (!match || !isNCName(match[2]!)) return fail(`Invalid XML name ${JSON.stringify(name)}`);
-  return { namespace: match[1] ?? "", local: match[2]! };
-};
-
-/**
- * Builds an {@link XmlElement}. Names are written `{namespace}local`, or `local` for no namespace.
- *
- * @example xmlElement("{urn:x}Item", { id: "1" }, [xmlElement("{urn:x}Note", {}, "text")])
- */
-export const xmlElement = (
-  name: string,
-  attributes: Readonly<Record<string, string>> = {},
-  children: string | ReadonlyArray<XmlElement | string> = [],
-): XmlElement => ({
-  ...parseName(name),
-  attributes: Object.entries(attributes).map(([key, value]) => ({ ...parseName(key), value })),
-  children: typeof children === "string" ? [children] : children,
-});
 
 const NAME_BOUNDARY = /[\s<>&"'()[\]{}/|@=,;!?*+$#%^`~\\]/;
 /** Bound prefixes followed by a colon in `value`; values are opaque, so this may over-report. */
@@ -102,7 +81,7 @@ function mentionedPrefixes(value: string, bound: Readonly<Record<string, string>
   return found;
 }
 
-export function fromXmlNode(node: XmlNode): XmlElement {
+export function fromXmlNode(node: XmlNode): Element {
   const prefixes = new Map<string, string>();
   const scan = (value: string) => {
     for (const p of mentionedPrefixes(value, node.namespaces)) prefixes.set(p, node.namespaces[p]!);
@@ -216,9 +195,6 @@ export function encodeXmlElement(
   return content ? `${start}>${content}</${name}>` : `${start}/>`;
 }
 
-/** Serializes an element as standalone XML, without an XML declaration. Throws if it is invalid. */
-export const xmlToString = (element: XmlElement): string => encodeXmlElement(element);
-
 const admits = ({ namespace }: Wildcard, uri: string): boolean => {
   if (namespace === "##any") return true;
   if ("other" in namespace) return uri !== "" && uri !== namespace.other;
@@ -237,19 +213,19 @@ export const checkWildcard = (
 export function encodeWildcard(wildcard: Wildcard, value: unknown, depth = 0): string {
   const items = list(value, "$any");
   const content = items.map((item) => encodeXmlElement(item, depth)).join("");
-  checkWildcard(wildcard, items as readonly XmlElement[]);
+  checkWildcard(wildcard, items as readonly Element[]);
   return content;
 }
 
 /** Schema for the `$any` property of a type with this wildcard. Used by generated code. */
-export const xmlAny = (wildcard: Wildcard): Schema.Codec<ReadonlyArray<XmlElement>> => {
-  let schema: Schema.Codec<ReadonlyArray<XmlElement>> = Schema.Array(XmlElement);
-  if (wildcard.min > 0) schema = schema.check(Schema.isMinLength(wildcard.min));
-  if (wildcard.max !== "unbounded") schema = schema.check(Schema.isMaxLength(wildcard.max));
+export const wildcard = (constraint: Wildcard): Schema.Codec<ReadonlyArray<Element>> => {
+  let schema: Schema.Codec<ReadonlyArray<Element>> = Schema.Array(Element);
+  if (constraint.min > 0) schema = schema.check(Schema.isMinLength(constraint.min));
+  if (constraint.max !== "unbounded") schema = schema.check(Schema.isMaxLength(constraint.max));
   return schema.check(
     Schema.makeFilter((items) => {
       try {
-        encodeWildcard(wildcard, items);
+        encodeWildcard(constraint, items);
         return true;
       } catch (e) {
         return e instanceof Error ? e.message : "Invalid wildcard content";
