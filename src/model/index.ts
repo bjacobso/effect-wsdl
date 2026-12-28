@@ -95,6 +95,16 @@ export interface Choice {
     readonly optional: readonly string[];
   }[];
 }
+/** An `xs:any` particle that ends a sequence. Its content is the `$any` property. */
+export interface Wildcard {
+  readonly min: number;
+  readonly max: number | "unbounded";
+  /**
+   * Admitted namespaces: every one, a list in which `""` is no namespace, or (`##other`) any
+   * namespace except `other`, which never admits elements without a namespace.
+   */
+  readonly namespace: "##any" | readonly string[] | { readonly other: string };
+}
 export type Type =
   | {
       readonly kind: "primitive";
@@ -113,6 +123,8 @@ export type Type =
        * and an element's `min` applies only when an alternative includes it.
        */
       readonly choices?: readonly Choice[];
+      /** Wildcard that follows every element. Declared elements take priority over it. */
+      readonly any?: Wildcard;
       readonly documentation?: string;
     }
   | {

@@ -9,8 +9,8 @@ export const ENV = "http://schemas.xmlsoap.org/soap/envelope/";
 export const ENV12 = "http://www.w3.org/2003/05/soap-envelope";
 export const XSI = "http://www.w3.org/2001/XMLSchema-instance";
 
-const XML_NS = "http://www.w3.org/XML/1998/namespace";
-const XMLNS_NS = "http://www.w3.org/2000/xmlns/";
+export const XML_NS = "http://www.w3.org/XML/1998/namespace";
+export const XMLNS_NS = "http://www.w3.org/2000/xmlns/";
 const ROOT_NS: Readonly<Record<string, string>> = Object.freeze(
   Object.assign(Object.create(null) as Record<string, string>, { xml: XML_NS }),
 );
@@ -23,7 +23,10 @@ export interface XmlNode extends Name {
   readonly attributes: readonly (Name & { readonly value: string })[];
   readonly namespaces: Readonly<Record<string, string>>;
   readonly children: XmlNode[];
+  /** All character data directly inside this element, concatenated. */
   text: string;
+  /** Child elements and nonempty text in document order. Adjacent text and CDATA are merged. */
+  readonly content: (XmlNode | string)[];
   readonly location: Location;
 }
 
@@ -77,6 +80,25 @@ function isNCNameChar(cp: number): boolean {
     cp === 0x2040 ||
     isNCNameStartChar(cp)
   );
+}
+
+export function isNCName(value: string): boolean {
+  let first = true;
+  for (const char of value) {
+    const cp = char.codePointAt(0)!;
+    if (first ? !isNCNameStartChar(cp) : !isNCNameChar(cp)) return false;
+    first = false;
+  }
+  return !first;
+}
+
+function appendText(node: XmlNode, text: string): void {
+  if (!text) return;
+  node.text += text;
+  const last = node.content.length - 1;
+  const previous = node.content[last];
+  if (typeof previous === "string") node.content[last] = previous + text;
+  else node.content.push(text);
 }
 
 interface RawAttribute {
@@ -530,7 +552,7 @@ class XmlParser {
       const current = stack[stack.length - 1]!;
       const code = this.input.charCodeAt(this.pos);
       if (code !== 0x3c) {
-        current.node.text += this.readText();
+        appendText(current.node, this.readText());
         continue;
       }
 
@@ -540,7 +562,7 @@ class XmlParser {
       } else if (this.input.startsWith("<!--", this.pos)) {
         this.parseComment();
       } else if (this.input.startsWith("<![CDATA[", this.pos)) {
-        current.node.text += this.parseCData();
+        appendText(current.node, this.parseCData());
       } else if (this.input.startsWith("<?", this.pos)) {
         this.parsePI();
       } else if (this.input.startsWith("<!", this.pos)) {
@@ -554,6 +576,7 @@ class XmlParser {
       } else {
         const opened = this.parseStartTag(current.node.namespaces, stack.length);
         current.node.children.push(opened.node);
+        current.node.content.push(opened.node);
         if (!opened.selfClosing) {
           stack.push({ node: opened.node, rawName: opened.rawName });
         }
@@ -709,6 +732,7 @@ class XmlParser {
         namespaces,
         children: [],
         text: "",
+        content: [],
         location: { source: this.source, line: tagLine, column: tagCol },
       },
       rawName: tag.rawName,
@@ -771,3 +795,7 @@ export function escapeXml(value: string): string {
     .replaceAll("'", "&apos;")
     .replaceAll("\r", "&#13;");
 }
+
+/** Escapes an attribute value, protecting tab and LF from attribute-value normalization. */
+export const escapeXmlAttribute = (value: string): string =>
+  escapeXml(value).replaceAll("\n", "&#10;").replaceAll("\t", "&#9;");
