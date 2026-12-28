@@ -75,15 +75,30 @@ Some vendors publish a placeholder such as `location="Orders"` because the real 
 
 ### Untyped XML content
 
-An `xs:any` wildcard becomes a `$any` property: a readonly array of `XmlElement`, empty when there is no content. An `XmlElement` has a `namespace`, a `local` name, `attributes`, and `children` (elements and text, in document order). Names are expanded, and prefixes are declared for you when encoding.
+An `xs:any` wildcard becomes a `$any` property: a readonly array of `XmlAny.Element`, empty when there is no content. An element is plain data: a `namespace`, a `local` name, `attributes`, and `children` (elements and text, in document order). Prefixes are declared for you when encoding.
 
 ```ts
-import { xmlElement, xmlToString } from "effect-wsdl/runtime";
+import { XmlAny } from "effect-wsdl/runtime";
 
-const box = xmlElement("{urn:boxes}Box", { id: "1" }, [xmlElement("{urn:boxes}Lid", {}, "blue")]);
-yield* client.send({ $any: [box] });
-xmlToString(box); // <Box xmlns="urn:boxes" id="1"><Lid>blue</Lid></Box>
+// Build elements in one namespace...
+const b = XmlAny.namespace("urn:boxes");
+const box = b("Box", { id: "1" }, [b("Lid", "blue"), b("Weight", "12")]);
+
+// ...or paste a payload. Interpolated strings are always text, never markup.
+const same = XmlAny.xml`<Box xmlns="urn:boxes" id=${id}><Lid>${colour}</Lid><Weight>12</Weight></Box>`;
+
+const reply = yield* client.send({ $any: [box] });
+
+XmlAny.child(box, b.name("Lid")); // Option<XmlAny.Element>
+XmlAny.text(box, b.name("Lid")); // Option.some("blue")
+XmlAny.children(box, b.name("Item")); // ReadonlyArray<XmlAny.Element>
+XmlAny.attribute(box, "id"); // Option.some("1")
+XmlAny.toString(box); // <Box xmlns="urn:boxes" id="1"><Lid>blue</Lid>...
 ```
+
+Names can also be strings: `"{urn:boxes}Lid"`, or `"Lid"` for an element or attribute **without** a namespace. A bare name never means "any namespace". `XmlAny.namespace("")` builds elements without a namespace, and a namespaced attribute is written `{ "{urn:q}id": "1" }`.
+
+In `XmlAny.xml`, elements can be interpolated as children, prefixes must be declared in the template, whitespace is kept, and backslashes are literal. A malformed template throws `XmlParseError`. For XML that is not a literal, `XmlAny.parse(text)` returns a `Result`; use `Effect.fromResult` to lift it.
 
 The content is checked for well-formedness, occurrence bounds, and the wildcard's `namespace` constraint. It is not checked against its schema, even if the contract declares that element.
 

@@ -38,9 +38,15 @@ Types are resolved per operation, so an unsupported construct disables only the 
 
 ## Wildcards
 
-`xs:any` content is an untyped tree, `XmlElement`, in the reserved `$any` property. An XML name cannot contain `$`, so it cannot collide with an element. The property is always an array, `[]` when empty, like any repeated element. One type and schema are exported from `effect-wsdl/runtime` rather than generated per contract.
+`xs:any` content is an untyped tree, `XmlAny.Element`, in the reserved `$any` property. An XML name cannot contain `$`, so it cannot collide with an element. The property is always an array, `[]` when empty, like any repeated element. One type and schema are exported from `effect-wsdl/runtime` rather than generated per contract.
 
 **What the tree keeps.** Expanded names, attributes, child order, and all text including whitespace. CDATA becomes text, and adjacent text is merged. Comments and processing instructions are dropped, as they are everywhere else. `xsi:type` and `xsi:nil` stay ordinary attributes. Original prefixes are not kept, since they carry no meaning in names. They do carry meaning inside values such as `xsi:type="k:Crate"`, so an element records the bindings its own values appear to use in `prefixes`. Values are opaque, so this can record a binding that was not needed; that is harmless. An unprefixed QName is recognised only in `xsi:type`; elsewhere it cannot be told from plain text, so its default namespace is not kept. Encoding rejects an `xsi:type` whose prefix is undeclared.
+
+**The `XmlAny` module.** Elements are plain data with plain functions beside them, exported as a namespace from `effect-wsdl/runtime`. Functions are data-first only, like the rest of this package. The build keeps the module separate so that bundlers can drop unused functions. Constructors merge adjacent text and drop empty strings, so a built tree equals the same tree after a round trip.
+
+Names have one rule everywhere: a string is `{namespace}local`, and without braces it means no namespace. Matching a bare name in any namespace would be convenient, but would hide namespace mistakes. `text` returns only text directly inside the named child.
+
+`XmlAny.xml` runs on the package's own parser, which receives interpolated values as separate slots. They are placed in the tree without being parsed, so they cannot introduce markup. A slot in a tag or attribute name, comment, CDATA section, or processing instruction is an error. `name=${value}` is allowed without quotes, although XML requires them. Only strings are accepted as text, because the library cannot know which XSD lexical form a number or date needs. The tag throws `XmlParseError`, since a malformed literal is a programming error; `parse` returns a `Result` for data.
 
 **Validation.** Encoding and decoding both enforce the occurrence bounds and the `namespace` constraint. As in XSD 1.0, `##other` also excludes elements without a namespace. `lax` content is not validated even when the contract declares the element: XSD would validate it, so an invalid known element is accepted. `strict` (the default) requires that validation, so it is an explicit diagnostic instead.
 
