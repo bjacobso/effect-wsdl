@@ -73,13 +73,17 @@ export async function runCase(test: Case): Promise<ConformanceResult> {
         : passed;
       if (!diagnostic) {
         const selection = test.port ? { port: test.port } : {};
+        // A placeholder address obliges every client to supply its own endpoint.
+        const endpoint = ports[0]!.endpointRequired ? "https://fixtures.invalid/soap" : undefined;
         phases.generate = await phase(generate(contract, selection));
         phases.runtime = await phase(
-          makeClient(contract, selection).pipe(
+          makeClient(contract, { ...selection, ...(endpoint ? { endpoint } : {}) }).pipe(
             Effect.provideService(HttpClient.HttpClient, transport),
           ),
         );
-        phases.httpApi = await phase(makeHttpApi(contract, selection));
+        phases.httpApi = await phase(
+          makeHttpApi(contract, { ...selection, ...(endpoint ? { client: { endpoint } } : {}) }),
+        );
         if (test.verify) {
           try {
             test.verify(contract);

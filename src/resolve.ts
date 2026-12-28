@@ -2,10 +2,12 @@ import { ResolutionError, UnsupportedFeatureError } from "./errors.js";
 import type { Document, SchemaDocument } from "./loader.js";
 import {
   type Attribute,
+  type Choice,
   type Contract,
   type Element,
   expanded,
   type Facets,
+  type Fault,
   type Operation,
   type Port,
   type Primitive,
@@ -138,6 +140,15 @@ const facetNames = [
   "totalDigits",
   "fractionDigits",
 ] as const;
+type Compositor = "sequence" | "choice" | "all";
+type Alternative = Choice["alternatives"][number];
+interface Content {
+  readonly elements: readonly Element[];
+  readonly compositor?: Compositor;
+  readonly choices?: readonly Choice[];
+}
+/** Bounds the unions emitted for one type; TypeScript multiplies independent choices. */
+const MAX_CHOICE_COMBINATIONS = 256;
 interface Definition {
   readonly node: XmlNode;
   readonly schema: SchemaDocument;
@@ -195,6 +206,21 @@ export function compile(
     );
   };
   const resolving = new Set<string>();
+  // Operations share types. Replaying the first failure keeps diagnostics specific and prevents
+  // a later operation from accepting a type whose definition was only partially resolved.
+  const failed = new Map<string, unknown>();
+  const define = (id: string, node: XmlNode, schema: SchemaDocument): void => {
+    if (failed.has(id)) throw failed.get(id);
+    resolving.add(id);
+    try {
+      types[id] = buildType(node, schema, id);
+    } catch (e) {
+      failed.set(id, e);
+      throw e;
+    } finally {
+      resolving.delete(id);
+    }
+  };
   const deriving = new Set<string>();
   const ensureType = (id: string, origin: XmlNode): string => {
     if (types[id] || resolving.has(id)) return id;
@@ -205,13 +231,8 @@ export function compile(
       return id;
     }
     const def = typeDefs.get(id);
-    if (!def) invalid(origin, `Unknown type ${id}`);
-    resolving.add(id);
-    try {
-      types[id] = buildType(def!.node, def!.schema, id);
-    } finally {
-      resolving.delete(id);
-    }
+    if (!def) return invalid(origin, `Unknown type ${id}`);
+    define(id, def.node, def.schema);
     return id;
   };
   const resolveBase = (baseId: string, ownerId: string, derivation: XmlNode): Type => {
@@ -257,14 +278,7 @@ export function compile(
       invalid(node, "Conflicting type definitions");
     if (named) return ensureType(refId(node, named, schema), node);
     if (inline.length === 1) {
-      if (!types[id] && !resolving.has(id)) {
-        resolving.add(id);
-        try {
-          types[id] = buildType(inline[0]!, schema, id);
-        } finally {
-          resolving.delete(id);
-        }
-      }
+      if (!types[id] && !resolving.has(id)) define(id, inline[0]!, schema);
       return id;
     }
     return unsupported(node, "Explicit supported type required; implicit anyType is unsupported");
@@ -594,11 +608,89 @@ export function compile(
       ...(documentation ? { documentation } : {}),
     };
   };
-  const parseCompositor = (
-    container: XmlNode,
+  const checkOccurs = (node: XmlNode): { readonly optional: boolean } => {
+    const min = attr(node, "minOccurs") ?? "1";
+    const max = attr(node, "maxOccurs") ?? "1";
+    if (node.local === "sequence") {
+      if (min !== "1" || max !== "1")
+        unsupported(node, "Sequence occurrence constraints are unsupported");
+      return { optional: false };
+    }
+    if (max !== "1") unsupported(node, "Repeated choice compositor is unsupported");
+    if (min !== "0" && min !== "1")
+      unsupported(node, "Choice occurrence constraints are unsupported");
+    return { optional: min === "0" };
+  };
+  /** Combines independent particles; every pairing of their alternatives is permitted. */
+  const product = (
+    left: readonly Alternative[],
+    right: readonly Alternative[],
+    node: XmlNode,
+  ): readonly Alternative[] => {
+    if (left.length * right.length > MAX_CHOICE_COMBINATIONS)
+      unsupported(node, `Choices permit more than ${MAX_CHOICE_COMBINATIONS} element combinations`);
+    return left.flatMap((l) =>
+      right.map((r) => ({
+        required: [...l.required, ...r.required],
+        optional: [...l.optional, ...r.optional],
+      })),
+    );
+  };
+  const alternativeFor = (e: Element): Alternative =>
+    e.min === 0 ? { required: [], optional: [e.local] } : { required: [e.local], optional: [] };
+  /** Flattens nested sequences and choices, collecting elements in document order. */
+  const collectSequence = (
+    root: XmlNode,
     schema: SchemaDocument,
     id: string,
-  ): { elements: Element[]; compositor?: "sequence" | "choice" | "all" } => {
+  ): { elements: Element[]; choices: Choice[] } => {
+    const elements: Element[] = [];
+    const choices: Choice[] = [];
+    const add = (node: XmlNode): Element => {
+      const e = element(node, schema, `${id}/element/${elements.length}`);
+      elements.push(e);
+      return e;
+    };
+    const expand = (node: XmlNode): readonly Alternative[] => {
+      if (node.local === "element") return [alternativeFor(add(node))];
+      allowed(node, XSD, ["annotation", "element", "sequence", "choice"]);
+      const { optional } = checkOccurs(node);
+      const particles = node.children.filter(
+        (c) => c.namespace === XSD && c.local !== "annotation",
+      );
+      if (node.local === "sequence")
+        return particles.reduce<readonly Alternative[]>(
+          (all, child) => product(all, expand(child), child),
+          [{ required: [], optional: [] }],
+        );
+      const branches = particles.flatMap(expand);
+      if (optional && !branches.some((b) => !b.required.length))
+        branches.push({ required: [], optional: [] });
+      if (!branches.length) unsupported(node, "Empty choice is unsupported");
+      return branches;
+    };
+    const visit = (seq: XmlNode): void => {
+      allowed(seq, XSD, ["annotation", "element", "sequence", "choice"]);
+      checkOccurs(seq);
+      for (const child of seq.children) {
+        if (child.namespace !== XSD) continue;
+        if (child.local === "element") add(child);
+        else if (child.local === "sequence") visit(child);
+        else if (child.local === "choice") {
+          const alternatives = expand(child);
+          // One branch leaves nothing to choose: its members are ordinary sequence elements.
+          if (alternatives.length > 1) choices.push({ alternatives });
+        }
+      }
+    };
+    if (root.local === "sequence") visit(root);
+    else {
+      const alternatives = expand(root);
+      if (alternatives.length > 1) choices.push({ alternatives });
+    }
+    return { elements, choices };
+  };
+  const parseCompositor = (container: XmlNode, schema: SchemaDocument, id: string): Content => {
     const compositors = container.children.filter(
       (c) =>
         c.namespace === XSD &&
@@ -608,34 +700,22 @@ export function compile(
     const comp = compositors[0];
     if (!comp) return { elements: [] };
     let elemIndex = 0;
-    if (comp.local === "sequence") {
-      const collectSequence = (seq: XmlNode): Element[] => {
-        allowed(seq, XSD, ["annotation", "element", "sequence"]);
-        if ((attr(seq, "minOccurs") ?? "1") !== "1" || (attr(seq, "maxOccurs") ?? "1") !== "1")
-          unsupported(seq, "Sequence occurrence constraints are unsupported");
-        const out: Element[] = [];
-        for (const child of seq.children) {
-          if (child.namespace !== XSD) continue;
-          if (child.local === "element") {
-            out.push(element(child, schema, `${id}/element/${elemIndex++}`));
-          } else if (child.local === "sequence") {
-            out.push(...collectSequence(child));
-          }
-        }
-        return out;
-      };
-      return { elements: collectSequence(comp) };
+    if (
+      comp.local === "sequence" ||
+      (comp.local === "choice" &&
+        comp.children.some(
+          (c) => c.namespace === XSD && (c.local === "sequence" || c.local === "choice"),
+        ))
+    ) {
+      const { elements, choices } = collectSequence(comp, schema, id);
+      return { elements, ...(choices.length ? { choices } : {}) };
     }
     if (comp.local === "choice") {
       allowed(comp, XSD, ["annotation", "element"]);
-      const minStr = attr(comp, "minOccurs") ?? "1";
-      const maxStr = attr(comp, "maxOccurs") ?? "1";
-      if (maxStr !== "1") unsupported(comp, "Repeated choice compositor is unsupported");
-      if (minStr !== "0" && minStr !== "1")
-        unsupported(comp, "Choice occurrence constraints are unsupported");
+      const { optional } = checkOccurs(comp);
       const elements = children(comp, XSD, "element").map((n) => {
         const el = element(n, schema, `${id}/element/${elemIndex++}`);
-        return minStr === "0" ? { ...el, min: 0 } : el;
+        return optional ? { ...el, min: 0 } : el;
       });
       return { elements, compositor: "choice" };
     }
@@ -652,7 +732,16 @@ export function compile(
     });
     return { elements, compositor: "all" };
   };
-  const checkComplexElements = (elements: readonly Element[], ownerNode: XmlNode) => {
+  const checkComplexElements = (
+    elements: readonly Element[],
+    ownerNode: XmlNode,
+    choices: readonly Choice[] = [],
+  ) => {
+    if (choices.reduce((n, c) => n * c.alternatives.length, 1) > MAX_CHOICE_COMBINATIONS)
+      unsupported(
+        ownerNode,
+        `Choices permit more than ${MAX_CHOICE_COMBINATIONS} element combinations`,
+      );
     if (
       new Set(elements.map((e) => e.local)).size !== elements.length ||
       elements.some((e) => e.local === "$attributes")
@@ -662,7 +751,7 @@ export function compile(
   const validateComplexRestriction = (
     base: Extract<Type, { kind: "complex" }>,
     restricted: readonly Element[],
-    resCompositor: "sequence" | "choice" | "all" | undefined,
+    resCompositor: Compositor | undefined,
     derivation: XmlNode,
   ) => {
     const checkNarrowing = (baseEl: Element, resEl: Element) => {
@@ -826,9 +915,12 @@ export function compile(
       if (baseType.kind !== "complex")
         return invalid(derivation, "complexContent base must be a complex type");
       const derived = parseCompositor(derivation, schema, id);
-      let elements: Element[];
-      let compositor: "sequence" | "choice" | "all" | undefined;
+      let elements: readonly Element[];
+      let compositor: Compositor | undefined;
+      let choices: readonly Choice[] | undefined;
       if (isRestriction) {
+        if (baseType.choices || derived.choices)
+          unsupported(derivation, "Restricting content with nested choices is unsupported");
         validateComplexRestriction(baseType, derived.elements, derived.compositor, derivation);
         elements = derived.elements;
         compositor = derived.compositor;
@@ -838,17 +930,26 @@ export function compile(
         if (baseType.elements.length === 0) {
           elements = derived.elements;
           compositor = derivedComp;
+          choices = derived.choices;
         } else if (derived.elements.length === 0) {
-          elements = [...baseType.elements];
+          elements = baseType.elements;
           compositor = baseComp;
+          choices = baseType.choices;
         } else {
-          if ((baseComp && baseComp !== "sequence") || (derivedComp && derivedComp !== "sequence"))
-            unsupported(derivation, "Extending choice/all with additional elements is unsupported");
+          if (baseComp === "all" || derivedComp === "all")
+            unsupported(derivation, "Extending all with additional elements is unsupported");
+          // An extension is a sequence of the base content followed by the added content.
+          const nested = (content: Content): readonly Choice[] =>
+            content.compositor === "choice" && content.elements.length > 1
+              ? [{ alternatives: content.elements.map(alternativeFor) }]
+              : (content.choices ?? []);
           elements = [...baseType.elements, ...derived.elements];
           compositor = undefined;
+          const all = [...nested(baseType), ...nested(derived)];
+          if (all.length) choices = all;
         }
       }
-      checkComplexElements(elements, node);
+      checkComplexElements(elements, node, choices);
       const attributes = mergeAttributes(
         baseType.attributes,
         children(derivation, XSD, "attribute"),
@@ -863,11 +964,12 @@ export function compile(
         elements,
         attributes,
         ...(compositor ? { compositor } : {}),
+        ...(choices ? { choices } : {}),
         ...(doc ? { documentation: doc } : {}),
       };
     }
-    const { elements, compositor } = parseCompositor(node, schema, id);
-    checkComplexElements(elements, node);
+    const { elements, compositor, choices } = parseCompositor(node, schema, id);
+    checkComplexElements(elements, node, choices);
     const attributes = mergeAttributes(
       [],
       children(node, XSD, "attribute"),
@@ -881,6 +983,7 @@ export function compile(
       elements,
       attributes,
       ...(compositor ? { compositor } : {}),
+      ...(choices ? { choices } : {}),
       ...(documentation ? { documentation } : {}),
     };
   };
@@ -924,6 +1027,7 @@ export function compile(
       const operations: Operation[] = [];
       const diagnostics: Port["diagnostics"][number][] = [];
       let endpoint = "";
+      let endpointRequired = false;
       let soapVersion: "1.1" | "1.2" | undefined;
       const portDoc = extractWsdlDoc(port);
       try {
@@ -948,14 +1052,20 @@ export function compile(
         soapVersion = soapNs === SOAP12 ? "1.2" : "1.1";
         const address = (soap12Addr[0] ?? soap11Addr[0])!;
         endpoint = required(address, "location");
-        let url: URL;
-        try {
-          url = new URL(endpoint);
-        } catch {
-          return invalid(address, "Invalid SOAP endpoint URL");
+        if (!/^[a-z][a-z\d+.-]*:/i.test(endpoint)) {
+          // Vendors publish placeholders such as a bare service name when the host is
+          // customer-specific. Resolving one against the document URL would invent an endpoint.
+          endpointRequired = true;
+        } else {
+          let url: URL;
+          try {
+            url = new URL(endpoint);
+          } catch {
+            return invalid(address, "Invalid SOAP endpoint URL");
+          }
+          if (!["http:", "https:"].includes(url.protocol) || url.username || url.password)
+            unsupported(address, "SOAP endpoint must be HTTP(S) without credentials");
         }
-        if (!["http:", "https:"].includes(url.protocol) || url.username || url.password)
-          unsupported(address, "SOAP endpoint must be HTTP(S) without credentials");
         const binding = get(bindings, port, required(port, "binding"));
         allowed(binding, WSDL, ["documentation", "operation"]);
         const wire = one(binding, soapNs, "binding");
@@ -967,12 +1077,48 @@ export function compile(
           unsupported(wire, "Only SOAP HTTP transport is supported");
         const portType = get(portTypes, binding, required(binding, "type"));
         allowed(portType, WSDL, ["documentation", "operation"]);
+        const checkOperation = (operation: Operation): void => {
+          const checked = new Set<string>();
+          const checkElement = (element: Element) => {
+            const t = types[element.type];
+            if (!t) {
+              if (failed.has(element.type)) throw failed.get(element.type);
+              return invalid(port, `Unresolved type ${element.type}`);
+            }
+            if (
+              element.nillable &&
+              (t.kind === "complex" || t.kind === "simpleContent") &&
+              t.attributes.some((a) => a.required)
+            )
+              unsupported(
+                port,
+                "Nillable elements with required attributes cannot be represented as null",
+              );
+            if (checked.has(element.type)) return;
+            checked.add(element.type);
+            if (t.kind === "complex") for (const child of t.elements) checkElement(child);
+          };
+          checkElement(operation.input);
+          if (operation.output) checkElement(operation.output);
+          for (const fault of operation.faults) checkElement(fault.element);
+          for (const header of operation.inputHeaders ?? []) checkElement(header.element);
+          for (const header of operation.outputHeaders ?? []) checkElement(header.element);
+        };
         const names = new Set<string>();
-        for (const op of children(binding, WSDL, "operation")) {
-          allowed(op, WSDL, ["documentation", "input", "output", "fault"]);
+        const boundOperations = children(binding, WSDL, "operation");
+        for (const op of boundOperations) {
           const name = required(op, "name");
           if (names.has(name)) unsupported(op, "Operation overloading is unsupported");
           names.add(name);
+        }
+        if (
+          !boundOperations.length ||
+          boundOperations.length !== children(portType, WSDL, "operation").length
+        )
+          unsupported(binding, "Binding must cover every operation");
+        const resolveOperation = (op: XmlNode): Operation => {
+          allowed(op, WSDL, ["documentation", "input", "output", "fault"]);
+          const name = required(op, "name");
           const abstract = children(portType, WSDL, "operation").filter(
             (n) => attr(n, "name") === name,
           );
@@ -992,13 +1138,11 @@ export function compile(
             unsupported(wireOp, "Only document style is supported");
           if (soapVersion === "1.2" && attr(wireOp, "soapActionRequired") !== undefined)
             booleanAttr(wireOp, "soapActionRequired");
-          const action =
-            soapVersion === "1.2"
-              ? (attr(wireOp, "soapAction") ?? "")
-              : required(wireOp, "soapAction");
+          // WS-I Basic Profile 1.1 R2745: an absent soapAction is sent like an empty one.
+          const action = attr(wireOp, "soapAction") ?? "";
           const bindDirection = (
             direction: "input" | "output",
-          ): { element: Element; headers: SoapHeader[] } => {
+          ): { element: Element | undefined; headers: SoapHeader[] } => {
             const bound = one(op, WSDL, direction);
             if (
               bound.children.some(
@@ -1029,17 +1173,19 @@ export function compile(
             if (attr(body, "use") !== "literal" || attr(body, "encodingStyle"))
               unsupported(body, "Only literal SOAP bodies are supported");
             const abstractIo = one(abstractOp, WSDL, direction);
-            return {
-              element: messageElement(
-                get(messages, abstractIo, required(abstractIo, "message")),
-                body,
-              ),
-              headers,
-            };
+            const message = get(messages, abstractIo, required(abstractIo, "message"));
+            // WS-I Basic Profile 1.1 R2202/R2213: zero parts declare an empty SOAP Body.
+            const empty =
+              attr(body, "parts") === undefined
+                ? !children(message, WSDL, "part").length
+                : !attr(body, "parts")!.trim();
+            if (empty && direction === "input")
+              unsupported(message, "Requests with an empty SOAP Body are unsupported");
+            return { element: empty ? undefined : messageElement(message, body), headers };
           };
           const boundInput = bindDirection("input");
-          let boundOutput: { element: Element; headers: SoapHeader[] } | undefined;
-          let faults: { readonly name: string; readonly element: Element }[] = [];
+          let boundOutput: ReturnType<typeof bindDirection> | undefined;
+          const faults: Fault[] = [];
           if (isOneWay) {
             if (children(op, WSDL, "output").length > 0)
               invalid(op, "One-way binding operation must not declare output");
@@ -1050,10 +1196,21 @@ export function compile(
               invalid(op, "One-way operations cannot declare faults");
           } else {
             boundOutput = bindDirection("output");
-            faults = children(op, WSDL, "fault").map((fault) => {
+            const declared = children(abstractOp, WSDL, "fault");
+            const declaredNames = declared.map((f) => required(f, "name"));
+            const bound = children(op, WSDL, "fault");
+            const boundNames = new Set(bound.map((f) => required(f, "name")));
+            if (
+              boundNames.size !== bound.length ||
+              new Set(declaredNames).size !== declaredNames.length
+            )
+              invalid(op, "Duplicate fault declarations or bindings");
+            if (boundNames.has("UnknownFault") || declaredNames.includes("UnknownFault"))
+              unsupported(op, "UnknownFault is reserved for generic runtime faults");
+            const faultElement = (abs: XmlNode) =>
+              messageElement(get(messages, abs, required(abs, "message")));
+            for (const fault of bound) {
               const name = required(fault, "name");
-              if (name === "UnknownFault")
-                unsupported(fault, "UnknownFault is reserved for generic runtime faults");
               const wireFault = one(fault, soapNs, "fault");
               if (
                 attr(wireFault, "use") !== "literal" ||
@@ -1061,65 +1218,46 @@ export function compile(
                 required(wireFault, "name") !== name
               )
                 unsupported(fault, "Only matching literal fault bindings are supported");
-              const abs = children(abstractOp, WSDL, "fault").filter(
-                (f) => attr(f, "name") === name,
-              );
-              if (abs.length !== 1) invalid(fault, "Fault declaration not found");
-              return {
-                name,
-                element: messageElement(get(messages, abs[0]!, required(abs[0]!, "message"))),
-              };
-            });
-            if (
-              faults.length !== children(abstractOp, WSDL, "fault").length ||
-              new Set(faults.map((f) => f.name)).size !== faults.length
-            )
-              invalid(op, "Incomplete or duplicate fault bindings");
+              const abs = declared[declaredNames.indexOf(name)];
+              if (!abs) return invalid(fault, "Fault declaration not found");
+              faults.push({ name, element: faultElement(abs) });
+            }
+            // WS-I Basic Profile 1.1 R2740 only recommends binding every known fault, and
+            // R2742 permits unbound details on the wire, so keep the declaration.
+            for (const [i, abs] of declared.entries())
+              if (!boundNames.has(declaredNames[i]!))
+                faults.push({ name: declaredNames[i]!, element: faultElement(abs), unbound: true });
             if (new Set(faults.map((f) => expanded(f.element))).size !== faults.length)
               unsupported(op, "Fault detail names must be unambiguous");
           }
           const opDoc = extractWsdlDoc(abstractOp) ?? extractWsdlDoc(op);
-          operations.push({
+          const operation: Operation = {
             name,
             action,
-            input: boundInput.element,
-            ...(boundOutput ? { output: boundOutput.element } : {}),
+            input: boundInput.element!,
+            ...(boundOutput?.element ? { output: boundOutput.element } : {}),
             faults,
             ...(soapVersion === "1.2" ? { soapVersion: "1.2" as const } : {}),
             ...(isOneWay ? { oneWay: true } : {}),
             ...(boundInput.headers.length ? { inputHeaders: boundInput.headers } : {}),
             ...(boundOutput?.headers.length ? { outputHeaders: boundOutput.headers } : {}),
             ...(opDoc ? { documentation: opDoc } : {}),
-          });
-        }
-        if (
-          !operations.length ||
-          operations.length !== children(portType, WSDL, "operation").length
-        )
-          unsupported(binding, "Binding must cover every operation");
-        const checked = new Set<string>();
-        const checkElement = (element: Element) => {
-          const t = types[element.type];
-          if (!t) invalid(port, `Unresolved type ${element.type}`);
-          if (
-            element.nillable &&
-            (t?.kind === "complex" || t?.kind === "simpleContent") &&
-            t.attributes.some((a) => a.required)
-          )
-            unsupported(
-              port,
-              "Nillable elements with required attributes cannot be represented as null",
-            );
-          if (checked.has(element.type)) return;
-          checked.add(element.type);
-          if (t?.kind === "complex") for (const child of t.elements) checkElement(child);
+          };
+          checkOperation(operation);
+          return operation;
         };
-        for (const operation of operations) {
-          checkElement(operation.input);
-          if (operation.output) checkElement(operation.output);
-          for (const fault of operation.faults) checkElement(fault.element);
-          for (const header of operation.inputHeaders ?? []) checkElement(header.element);
-          for (const header of operation.outputHeaders ?? []) checkElement(header.element);
+        for (const op of boundOperations) {
+          try {
+            operations.push(resolveOperation(op));
+          } catch (e) {
+            if (!(e instanceof ResolutionError || e instanceof UnsupportedFeatureError)) throw e;
+            diagnostics.push({
+              code: e._tag,
+              message: e.message,
+              location: e.location,
+              operation: required(op, "name"),
+            });
+          }
         }
       } catch (e) {
         if (e instanceof ResolutionError || e instanceof UnsupportedFeatureError)
@@ -1130,6 +1268,7 @@ export function compile(
         service: expanded({ namespace: service.namespace, local: required(service.node, "name") }),
         name: required(port, "name"),
         endpoint,
+        ...(endpointRequired ? { endpointRequired: true as const } : {}),
         operations,
         diagnostics,
         ...(soapVersion === "1.2" ? { soapVersion: "1.2" as const } : {}),
@@ -1153,6 +1292,8 @@ export const inspect = (contract: Contract) => ({
       .map((p) => ({
         name: p.name,
         endpoint: p.endpoint,
+        endpointRequired: p.endpointRequired === true,
+        /** Every operation is supported. `operations` lists the supported ones either way. */
         supported: p.diagnostics.length === 0,
         operations: p.operations.map((o) => o.name),
         diagnostics: p.diagnostics,

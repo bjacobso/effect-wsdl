@@ -31,8 +31,6 @@ import { readJson } from "./request.js";
 export type { GatewayError, GatewayFault } from "./errors.js";
 export interface HttpApiOptions extends Selection {
   readonly prefix?: string;
-  /** Only these original WSDL operation names are exposed; defaults to all. */
-  readonly operations?: readonly string[];
   readonly client?: ClientConfig;
   readonly maxRequestBytes?: number;
   readonly requestTimeoutMs?: number;
@@ -96,14 +94,6 @@ export function makeHttpApi(
       )
         throw new Error("Invalid request limits");
       const selected = options.operations ? [...options.operations] : [...operations.keys()];
-      if (
-        !selected.length ||
-        new Set(selected).size !== selected.length ||
-        selected.some((name) => !operations.has(name))
-      )
-        throw new Error(
-          "Operation allowlist must be nonempty, unique, and contain known WSDL names",
-        );
       const json = jsonReflection(contract.types);
       const routes: ReflectedRoute[] = [];
       const endpoints: Endpoint[] = [];
@@ -181,6 +171,7 @@ export function makeHttpApi(
         ...(options.client?.headers ? { headers: { ...options.client.headers } } : {}),
         service: port.service,
         port: port.name,
+        operations: selected,
       };
       const implementation = HttpApiBuilder.group(api, "soap", (initial) =>
         Effect.gen(function* () {

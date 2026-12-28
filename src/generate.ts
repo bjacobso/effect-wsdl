@@ -4,17 +4,19 @@ import type { Contract, Element, Generated, Type } from "./model/index.js";
 import {
   bigintPrimitives,
   binaryPrimitives,
+  choiceMembers,
   integerRanges,
   parsePrimitive,
   temporalPrimitives,
 } from "./runtime/codec.js";
-import { selectPort } from "./selection.js";
+import { parseEndpoint } from "./runtime/invoke.js";
+import { type Selection, selectPort } from "./selection.js";
 import { XSD } from "./xml.js";
 
 export const version = "0.2.0";
-export interface GenerateOptions {
-  readonly service?: string;
-  readonly port?: string;
+export interface GenerateOptions extends Selection {
+  /** Default endpoint for the generated client, replacing the published address. */
+  readonly endpoint?: string;
 }
 
 const json = (value: unknown): string =>
@@ -295,6 +297,41 @@ const STRICT_HELPER = `const _strict = <S extends Schema.Struct<Schema.Struct.Fi
   );
 };`;
 
+const CHOICE_HELPER = `const _choices = <A>(
+  schema: Schema.Codec<unknown>,
+  choices: ReadonlyArray<ReadonlyArray<readonly [ReadonlyArray<string>, ReadonlyArray<string>]>>,
+): Schema.Codec<A> => {
+  const checks = choices.map((alternatives) => {
+    const names = [...new Set(alternatives.flat(2))];
+    return Schema.makeFilter<unknown>(
+      (value) => {
+        const present = names.filter((n) => Object.hasOwn(value as object, n));
+        return (
+          alternatives.some(
+            ([required, optional]) =>
+              required.every((n) => present.includes(n)) &&
+              present.every((n) => required.includes(n) || optional.includes(n)),
+          ) || \`Expected exactly one choice branch among \${names.join(", ")}\`
+        );
+      },
+      {
+        toJsonSchema: () => ({
+          anyOf: alternatives.map(([required, optional]) => {
+            const excluded = names.filter((n) => !required.includes(n) && !optional.includes(n));
+            return {
+              ...(required.length ? { required: [...required] } : {}),
+              ...(excluded.length
+                ? { not: { anyOf: excluded.map((n) => ({ required: [n] })) } }
+                : {}),
+            };
+          }),
+        }),
+      },
+    );
+  });
+  return Schema.make<Schema.Codec<A>>(checks.reduce((s, check) => s.check(check), schema).ast);
+};`;
+
 const XML_STRING_HELPER = `const _isXmlString = (value: string): boolean =>
   !/[^\\u0009\\u000A\\u000D\\u0020-\\uD7FF\\uE000-\\uFFFD\\u{10000}-\\u{10FFFF}]/u.test(value);`;
 
@@ -459,6 +496,9 @@ export function generate(
   return Effect.try({
     try: () => {
       const port = selectPort(contract, options);
+      if (options.endpoint !== undefined) parseEndpoint(options.endpoint);
+      const endpoint = options.endpoint ?? port.endpoint;
+      const endpointRequired = options.endpoint === undefined && port.endpointRequired === true;
       const reachable = new Set<string>();
       const visit = (id: string) => {
         if (reachable.has(id)) return;
@@ -517,6 +557,7 @@ export function generate(
       const { order, recursive } = orderTypes(types);
 
       let needsStrict = false;
+      let needsChoices = false;
       let needsXmlString = false;
       let needsTemporal = false;
       let needsDecimalKey = false;
@@ -625,16 +666,41 @@ export function generate(
           }
           return branches.join(" | ");
         }
-        const entries: { readonly doc?: string | undefined; readonly line: string }[] =
-          t.elements.map((e) => {
-            const repeated = e.max === "unbounded" || e.max > 1;
-            return {
-              doc: e.documentation,
-              line: `readonly ${typePropKey(e.local)}${e.min === 0 && !repeated ? "?" : ""}: ${repeated ? `ReadonlyArray<${elementType(e)}>` : elementType(e)};`,
-            };
-          });
+        const members = choiceMembers(t);
+        const elementEntry = (e: Element, optional: boolean) => {
+          const repeated = e.max === "unbounded" || e.max > 1;
+          return {
+            doc: e.documentation,
+            line: `readonly ${typePropKey(e.local)}${optional ? "?" : ""}: ${repeated ? `ReadonlyArray<${elementType(e)}>` : elementType(e)};`,
+          };
+        };
+        const entries: { readonly doc?: string | undefined; readonly line: string }[] = t.elements
+          .filter((e) => !members.has(e.local))
+          .map((e) => elementEntry(e, e.min === 0 && e.max === 1));
         if (attrEntry) entries.push(attrEntry);
-        return formatStructType(entries);
+        if (!t.choices?.length) return formatStructType(entries);
+        // Excluded members stay readable as `undefined`, and supplying two branches is an error.
+        const unions = t.choices.map((choice) => {
+          const names = new Set(choice.alternatives.flatMap((a) => [...a.required, ...a.optional]));
+          const group = t.elements.filter((e) => names.has(e.local));
+          return choice.alternatives
+            .map((a) =>
+              formatStructType(
+                group.map((e) =>
+                  a.required.includes(e.local)
+                    ? elementEntry(e, false)
+                    : a.optional.includes(e.local)
+                      ? elementEntry(e, true)
+                      : { line: `readonly ${typePropKey(e.local)}?: never;` },
+                ),
+              ),
+            )
+            .join(" | ");
+        });
+        return [
+          ...(entries.length ? [formatStructType(entries)] : []),
+          ...unions.map((u) => `(${u})`),
+        ].join(" & ");
       };
 
       const primitiveSchemaExpr = (t: Extract<Type, { kind: "primitive" }>): string => {
@@ -957,7 +1023,10 @@ export function generate(
         );
       };
 
-      const complexSchemaExpr = (t: Extract<Type, { kind: "complex" }>): string => {
+      const complexSchemaExpr = (
+        t: Extract<Type, { kind: "complex" }>,
+        typeName: string,
+      ): string => {
         needsStrict = true;
         const attrField = attributesSchemaField(t.attributes);
         if (t.compositor === "choice") {
@@ -992,6 +1061,7 @@ export function generate(
           return withDocAnnotation(combined, t.documentation);
         }
         const fields: string[] = [];
+        const members = choiceMembers(t);
         for (const e of t.elements) {
           const repeated = e.max === "unbounded" || e.max > 1;
           let expr = elementSchemaExpr(e);
@@ -1002,16 +1072,22 @@ export function generate(
             expr = checks.length
               ? `Schema.Array(${expr}).check(${checks.join(", ")})`
               : `Schema.Array(${expr})`;
-          } else if (e.min === 0) {
+          }
+          if (members.has(e.local) || (e.min === 0 && !repeated)) {
             expr = `Schema.optionalKey(${expr})`;
           }
           fields.push(`${propKey(e.local)}: ${withFieldDocAnnotation(expr, e.documentation)}`);
         }
         if (attrField) fields.push(attrField);
-        return withDocAnnotation(
-          `_strict(Schema.Struct({ ${fields.join(", ")} }))`,
-          t.documentation,
-        );
+        let expr = `_strict(Schema.Struct({ ${fields.join(", ")} }))`;
+        if (t.choices?.length) {
+          needsChoices = true;
+          const alternatives = t.choices.map((c) =>
+            c.alternatives.map((a) => [a.required, a.optional]),
+          );
+          expr = `_choices<${typeName}>(${expr}, ${JSON.stringify(alternatives)})`;
+        }
+        return withDocAnnotation(expr, t.documentation);
       };
 
       const typeDecls: string[] = [];
@@ -1024,7 +1100,7 @@ export function generate(
             ? primitiveSchemaExpr(t)
             : t.kind === "simpleContent"
               ? simpleContentSchemaExpr(t)
-              : complexSchemaExpr(t);
+              : complexSchemaExpr(t, name);
         typeDecls.push(`${formatJsDoc(t.documentation)}export type ${name} = ${tsType};`);
         if (recursive.has(id)) {
           const docProp = t.documentation?.trim()
@@ -1065,6 +1141,7 @@ export function generate(
 
       const helpers: string[] = [];
       if (needsStrict) helpers.push(STRICT_HELPER);
+      if (needsChoices) helpers.push(CHOICE_HELPER);
       if (needsXmlString) helpers.push(XML_STRING_HELPER);
       if (needsDecimalKey) helpers.push(DECIMAL_KEY_HELPER);
       if (needsCompareDecimal) helpers.push(COMPARE_DECIMAL_HELPER);
@@ -1083,6 +1160,12 @@ export function generate(
 
       const metadata = `import type { Operation, Type } from "effect-wsdl/model";\nexport const types: Readonly<Record<string, Type>> = ${json(types)};\nexport const operations: readonly Operation[] = ${json(port.operations)};\nexport const names: Readonly<Record<string, string>> = Object.fromEntries(${json(operations.map((o) => [o.op.name, o.method]))});\n`;
 
+      // A placeholder address leaves nothing to call, so the endpoint becomes a required option.
+      const configType = endpointRequired
+        ? "ClientConfig & { readonly endpoint: string }"
+        : "ClientConfig";
+      const configDefault = endpointRequired ? "" : " = {}";
+
       const shapeFields = operations.map(({ op, method, inputName, outputName, faultName }) => {
         const isOneWay = op.oneWay === true || !op.output;
         const returnType = isOneWay ? "void" : `S.${outputName}`;
@@ -1090,34 +1173,28 @@ export function generate(
       });
       const makeFields = operations.map(
         ({ method, inputName, outputName, faultName }, i) =>
-          `      ${propKey(method)}: (input: S.${inputName}, options?: InvokeOptions) => invoke(http, operations[${i}]!, types, ${json(port.endpoint)}, config, input, S.${outputName}, S.${faultName}, options),`,
+          `      ${propKey(method)}: (input: S.${inputName}, options?: InvokeOptions) => invoke(http, operations[${i}]!, types, ${json(endpoint)}, config, input, S.${outputName}, S.${faultName}, options),`,
       );
       const testFields = operations.map(
         ({ method }) =>
           `      ${propKey(method)}: handlers[${json(method)}] ?? (() => Effect.die(new Error(${json(`${clientName}.${method} is not mocked in layerTest`)}))),`,
       );
 
-      const clientImports = operations.length
-        ? [
-            'import { Context, Effect, Layer } from "effect";',
-            'import { HttpClient } from "effect/http";',
-            'import { invoke, type ClientConfig, type InvokeOptions, type OperationError } from "effect-wsdl/runtime";',
-            'import { types, operations } from "./metadata.js";',
-            'import * as S from "./schemas.js";',
-          ]
-        : [
-            'import { Context, Effect, Layer } from "effect";',
-            'import { HttpClient } from "effect/http";',
-            'import type { ClientConfig } from "effect-wsdl/runtime";',
-          ];
+      const clientImports = [
+        'import { Context, Effect, Layer } from "effect";',
+        'import { HttpClient } from "effect/http";',
+        'import { invoke, type ClientConfig, type InvokeOptions, type OperationError } from "effect-wsdl/runtime";',
+        'import { types, operations } from "./metadata.js";',
+        'import * as S from "./schemas.js";',
+      ];
 
       const serviceId = `effect-wsdl/${port.service}/${port.name}`;
       const client =
         `${clientImports.join("\n")}\n\n` +
         `export interface ${clientShapeName} {\n${shapeFields.join("\n")}${shapeFields.length ? "\n" : ""}}\n\n` +
-        `const make = (${operations.length ? "config: ClientConfig = {}" : "_config: ClientConfig = {}"}): Effect.Effect<${clientShapeName}, never, HttpClient.HttpClient> =>\n` +
+        `const make = (config: ${configType}${configDefault}): Effect.Effect<${clientShapeName}, never, HttpClient.HttpClient> =>\n` +
         `  Effect.gen(function* () {\n` +
-        `    ${operations.length ? "const http = yield* HttpClient.HttpClient;" : "yield* HttpClient.HttpClient;"}\n` +
+        `    const http = yield* HttpClient.HttpClient;\n` +
         `    return {\n${makeFields.join("\n")}${makeFields.length ? "\n" : ""}    };\n` +
         `  });\n\n` +
         `${formatJsDoc(port.documentation)}export class ${clientName} extends Context.Service<\n` +
@@ -1125,8 +1202,8 @@ export function generate(
         `  ${clientShapeName}\n` +
         `>()(${json(serviceId)}) {\n` +
         `  static readonly make = make;\n` +
-        `  static readonly layer = (config: ClientConfig = {}) => Layer.effect(${clientName}, make(config));\n` +
-        `  static readonly layerTest = (${operations.length ? `handlers: Partial<${clientShapeName}> = {}` : `_handlers: Partial<${clientShapeName}> = {}`}) =>\n` +
+        `  static readonly layer = (config: ${configType}${configDefault}) => Layer.effect(${clientName}, make(config));\n` +
+        `  static readonly layerTest = (handlers: Partial<${clientShapeName}> = {}) =>\n` +
         `    Layer.succeed(${clientName}, {\n${testFields.join("\n")}${testFields.length ? "\n" : ""}    });\n` +
         `}\n`;
 
@@ -1138,7 +1215,7 @@ export function generate(
           'export * from "./schemas.js";\nexport * from "./client.js";\nexport { names } from "./metadata.js";\n',
       };
       files["effect-wsdl.manifest.json"] =
-        `${json({ format: 1, generator: version, service: port.service, port: port.name, sources: contract.sources, owned: [...Object.keys(files), "effect-wsdl.manifest.json"].sort() })}\n`;
+        `${json({ format: 1, generator: version, service: port.service, port: port.name, ...(options.operations || port.diagnostics.length ? { operations: port.operations.map((o) => o.name) } : {}), sources: contract.sources, owned: [...Object.keys(files), "effect-wsdl.manifest.json"].sort() })}\n`;
       return { files };
     },
     catch: (e) =>

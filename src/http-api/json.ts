@@ -1,11 +1,13 @@
 import { Schema } from "effect";
-import type { Attribute, Element, Primitive, Type } from "../model/index.js";
+import type { Attribute, Choice, Element, Primitive, Type } from "../model/index.js";
 import {
   bigintPrimitives,
   binaryPrimitives,
+  choiceMembers,
   formatPrimitive,
   integerRanges,
   parsePrimitive,
+  permitsChoice,
   stringPrimitives,
   type Types,
   temporalPrimitives,
@@ -44,6 +46,23 @@ function toScalar(type: Scalar, value: unknown): unknown {
     ? text
     : value;
 }
+
+const choiceFilter = (choice: Choice) => {
+  const names = [...new Set(choice.alternatives.flatMap((a) => [...a.required, ...a.optional]))];
+  const anyOf = choice.alternatives.map((a) => {
+    const excluded = names.filter((n) => !a.required.includes(n) && !a.optional.includes(n));
+    return {
+      ...(a.required.length ? { required: a.required } : {}),
+      ...(excluded.length ? { not: { anyOf: excluded.map((n) => ({ required: [n] })) } } : {}),
+    };
+  });
+  return Schema.makeFilter<unknown>(
+    (value) =>
+      permitsChoice(choice, new Set(Object.keys(value as object))) ||
+      `Expected exactly one choice branch among ${names.join(", ")}`,
+    { toJsonSchema: () => ({ anyOf }) },
+  );
+};
 
 /** Structural JSON schemas plus explicit conversion to/from SOAP's native JS values. */
 export function jsonReflection(types: Types) {
@@ -122,6 +141,7 @@ export function jsonReflection(types: Types) {
         return withDescription(combined, type.documentation);
       }
       const fields: Record<string, Field> = Object.create(null);
+      const members = choiceMembers(type);
       for (const e of type.elements) {
         let schema = elementSchema(e);
         if (e.max === "unbounded" || e.max > 1) {
@@ -129,11 +149,13 @@ export function jsonReflection(types: Types) {
           if (e.min > 0) array = array.check(Schema.isMinLength(e.min));
           if (e.max !== "unbounded") array = array.check(Schema.isMaxLength(e.max));
           schema = dynamic(array);
-          fields[e.local] = schema;
-        } else fields[e.local] = e.min === 0 ? optional(schema) : schema;
+          fields[e.local] = members.has(e.local) ? optional(schema) : schema;
+        } else fields[e.local] = e.min === 0 || members.has(e.local) ? optional(schema) : schema;
       }
       if (attrField) fields.$attributes = attrField;
-      return withDescription(strictStruct(fields), type.documentation);
+      let struct = strictStruct(fields);
+      for (const choice of type.choices ?? []) struct = dynamic(struct.check(choiceFilter(choice)));
+      return withDescription(struct, type.documentation);
     }
     if (type.kind === "simpleContent") {
       if (type.attributes.some((a) => a.local === "__proto__"))

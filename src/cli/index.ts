@@ -5,17 +5,18 @@ import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { Effect, Result } from "effect";
-import { generate, inspect, load, version } from "../index.js";
+import { type GenerateOptions, generate, inspect, load, version } from "../index.js";
 import { nodeLoader, sourceRoot, sourceUrl } from "../node.js";
 import type { Contract, Diagnostic, Location } from "../model/index.js";
+import { blockingDiagnostics, type Selection } from "../selection.js";
 import { writeOutput } from "./output.js";
 import { serveCommand } from "./serve.js";
 
 const help = `effect-wsdl ${version}
 Usage:
   effect-wsdl inspect <local.wsdl> [--json]
-  effect-wsdl generate <local.wsdl> --out <directory> [--service <expanded-name>] [--port <name>] [--check] [--watch]
-  effect-wsdl serve <local.wsdl> [--port <number>] [--host <addr>] [--prefix <path>] [--endpoint <url>] [--service <expanded-name>] [--port-name <name>] [--operation <name>]
+  effect-wsdl generate <local.wsdl> --out <directory> [--service <expanded-name>] [--port <name>] [--operation <name>] [--skip-unsupported] [--endpoint <url>] [--check] [--watch]
+  effect-wsdl serve <local.wsdl> [--port <number>] [--host <addr>] [--prefix <path>] [--endpoint <url>] [--service <expanded-name>] [--port-name <name>] [--operation <name>] [--skip-unsupported]
 Options:
   --root <directory>         Allowed local import root (repeatable; defaults to source directory)
   --allow-host <host>        Allow a remote host, including nondefault port (repeatable)
@@ -23,10 +24,11 @@ Options:
   --port <number|name>       HTTP listen port for serve (default 3000), or WSDL port name for generate
   --host <addr>              HTTP listen address for serve (default 127.0.0.1)
   --prefix <path>            HTTP route prefix for serve (default /soap)
-  --endpoint <url>           Override upstream SOAP endpoint URL for serve
+  --endpoint <url>           Override the published SOAP endpoint for serve or the generated client
   --service <expanded-name>  Select WSDL service ({namespace}LocalName)
   --port-name <name>         Select WSDL port name for serve
-  --operation <name>         Expose only these WSDL operation names for serve (repeatable)
+  --operation <name>         Generate or serve only these WSDL operation names (repeatable)
+  --skip-unsupported         Omit unsupported operations instead of failing generate or serve
   --watch                    Watch source root(s) and regenerate on .wsdl/.xsd changes
   --check                    Verify generated output is up to date without writing
   --help                     Print help
@@ -111,38 +113,64 @@ function loadRoots(source: string, explicitRoots: readonly string[] | undefined)
   return sourceUrl(source).startsWith("file:") ? [sourceRoot(source)] : [];
 }
 
-function portDiagnosticsFor(
-  contract: Contract,
-  service?: string,
-  portName?: string,
-): readonly Diagnostic[] {
+function portDiagnosticsFor(contract: Contract, selection: Selection): readonly Diagnostic[] {
+  const { service, port: portName } = selection;
   const matching = contract.ports.filter(
     (p) =>
       (service === undefined || p.service === service) &&
       (portName === undefined || p.name === portName),
   );
-  if (matching.length === 1 && matching[0]!.diagnostics.length > 0) {
-    return matching[0]!.diagnostics;
-  }
-  return [];
+  return matching.length === 1 ? blockingDiagnostics(matching[0]!, selection) : [];
 }
+
+const MAX_PRINTED_DIAGNOSTICS = 10;
 
 async function printContractFailure(
   error: unknown,
   contract: Contract,
-  service?: string,
-  portName?: string,
+  selection: Selection,
 ): Promise<void> {
-  const diagnostics = portDiagnosticsFor(contract, service, portName);
+  const diagnostics = portDiagnosticsFor(contract, selection);
   if (diagnostics.length > 0) {
-    for (const d of diagnostics) {
+    for (const d of diagnostics.slice(0, MAX_PRINTED_DIAGNOSTICS)) {
       console.error(
-        await formatDiagnostic({ _tag: d.code, message: d.message, location: d.location }),
+        await formatDiagnostic({
+          _tag: d.code,
+          message:
+            d.operation === undefined ? d.message : `${d.message} (operation ${d.operation})`,
+          location: d.location,
+        }),
       );
     }
+    if (diagnostics.length > MAX_PRINTED_DIAGNOSTICS)
+      console.error(
+        `... and ${diagnostics.length - MAX_PRINTED_DIAGNOSTICS} more (see inspect --json)`,
+      );
+    if (diagnostics.every((d) => d.operation !== undefined))
+      console.error("Use --operation or --skip-unsupported to continue without these operations");
     return;
   }
   console.error(await formatDiagnostic(error));
+}
+
+type PortSummary = ReturnType<typeof inspect>["services"][number]["ports"][number];
+
+/** Operation diagnostics are grouped, since one shared type can disable many operations. */
+function describePort(port: PortSummary): string {
+  if (port.supported) return port.operations.join(", ");
+  const messages = new Map<string, string[]>();
+  for (const d of port.diagnostics) {
+    const affected = messages.get(d.message) ?? [];
+    if (d.operation !== undefined) affected.push(d.operation);
+    messages.set(d.message, affected);
+  }
+  const problems = [...messages].map(([message, operations]) =>
+    operations.length ? `${message} (${operations.join(", ")})` : message,
+  );
+  const total = port.operations.length + port.diagnostics.length;
+  return port.operations.length
+    ? `${port.operations.length} of ${total} operations supported; ${problems.join("; ")}`
+    : problems.join("; ");
 }
 
 async function runGenerateOnce(
@@ -150,7 +178,7 @@ async function runGenerateOnce(
   out: string,
   roots: readonly string[],
   network: { allowHosts?: readonly string[]; allowPrivateAddresses?: boolean },
-  selection: { service?: string; port?: string },
+  selection: GenerateOptions,
   check: boolean,
 ): Promise<number> {
   const loaded = await Effect.runPromise(
@@ -164,12 +192,7 @@ async function runGenerateOnce(
     generate(loaded.success, selection).pipe(Effect.result),
   );
   if (Result.isFailure(generated)) {
-    await printContractFailure(
-      generated.failure,
-      loaded.success,
-      selection.service,
-      selection.port,
-    );
+    await printContractFailure(generated.failure, loaded.success, selection);
     return 1;
   }
   const current = await writeOutput(out, generated.success, check);
@@ -186,7 +209,7 @@ async function watchGenerate(
   out: string,
   roots: readonly string[],
   network: { allowHosts?: readonly string[]; allowPrivateAddresses?: boolean },
-  selection: { service?: string; port?: string },
+  selection: GenerateOptions,
 ): Promise<number> {
   const watchRoots = Array.from(new Set(roots.map((r) => resolve(r))));
   if (watchRoots.length === 0) {
@@ -306,8 +329,6 @@ export async function main(args?: readonly string[]): Promise<number> {
         values["port-name"] ||
         values.host ||
         values.prefix ||
-        values.endpoint ||
-        values.operation ||
         (values.check && values.watch))) ||
     (command === "inspect" &&
       (values.out ||
@@ -319,7 +340,8 @@ export async function main(args?: readonly string[]): Promise<number> {
         values.host ||
         values.prefix ||
         values.endpoint ||
-        values.operation)) ||
+        values.operation ||
+        values["skip-unsupported"])) ||
     (command === "serve" && (values.out || values.check || values.watch || values.json))
   ) {
     console.error(help);
@@ -346,11 +368,15 @@ export async function main(args?: readonly string[]): Promise<number> {
       ...(values["allow-private-addresses"] ? { allowPrivateAddresses: true } : {}),
     };
 
+    const generateOptions: GenerateOptions = {
+      ...(values.service ? { service: values.service } : {}),
+      ...(values.port ? { port: values.port } : {}),
+      ...(values.operation ? { operations: values.operation } : {}),
+      ...(values["skip-unsupported"] ? { skipUnsupported: true } : {}),
+      ...(values.endpoint !== undefined ? { endpoint: values.endpoint } : {}),
+    };
     if (command === "generate" && values.watch) {
-      return await watchGenerate(source, values.out!, roots, network, {
-        ...(values.service ? { service: values.service } : {}),
-        ...(values.port ? { port: values.port } : {}),
-      });
+      return await watchGenerate(source, values.out!, roots, network, generateOptions);
     }
 
     const result = await Effect.runPromise(
@@ -378,9 +404,7 @@ export async function main(args?: readonly string[]): Promise<number> {
       else
         for (const service of summary.services)
           for (const port of service.ports)
-            console.log(
-              `${service.name} / ${port.name}: ${port.supported ? port.operations.join(", ") : port.diagnostics.map((d) => d.message).join("; ")}`,
-            );
+            console.log(`${service.name} / ${port.name}: ${describePort(port)}`);
       return 0;
     }
 
@@ -394,21 +418,24 @@ export async function main(args?: readonly string[]): Promise<number> {
           ...(values.service !== undefined ? { service: values.service } : {}),
           ...(values["port-name"] !== undefined ? { portName: values["port-name"] } : {}),
           ...(values.operation !== undefined ? { operations: values.operation } : {}),
+          ...(values["skip-unsupported"] ? { skipUnsupported: true } : {}),
         });
       } catch (err) {
-        await printContractFailure(err, result.success, values.service, values["port-name"]);
+        await printContractFailure(err, result.success, {
+          ...(values.service !== undefined ? { service: values.service } : {}),
+          ...(values["port-name"] !== undefined ? { port: values["port-name"] } : {}),
+          ...(values.operation !== undefined ? { operations: values.operation } : {}),
+          ...(values["skip-unsupported"] ? { skipUnsupported: true } : {}),
+        });
         return 1;
       }
     }
 
     const generated = await Effect.runPromise(
-      generate(result.success, {
-        ...(values.service ? { service: values.service } : {}),
-        ...(values.port ? { port: values.port } : {}),
-      }).pipe(Effect.result),
+      generate(result.success, generateOptions).pipe(Effect.result),
     );
     if (Result.isFailure(generated)) {
-      await printContractFailure(generated.failure, result.success, values.service, values.port);
+      await printContractFailure(generated.failure, result.success, generateOptions);
       return 1;
     }
     const current = await writeOutput(values.out!, generated.success, values.check ?? false);
@@ -449,6 +476,7 @@ function argumentsFor(args?: readonly string[]) {
       prefix: { type: "string" },
       endpoint: { type: "string" },
       operation: { type: "string", multiple: true },
+      "skip-unsupported": { type: "boolean" },
       root: { type: "string", multiple: true },
       "allow-host": { type: "string", multiple: true },
       "allow-private-addresses": { type: "boolean" },

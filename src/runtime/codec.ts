@@ -1,6 +1,7 @@
 import { Schema } from "effect";
 import {
   type Attribute,
+  type Choice,
   type Element,
   expanded,
   type Primitive,
@@ -486,6 +487,32 @@ const checkCount = (e: Element, n: number) => {
   if (n < e.min || (e.max !== "unbounded" && n > e.max))
     fail(`Invalid occurrence count for ${e.local}`);
 };
+type Complex = Extract<Type, { kind: "complex" }>;
+/** Local names of every element that belongs to one of the type's nested choices. */
+export const choiceMembers = (type: Complex): ReadonlySet<string> =>
+  new Set(
+    type.choices?.flatMap((c) => c.alternatives.flatMap((a) => [...a.required, ...a.optional])),
+  );
+/** True when the present element names form one of the combinations the choice permits. */
+export const permitsChoice = (choice: Choice, present: ReadonlySet<string>): boolean => {
+  const members = new Set(choice.alternatives.flatMap((a) => [...a.required, ...a.optional]));
+  const chosen = [...members].filter((name) => present.has(name));
+  return choice.alternatives.some(
+    (a) =>
+      a.required.every((name) => present.has(name)) &&
+      chosen.every((name) => a.required.includes(name) || a.optional.includes(name)),
+  );
+};
+const checkChoices = (type: Complex, present: ReadonlySet<string>): void => {
+  for (const choice of type.choices ?? [])
+    if (!permitsChoice(choice, present)) {
+      const branches = choice.alternatives
+        .map((a) => [...a.required, ...a.optional.map((name) => `${name}?`)].join(" + ") || "none")
+        .join(" | ");
+      fail(`Expected exactly one choice branch: ${branches}`);
+    }
+};
+
 const xmlAttribute = (value: string) =>
   escapeXml(value).replaceAll("\n", "&#10;").replaceAll("\t", "&#9;");
 
@@ -625,18 +652,25 @@ export function encodeElement(element: Element, value: unknown, types: Types, de
     const allowEmpty = type.elements.length === 0 || type.elements.some((e) => e.min === 0);
     if (chosen === 0 && !allowEmpty) fail("Expected one choice branch");
   } else {
+    const members = choiceMembers(type);
+    const present = new Set<string>();
     for (const e of type.elements) {
       const v = Object.hasOwn(record, e.local) ? record[e.local] : undefined;
+      const optionalMember = v === undefined && members.has(e.local);
       const values = repeated(e)
         ? Array.isArray(v)
           ? v
-          : fail(`Expected array ${e.local}`)
+          : optionalMember
+            ? []
+            : fail(`Expected array ${e.local}`)
         : v === undefined
           ? []
           : [v];
-      checkCount(e, values.length);
+      if (values.length) present.add(e.local);
+      if (values.length || !members.has(e.local)) checkCount(e, values.length);
       for (const item of values) content += encodeElement(e, item, types, depth + 1);
     }
+    checkChoices(type, present);
   }
   return `${start}>${content}</${name}>`;
 }
@@ -718,16 +752,22 @@ export function decodeElement(element: Element, node: XmlNode, types: Types, dep
     }
   } else {
     let cursor = 0;
+    const members = choiceMembers(type);
+    const present = new Set<string>();
+    // Particles occur at most once, so any permitted content follows document order.
     for (const e of type.elements) {
       const values: unknown[] = [];
       while (node.children[cursor] && matches(e, node.children[cursor]!))
         values.push(decodeElement(e, node.children[cursor++]!, types, depth + 1));
+      if (values.length) present.add(e.local);
+      else if (members.has(e.local)) continue;
       checkCount(e, values.length);
       if (repeated(e)) value[e.local] = values;
       else if (values.length) value[e.local] = values[0];
       else if (e.default !== undefined) value[e.local] = decodeDefaultElement(e, types);
     }
     if (cursor !== node.children.length) fail("Unexpected element or sequence order");
+    checkChoices(type, present);
   }
   return value;
 }
