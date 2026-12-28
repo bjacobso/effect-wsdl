@@ -105,7 +105,8 @@ Exit: another developer can follow the README against the published alpha withou
 - [x] Isolate unsupported constructs to the operations that reach them, with explicit opt-in to omit those operations.
 - [x] Generate a subset of operations and only the types they reach.
 - [x] Generate typed in-memory mocks with recorded calls, and provide the runtime equivalent.
-- [ ] Support `xs:any` wildcards.
+- [x] Support trailing `lax` and `skip` `xs:any` wildcards as untyped XML trees.
+- [ ] Support `xs:anyAttribute`, `strict` wildcards, and wildcards inside a choice.
 
 ## Conformance coverage extension
 

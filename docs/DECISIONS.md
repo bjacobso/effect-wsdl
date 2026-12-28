@@ -36,7 +36,17 @@ Generated types are unions whose excluded members are `?: never`. Members absent
 
 Types are resolved per operation, so an unsupported construct disables only the operations that reach it. Consumers stay strict by default: a port with any unsupported operation is rejected unless the caller names operations or sets `skipUnsupported`. An operation missing from a generated client should be a choice, not a surprise. Problems outside an operation, such as the transport or an overloaded name, still disable the port.
 
-`xs:any` remains unsupported. Representing it needs a public type for arbitrary XML and rules for `processContents`.
+## Wildcards
+
+`xs:any` content is an untyped tree, `XmlElement`, in the reserved `$any` property. An XML name cannot contain `$`, so it cannot collide with an element. The property is always an array, `[]` when empty, like any repeated element. One type and schema are exported from `effect-wsdl/runtime` rather than generated per contract.
+
+**What the tree keeps.** Expanded names, attributes, child order, and all text including whitespace. CDATA becomes text, and adjacent text is merged. Comments and processing instructions are dropped, as they are everywhere else. `xsi:type` and `xsi:nil` stay ordinary attributes. Original prefixes are not kept, since they carry no meaning in names. They do carry meaning inside values such as `xsi:type="k:Crate"`, so an element records the bindings its own values appear to use in `prefixes`. Values are opaque, so this can record a binding that was not needed; that is harmless. An unprefixed QName is recognised only in `xsi:type`; elsewhere it cannot be told from plain text, so its default namespace is not kept. Encoding rejects an `xsi:type` whose prefix is undeclared.
+
+**Validation.** Encoding and decoding both enforce the occurrence bounds and the `namespace` constraint. As in XSD 1.0, `##other` also excludes elements without a namespace. `lax` content is not validated even when the contract declares the element: XSD would validate it, so an invalid known element is accepted. `strict` (the default) requires that validation, so it is an explicit diagnostic instead.
+
+**Placement.** The wildcard must be the last particle of a sequence. Declared elements match first, up to their `maxOccurs`, and the wildcard receives the rest. XSD 1.0 calls an optional element followed by an overlapping wildcard ambiguous (Unique Particle Attribution); XSD 1.1 resolves it this way, and such schemas are common. Encoding rejects wildcard content that starts with an element the receiver would read as a declared one. A wildcard inside a choice, followed by other content, extended with more content, or involved in a restriction is unsupported.
+
+`xs:anyAttribute` remains unsupported. Attributes are keyed by local name in `$attributes`, which cannot hold arbitrary expanded names, so it needs its own representation.
 
 ## Generated mocks
 
