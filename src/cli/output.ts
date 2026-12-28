@@ -13,7 +13,14 @@ import { basename, dirname, join, resolve } from "node:path";
 import type { Generated } from "../model/index.js";
 
 const manifestName = "effect-wsdl.manifest.json";
-const allowedFiles = new Set(["schemas.ts", "metadata.ts", "client.ts", "index.ts", manifestName]);
+const allowedFiles = new Set([
+  "schemas.ts",
+  "metadata.ts",
+  "client.ts",
+  "testing.ts",
+  "index.ts",
+  manifestName,
+]);
 const exists = async (path: string) => {
   try {
     return await lstat(path);

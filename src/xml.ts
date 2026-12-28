@@ -9,8 +9,8 @@ export const ENV = "http://schemas.xmlsoap.org/soap/envelope/";
 export const ENV12 = "http://www.w3.org/2003/05/soap-envelope";
 export const XSI = "http://www.w3.org/2001/XMLSchema-instance";
 
-const XML_NS = "http://www.w3.org/XML/1998/namespace";
-const XMLNS_NS = "http://www.w3.org/2000/xmlns/";
+export const XML_NS = "http://www.w3.org/XML/1998/namespace";
+export const XMLNS_NS = "http://www.w3.org/2000/xmlns/";
 const ROOT_NS: Readonly<Record<string, string>> = Object.freeze(
   Object.assign(Object.create(null) as Record<string, string>, { xml: XML_NS }),
 );
@@ -23,7 +23,10 @@ export interface XmlNode extends Name {
   readonly attributes: readonly (Name & { readonly value: string })[];
   readonly namespaces: Readonly<Record<string, string>>;
   readonly children: XmlNode[];
+  /** All character data directly inside this element, concatenated. */
   text: string;
+  /** Child elements and nonempty text in document order. Adjacent text and CDATA are merged. */
+  readonly content: (XmlNode | string)[];
   readonly location: Location;
 }
 
@@ -79,6 +82,31 @@ function isNCNameChar(cp: number): boolean {
   );
 }
 
+export function isNCName(value: string): boolean {
+  let first = true;
+  for (const char of value) {
+    const cp = char.codePointAt(0)!;
+    if (first ? !isNCNameStartChar(cp) : !isNCNameChar(cp)) return false;
+    first = false;
+  }
+  return !first;
+}
+
+function appendText(node: XmlNode, text: string): void {
+  if (!text) return;
+  node.text += text;
+  const last = node.content.length - 1;
+  const previous = node.content[last];
+  if (typeof previous === "string") node.content[last] = previous + text;
+  else node.content.push(text);
+}
+
+function appendNode(parent: XmlNode, child: XmlNode | string): void {
+  if (typeof child === "string") return appendText(parent, child);
+  parent.children.push(child);
+  parent.content.push(child);
+}
+
 interface RawAttribute {
   readonly rawName: string;
   readonly prefix: string;
@@ -87,6 +115,10 @@ interface RawAttribute {
   readonly line: number;
   readonly column: number;
 }
+
+/** Marks an interpolated value. XML forbids U+0000, so markup can never contain one itself. */
+const SLOT = "\0";
+type SlotValue = string | readonly (XmlNode | string)[];
 
 class XmlParser {
   private readonly input: string;
@@ -97,7 +129,14 @@ class XmlParser {
   private line = 1;
   private column = 1;
 
-  constructor(xml: string, source: string, maxDepth: number) {
+  private nextSlot = 0;
+
+  constructor(
+    xml: string,
+    source: string,
+    maxDepth: number,
+    private readonly slots?: (index: number) => SlotValue,
+  ) {
     let normalized = xml.startsWith("\uFEFF") ? xml.slice(1) : xml;
     if (normalized.includes("\r")) normalized = normalized.replace(/\r\n?/g, "\n");
     this.input = normalized;
@@ -107,10 +146,38 @@ class XmlParser {
   }
 
   private fail(message: string, line = this.line, column = this.column): never {
-    throw new XmlParseError({
-      message,
-      location: { source: this.source, line, column },
-    });
+    if (this.slots && this.input[this.pos] === SLOT)
+      this.raise("Interpolation is only allowed in text, child, and attribute value positions");
+    this.raise(message, line, column);
+  }
+
+  private raise(message: string, line = this.line, column = this.column): never {
+    throw new XmlParseError({ message, location: { source: this.source, line, column } });
+  }
+
+  /** Reads the interpolated value at the current position. */
+  private takeSlot(): SlotValue {
+    let value: SlotValue;
+    try {
+      value = this.slots!(this.nextSlot);
+      for (const part of typeof value === "string" ? [value] : value)
+        if (typeof part === "string" && INVALID_XML_CHAR_RE.test(part.replaceAll("\r", "")))
+          throw new Error("Invalid XML character");
+    } catch (e) {
+      this.raise(`Interpolated value ${this.nextSlot + 1}: ${(e as Error).message}`);
+    }
+    this.nextSlot++;
+    this.advance(1);
+    return value;
+  }
+
+  /** Rejects slots in a construct whose content is skipped or taken literally. */
+  private rejectSlots(end: number): void {
+    const slot = this.slots ? this.input.slice(this.pos, end).indexOf(SLOT) : -1;
+    if (slot !== -1) {
+      this.advance(slot);
+      this.fail("Misplaced interpolation");
+    }
   }
 
   private advance(count: number): void {
@@ -154,7 +221,9 @@ class XmlParser {
   }
 
   private validateInputChars(): void {
-    const match = INVALID_XML_CHAR_RE.exec(this.input);
+    const match = INVALID_XML_CHAR_RE.exec(
+      this.slots ? this.input.replaceAll(SLOT, " ") : this.input,
+    );
     if (!match) return;
     let line = 1;
     let column = 1;
@@ -273,6 +342,7 @@ class XmlParser {
     this.advance(4);
     const closeIdx = this.input.indexOf("--", this.pos);
     if (closeIdx === -1) this.fail("Unterminated XML comment");
+    this.rejectSlots(closeIdx);
     if (this.input.charCodeAt(closeIdx + 2) !== 0x3e) {
       this.advanceTo(closeIdx);
       this.fail("'--' is not permitted inside XML comments");
@@ -298,6 +368,7 @@ class XmlParser {
     }
     const closeIdx = this.input.indexOf("?>", this.pos);
     if (closeIdx === -1) this.fail("Unterminated processing instruction");
+    this.rejectSlots(closeIdx);
     this.advanceTo(closeIdx + 2);
   }
 
@@ -307,6 +378,7 @@ class XmlParser {
     const start = this.pos;
     const closeIdx = this.input.indexOf("]]>", this.pos);
     if (closeIdx === -1) this.fail("Unterminated CDATA section");
+    this.rejectSlots(closeIdx);
     const content = this.input.slice(start, closeIdx);
     this.advanceTo(closeIdx + 3);
     return content;
@@ -318,6 +390,7 @@ class XmlParser {
     const startCol = this.column;
     const semiIdx = this.input.indexOf(";", this.pos + 1);
     if (semiIdx === -1) this.fail("Unterminated entity reference", startLine, startCol);
+    this.rejectSlots(semiIdx);
     const ref = this.input.slice(this.pos + 1, semiIdx);
     if (ref.length === 0) this.fail("Empty entity reference", startLine, startCol);
 
@@ -381,8 +454,16 @@ class XmlParser {
     return decoded;
   }
 
+  private takeAttributeSlot(): string {
+    const value = this.takeSlot();
+    if (typeof value !== "string") this.raise("Only strings can be interpolated in attributes");
+    return value;
+  }
+
   private readAttributeValue(): string {
     const quote = this.input.charCodeAt(this.pos);
+    // In a template, `name=${value}` needs no quotes.
+    if (this.slots && this.input[this.pos] === SLOT) return this.takeAttributeSlot();
     if (quote !== 0x22 && quote !== 0x27) this.fail("Expected quoted attribute value");
     this.advance(1);
     let out = "";
@@ -397,6 +478,11 @@ class XmlParser {
       }
       if (code === 0x3c) {
         this.fail("'<' is not allowed in attribute values");
+      }
+      if (code === 0) {
+        out += this.input.slice(chunkStart, this.pos) + this.takeAttributeSlot();
+        chunkStart = this.pos;
+        continue;
       }
       if (code === 0x26) {
         if (this.pos > chunkStart) out += this.input.slice(chunkStart, this.pos);
@@ -429,7 +515,7 @@ class XmlParser {
 
     while (this.pos < this.len) {
       const code = this.input.charCodeAt(this.pos);
-      if (code === 0x3c) break;
+      if (code === 0x3c || code === 0) break;
       if (code === 0x26) {
         if (this.pos > chunkStart) out += this.input.slice(chunkStart, this.pos);
         out += this.readEntityRef();
@@ -529,8 +615,14 @@ class XmlParser {
 
       const current = stack[stack.length - 1]!;
       const code = this.input.charCodeAt(this.pos);
+      if (code === 0) {
+        const value = this.takeSlot();
+        for (const part of typeof value === "string" ? [value] : value)
+          appendNode(current.node, part);
+        continue;
+      }
       if (code !== 0x3c) {
-        current.node.text += this.readText();
+        appendText(current.node, this.readText());
         continue;
       }
 
@@ -540,7 +632,7 @@ class XmlParser {
       } else if (this.input.startsWith("<!--", this.pos)) {
         this.parseComment();
       } else if (this.input.startsWith("<![CDATA[", this.pos)) {
-        current.node.text += this.parseCData();
+        appendText(current.node, this.parseCData());
       } else if (this.input.startsWith("<?", this.pos)) {
         this.parsePI();
       } else if (this.input.startsWith("<!", this.pos)) {
@@ -553,7 +645,7 @@ class XmlParser {
         this.fail("Unexpected markup declaration");
       } else {
         const opened = this.parseStartTag(current.node.namespaces, stack.length);
-        current.node.children.push(opened.node);
+        appendNode(current.node, opened.node);
         if (!opened.selfClosing) {
           stack.push({ node: opened.node, rawName: opened.rawName });
         }
@@ -709,6 +801,7 @@ class XmlParser {
         namespaces,
         children: [],
         text: "",
+        content: [],
         location: { source: this.source, line: tagLine, column: tagCol },
       },
       rawName: tag.rawName,
@@ -738,6 +831,23 @@ class XmlParser {
 
 export function parseXml(xml: string, source = "<xml>", maxDepth = 128): XmlNode {
   return new XmlParser(xml, source, maxDepth).parse();
+}
+
+/**
+ * Parses markup with a value between each pair of parts. Values are inserted into the tree, never
+ * parsed. `values` may throw to reject one, which is reported at its location.
+ */
+export function parseXmlTemplate(
+  parts: readonly string[],
+  values: (index: number) => SlotValue,
+  source: string,
+): XmlNode {
+  if (parts.some((p) => p.includes(SLOT)))
+    throw new XmlParseError({
+      message: "Invalid XML character",
+      location: { source, line: 1, column: 1 },
+    });
+  return new XmlParser(parts.join(SLOT), source, 128, values).parse();
 }
 
 export const attr = (node: XmlNode, local: string, namespace = ""): string | undefined =>
@@ -771,3 +881,7 @@ export function escapeXml(value: string): string {
     .replaceAll("'", "&apos;")
     .replaceAll("\r", "&#13;");
 }
+
+/** Escapes an attribute value, protecting tab and LF from attribute-value normalization. */
+export const escapeXmlAttribute = (value: string): string =>
+  escapeXml(value).replaceAll("\n", "&#10;").replaceAll("\t", "&#9;");

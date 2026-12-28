@@ -9,6 +9,7 @@ import type { Case } from "./model.js";
 const base = readFileSync(resolve("test/fixtures/orders.wsdl"), "utf8");
 const source = "https://fixtures.invalid/orders.wsdl";
 const wsdl = "https://www.w3.org/TR/wsdl.html";
+const basicProfile = "http://www.ws-i.org/Profiles/BasicProfile-1.1.html";
 const xsd = "https://www.w3.org/TR/xmlschema-1/";
 const datatypes = "https://www.w3.org/TR/xmlschema-2/";
 const field = '<xs:element name="orderId" type="xs:string"/>';
@@ -197,6 +198,38 @@ const c: Case[] = [
     `${wsdl}#_soap:operation`,
     (c) => assert.equal(c.ports[0]!.operations[0]!.action, ""),
   ),
+  probe(
+    "wsdl.absent-action",
+    "Absent soapAction, sent as an empty SOAPAction (WS-I BP 1.1 R2745)",
+    replace(base, ' soapAction="urn:orders/GetOrder"', ""),
+    `${basicProfile}#SOAPAction_HTTP_Header`,
+    (c) => assert.equal(c.ports[0]!.operations[0]!.action, ""),
+  ),
+  probe(
+    "wsdl.placeholder-address",
+    "Address that is not an absolute URL",
+    replace(base, 'location="http://localhost:8080/soap/orders"', 'location="Orders"'),
+    `${wsdl}#_soap:address`,
+    (c) => assert.equal(c.ports[0]!.endpointRequired, true),
+  ),
+  probe(
+    "wsdl.unbound-fault",
+    "Declared fault without a SOAP fault binding (WS-I BP 1.1 R2740)",
+    replace(base, boundFault, ""),
+    `${basicProfile}#Bindings_and_Faults`,
+    (c) => assert.equal(c.ports[0]!.operations[0]!.faults[0]!.unbound, true),
+  ),
+  probe(
+    "wsdl.empty-response-body",
+    "Response with zero body parts (WS-I BP 1.1 R2202)",
+    replace(base, '<wsdl:part name="body" element="tns:GetOrderResponse"/>', ""),
+    `${basicProfile}#Bindings_and_Parts`,
+    (c) => {
+      const op = c.ports[0]!.operations[0]!;
+      assert.equal(op.output, undefined);
+      assert.equal(op.oneWay, undefined);
+    },
+  ),
   probe("wsdl.fault", "Declared literal fault metadata", base, `${wsdl}#_soap:fault`, (c) =>
     assert.equal(c.ports[0]!.operations[0]!.faults[0]!.element.local, "OrderNotFound"),
   ),
@@ -354,6 +387,27 @@ function schema(
 }
 c.push(
   probe(
+    "xsd.sequence-choice",
+    "Choice nested in a sequence",
+    replace(
+      base,
+      field,
+      '<xs:choice><xs:element name="orderId" type="xs:string"/><xs:element name="legacyId" type="xs:int"/></xs:choice><xs:element name="region" type="xs:string"/>',
+    ),
+    `${xsd}#element-choice`,
+    (c) => {
+      const body = (content: string) =>
+        parseXml(`<GetOrder xmlns="urn:orders">${content}<region>EU</region></GetOrder>`);
+      const element = c.ports[0]!.operations[0]!.input;
+      roundtrip(
+        { legacyId: 7, region: "EU" },
+        '<GetOrder xmlns="urn:orders"><legacyId>7</legacyId><region>EU</region></GetOrder>',
+      )(c);
+      for (const content of ["", "<orderId>A</orderId><legacyId>7</legacyId>"])
+        assert.throws(() => decodeElement(element, body(content), c.types), /choice branch/);
+    },
+  ),
+  probe(
     "xsd.choice",
     "xs:choice compositor",
     base.replaceAll("xs:sequence", "xs:choice"),
@@ -411,7 +465,39 @@ c.push(
   ),
 );
 for (const [id, contents, verify] of [
-  ["wildcard", '<xs:any minOccurs="0" maxOccurs="unbounded" processContents="lax"/>', undefined],
+  [
+    "wildcard",
+    '<xs:any minOccurs="0" maxOccurs="unbounded" processContents="lax"/>',
+    roundtrip(
+      {
+        $any: [
+          {
+            namespace: "urn:x",
+            local: "a",
+            attributes: [{ namespace: "", local: "id", value: "1" }],
+            children: ["t", { namespace: "", local: "b", attributes: [], children: [] }],
+          },
+        ],
+      },
+      '<GetOrder xmlns="urn:orders"><x:a xmlns:x="urn:x" id="1">t<b xmlns=""/></x:a></GetOrder>',
+    ),
+  ],
+  [
+    "wildcard-namespace",
+    '<xs:any namespace="##other" processContents="skip"/>',
+    (c: Contract) => {
+      const el = c.ports[0]!.operations[0]!.input;
+      const read = (child: string) =>
+        decodeElement(el, parseXml(`<GetOrder xmlns="urn:orders">${child}</GetOrder>`), c.types);
+      assert.doesNotThrow(() => read('<a xmlns="urn:x"/>'));
+      assert.throws(() => read("<a/>"));
+      assert.throws(() => read('<a xmlns=""/>'));
+      assert.throws(() => read('<a xmlns="urn:x"/><a xmlns="urn:x"/>'));
+      assert.throws(() => read(""));
+    },
+  ],
+  ["wildcard-strict", '<xs:any processContents="strict"/>', undefined],
+  ["wildcard-not-last", `<xs:any namespace="##other" processContents="lax"/>${field}`, undefined],
   ["nested-sequence", `<xs:sequence>${field}</xs:sequence>`, order],
   [
     "zero-occurs",
@@ -681,7 +767,6 @@ for (const [id, from, to, reference] of [
     'element="tns:GetOrder"',
     `${wsdl}#_message`,
   ],
-  ["missing-soap-action", ' soapAction="urn:orders/GetOrder"', "", `${wsdl}#_soap:operation`],
   [
     "duplicate-body",
     '<soap:body use="literal"/>',

@@ -71,6 +71,35 @@ describe("browser bundle verification", () => {
     }
   }, 30_000);
 
+  it("shakes XmlAny per function, and entirely when unused", async () => {
+    const bundle = async (code: string) => {
+      const built = await rolldown({
+        input: "virtual",
+        external: [/^effect(\/.*)?$/],
+        plugins: [
+          {
+            name: "virtual",
+            resolveId: (id) => (id === "virtual" ? id : null),
+            load: (id) => (id === "virtual" ? code : null),
+          },
+        ],
+      });
+      try {
+        return (await built.generate({ format: "esm" })).output[0].code;
+      } finally {
+        await built.close();
+      }
+    };
+    const runtime = JSON.stringify(resolve(repoRoot, "dist/runtime/index.js"));
+    const unused = await bundle(`export { rawSoapHeader } from ${runtime};`);
+    expect(unused).not.toContain("Invalid XML name");
+    const element = await bundle(
+      `import { XmlAny } from ${runtime}; export const box = XmlAny.element("Box");`,
+    );
+    expect(element).toContain("Invalid XML name");
+    expect(element).not.toContain("Unterminated");
+  });
+
   it("loads, inspects, and runs a SOAP client/server round-trip in a browser bundle with no Node globals", async () => {
     const ordersWsdl = await readFile(resolve(repoRoot, "test/fixtures/orders.wsdl"), "utf8");
     const virtualEntry = resolve(repoRoot, "__virtual_browser_wsdl_test__.js");

@@ -182,13 +182,14 @@ describe("XML and contracts", () => {
     const c = await contract(wsdl.replace('type="xs:string"', 'type="tns:Missing"'));
     expect(c.ports[0]?.diagnostics[0]?.code).toBe("ResolutionError");
   });
-  it("rejects missing part names and missing soapAction attributes", async () => {
+  it("rejects missing part names and treats a missing soapAction as empty", async () => {
     const noPartName = await contract(
       wsdl.replace('name="body" element="tns:GetOrder"', 'element="tns:GetOrder"'),
     );
     expect(noPartName.ports[0]?.diagnostics[0]?.code).toBe("ResolutionError");
     const noSoapAction = await contract(wsdl.replace(' soapAction="urn:orders/GetOrder"', ""));
-    expect(noSoapAction.ports[0]?.diagnostics[0]?.code).toBe("ResolutionError");
+    expect(noSoapAction.ports[0]?.diagnostics).toEqual([]);
+    expect(noSoapAction.ports[0]?.operations[0]?.action).toBe("");
   });
   it("resolves XSD restriction facets and ignores xsi:noNamespaceSchemaLocation", async () => {
     const faceted = wsdl.replace(

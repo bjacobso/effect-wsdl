@@ -26,7 +26,8 @@ Options:
 | `service`, `port` | Infer only if exactly one supported port exists |
 | `prefix` | `/soap`; `""` or `/` mounts at the root |
 | `operations` | All operations; an explicit list must be nonempty, unique, and valid |
-| `client` | WSDL endpoint and existing SOAP client defaults; supports endpoint/auth overrides |
+| `skipUnsupported` | `false`; rejects a port containing unsupported operations unless `operations` excludes them |
+| `client` | WSDL endpoint (required here if the WSDL publishes a placeholder) and existing SOAP client defaults; supports endpoint/auth overrides |
 | `maxRequestBytes` | 1 MiB |
 | `requestTimeoutMs` | 30 seconds for reading the REST body |
 
@@ -46,6 +47,7 @@ Every route expects `application/json`, rejects compressed bodies, and limits ne
 | Non-finite float/double | `"INF"`, `"-INF"`, `"NaN"` |
 | Temporal (`date`, `dateTime`, `time`, `duration`, `gYear`, `gYearMonth`, `gMonthDay`, `gDay`, `gMonth`) | Original XSD lexical string, including timezone presence |
 | `xs:simpleContent` | `{ "$value": ..., "$attributes"?: ... }` |
+| `xs:any` | `"$any": XmlElement[]`; an `XmlElement` (`XmlAny.Element` in TypeScript) is `{ "namespace", "local", "attributes": [{ "namespace", "local", "value" }], "children": (XmlElement or string)[], "prefixes"?: [{ "prefix", "namespace" }] }` |
 | Other supported primitives | JSON string, boolean, or bounded number |
 
 The bridge builds structural Effect schemas and OpenAPI references for recursion. It does not attempt to derive JSON schemas from native `Schema.declare` validators. Constraints that cannot be fully expressed in JSON Schema, such as decimal enumeration value equivalence, calendar validation, and bigint ranges, remain enforced at runtime. Declared SOAP fault details use the same JSON conversion as successful results.

@@ -263,16 +263,54 @@ function resolveTimeout(config: {
   return Duration.seconds(30);
 }
 
+/** Rejects published placeholders by name instead of surfacing a bare URL parse failure. */
+export function parseEndpoint(endpoint: string): URL {
+  let url: URL;
+  try {
+    url = new URL(endpoint);
+  } catch {
+    throw new Error(
+      `SOAP endpoint ${JSON.stringify(endpoint)} is not an absolute URL. Set "endpoint" in the client config to the service's HTTP(S) address`,
+    );
+  }
+  if (!["http:", "https:"].includes(url.protocol) || url.username || url.password)
+    throw new Error("Endpoint must be HTTP(S) without embedded credentials");
+  return url;
+}
+
 export function validateClientConfig(endpoint: string, config: ClientConfig): URL {
   const bytes = config.maxResponseBytes ?? 10 * 1024 * 1024;
   if (!Number.isSafeInteger(bytes) || bytes < 1)
     throw new Error("Invalid timeout or response byte limit");
   resolveTimeout(config);
-  const url = new URL(config.endpoint ?? endpoint);
-  if (!["http:", "https:"].includes(url.protocol) || url.username || url.password)
-    throw new Error("Endpoint must be HTTP(S) without embedded credentials");
+  const url = parseEndpoint(config.endpoint ?? endpoint);
   if (config.headers && !Effect.isEffect(config.headers)) validateHeaders(config.headers);
   return url;
+}
+
+/** Decodes a fault detail; only faults the binding describes may fail the response. */
+function decodeFaultDetail<D>(
+  detailNode: XmlNode | undefined,
+  operation: Operation,
+  types: Types,
+  faultSchema: Schema.Codec<D>,
+): SoapFault<D>["detail"] {
+  const unknown = {
+    _tag: "UnknownFault" as const,
+    xmlName: detailNode ? expanded(detailNode) : null,
+  };
+  const declared =
+    detailNode && operation.faults.find((f) => expanded(f.element) === expanded(detailNode));
+  if (!declared) return unknown;
+  try {
+    return Schema.decodeUnknownSync(faultSchema)({
+      _tag: declared.name,
+      value: decodeElement(declared.element, detailNode, types),
+    });
+  } catch (e) {
+    if (declared.unbound) return unknown;
+    throw e;
+  }
 }
 
 export function invoke<A, B, D>(
@@ -560,19 +598,7 @@ export function invoke<A, B, D>(
 
               const detail = field("Detail", false);
               const detailNode = detail?.children.length === 1 ? detail.children[0] : undefined;
-              const declared =
-                detailNode &&
-                operation.faults.find((f) => expanded(f.element) === expanded(detailNode));
-              const decoded =
-                declared && detailNode
-                  ? Schema.decodeUnknownSync(faultSchema)({
-                      _tag: declared.name,
-                      value: decodeElement(declared.element, detailNode, types),
-                    })
-                  : {
-                      _tag: "UnknownFault" as const,
-                      xmlName: detailNode ? expanded(detailNode) : null,
-                    };
+              const decoded = decodeFaultDetail(detailNode, operation, types, faultSchema);
               throw new SoapFault({
                 operation: operation.name,
                 code: codeValue,
@@ -608,19 +634,7 @@ export function invoke<A, B, D>(
               throw decodeError("Malformed SOAP fault");
             const detail = field("detail", false);
             const detailNode = detail?.children.length === 1 ? detail.children[0] : undefined;
-            const declared =
-              detailNode &&
-              operation.faults.find((f) => expanded(f.element) === expanded(detailNode));
-            const decoded =
-              declared && detailNode
-                ? Schema.decodeUnknownSync(faultSchema)({
-                    _tag: declared.name,
-                    value: decodeElement(declared.element, detailNode, types),
-                  })
-                : {
-                    _tag: "UnknownFault" as const,
-                    xmlName: detailNode ? expanded(detailNode) : null,
-                  };
+            const decoded = decodeFaultDetail(detailNode, operation, types, faultSchema);
             throw new SoapFault({
               operation: operation.name,
               code: expanded(qname(code, code.text.trim())),
@@ -629,6 +643,8 @@ export function invoke<A, B, D>(
             });
           }
           if (nonSuccess) throw httpStatusError();
+          if (!operation.output && !operation.oneWay)
+            throw decodeError("Expected an empty SOAP Body");
           if (isOneWay || !operation.output) return undefined as B;
           return Schema.decodeUnknownSync(outputSchema)(
             decodeElement(operation.output, payload, types),

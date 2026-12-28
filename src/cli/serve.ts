@@ -15,6 +15,7 @@ export interface ServeOptions {
   readonly service?: string;
   readonly portName?: string;
   readonly operations?: readonly string[];
+  readonly skipUnsupported?: boolean;
   readonly log?: (line: string) => void;
 }
 
@@ -91,6 +92,7 @@ export async function startServe(
     ...(options.service !== undefined ? { service: options.service } : {}),
     ...(options.portName !== undefined ? { port: options.portName } : {}),
     ...(options.operations !== undefined ? { operations: options.operations } : {}),
+    ...(options.skipUnsupported ? { skipUnsupported: true } : {}),
     ...(options.endpoint !== undefined ? { client: { endpoint: options.endpoint } } : {}),
   };
 

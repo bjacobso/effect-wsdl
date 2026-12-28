@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Synthetic contract whose only content is an xs:any wildcard. -->
+<w:definitions xmlns:w="http://schemas.xmlsoap.org/wsdl/" xmlns:soap="http://schemas.xmlsoap.org/wsdl/soap/" xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:t="urn:parcels" targetNamespace="urn:parcels">
+  <w:types><xs:schema targetNamespace="urn:parcels" elementFormDefault="qualified">
+    <xs:element name="Parcel"><xs:complexType><xs:sequence><xs:any minOccurs="0" maxOccurs="unbounded" processContents="lax"/></xs:sequence></xs:complexType></xs:element>
+  </xs:schema></w:types>
+  <w:message name="M"><w:part name="body" element="t:Parcel"/></w:message>
+  <w:portType name="P"><w:operation name="Send"><w:input message="t:M"/><w:output message="t:M"/></w:operation></w:portType>
+  <w:binding name="B" type="t:P"><soap:binding transport="http://schemas.xmlsoap.org/soap/http"/><w:operation name="Send"><soap:operation soapAction="urn:send"/><w:input><soap:body use="literal"/></w:input><w:output><soap:body use="literal"/></w:output></w:operation></w:binding>
+  <w:service name="Parcels"><w:port name="Main" binding="t:B"><soap:address location="https://parcels.test/"/></w:port></w:service>
+</w:definitions>
