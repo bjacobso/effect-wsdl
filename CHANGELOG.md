@@ -1,5 +1,31 @@
 # Changelog
 
+## 0.3.0
+
+### Minor Changes
+
+- 1868fe2: Support patterns common in large enterprise WSDLs, and generate typed in-memory mocks.
+
+  - Load WSDLs whose address is a placeholder. Generated clients then require `endpoint`; `generate` accepts an `endpoint` option (`--endpoint`).
+  - Accept an absent `soapAction`, sent as `SOAPAction: ""` (SOAP 1.1) or omitted (SOAP 1.2).
+  - Keep portType faults that have no binding, marked `unbound`. Their details decode when they match and otherwise become `UnknownFault`.
+  - Support `xs:choice` nested in `xs:sequence` (and the reverse), extension of choice content, and responses with an empty SOAP Body.
+  - Report unsupported constructs per operation. Diagnostics carry `operation`, and `operations` / `skipUnsupported` (`--operation`, `--skip-unsupported`) select what to generate, call, or serve. Generation still fails by default when any selected operation is unsupported.
+  - Emit `testing.ts` with a typed `<Client>Mock`, and add the `effect-wsdl/testing` subpath with `declaredFault` and `makeRuntimeMock`.
+
+- b18912f: Support `xs:any` wildcards as untyped XML trees.
+
+  - A type whose sequence ends with a `lax` or `skip` wildcard has a `$any: ReadonlyArray<XmlAny.Element>` property. Occurrence bounds and `namespace` constraints are enforced when encoding and decoding.
+  - `effect-wsdl/runtime` exports the `XmlAny` module. Build elements with `XmlAny.element`, `XmlAny.namespace`, or the `XmlAny.xml` template; parse with `XmlAny.parse`; read with `child`, `children`, `text`, and `attribute`; serialize with `XmlAny.toString`. It also exports `XmlParseError`.
+  - Clients, servers, mocks, and the JSON HTTP API all carry the content, in document order.
+  - `strict` wildcards (the XSD default), wildcards inside a choice or before other content, and `xs:anyAttribute` remain unsupported, with specific diagnostics.
+
+  Operations that were unsupported only because of such a wildcard are now generated, so `--skip-unsupported` output can gain operations.
+
+### Patch Changes
+
+- e850bac: Use `effect/crypto` (`Digest`, `SecureRandom`) and `effect/encoding` (`Base64`) in `load` and `wsseUsernameToken`.
+
 ## 0.2.0
 
 ### Minor Changes

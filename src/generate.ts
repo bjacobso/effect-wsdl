@@ -13,7 +13,7 @@ import { parseEndpoint } from "./runtime/invoke.js";
 import { type Selection, selectPort } from "./selection.js";
 import { XSD } from "./xml.js";
 
-export const version = "0.2.0";
+export const version = "0.3.0";
 export interface GenerateOptions extends Selection {
   /** Default endpoint for the generated client, replacing the published address. */
   readonly endpoint?: string;
